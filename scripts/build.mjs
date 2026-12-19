@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { build, transform } from "esbuild";
+import { makeDownload } from "./download.mjs";
 import { seal } from "../web/night-art.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (name) => readFile(join(root, name), "utf8");
@@ -13,7 +14,9 @@ async function face(name, family) {
   return `/*! ${name}\n${info.replaceAll("*/", "* /")} */
  @font-face{font-family:"${family}";font-weight:100 900;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,${file.toString("base64")}) format("woff2")}`;
 }
-export async function makeGame() {
+const loadFonts = () => Promise.all([face("inter-tight", "Inter Tight"), face("fraunces", "Fraunces")]);
+export async function makeGame(fonts = null) {
+  fonts ??= await loadFonts();
   const js = await build({
     absWorkingDir: root,
     entryPoints: ["web/night.js"],
@@ -31,7 +34,7 @@ export async function makeGame() {
     (await Promise.all(["web/night.css", "web/bluff.css", "web/repair.css"].map(read))).join("\n"),
     { loader: "css", minify: true, charset: "utf8", target: ["chrome100", "safari16", "firefox104"] },
   );
-  const fonts = await Promise.all([face("inter-tight", "Inter Tight"), face("fraunces", "Fraunces")]);
+
   const title = "BITI · The Midnight Line";
   const description =
     "Three passengers. One missing slice of cake. Play a detective mystery in English or Portuguese, solo or with friends.";
@@ -59,10 +62,16 @@ export async function makeGame() {
 </body></html>`;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const result = await makeGame();
+  const fonts = await loadFonts();
+  const result = await makeGame(fonts);
+  const offline = makeDownload(fonts, Buffer.byteLength(result));
   const dest = join(root, "index.html");
   if (process.argv.includes("--check")) {
     if ((await read("index.html")) !== result) throw Error("index.html is stale. Run npm run build.");
-  } else await writeFile(dest, result);
+    if ((await read("download.html")) !== offline) throw Error("download.html is stale. Run npm run build.");
+  } else {
+    await writeFile(dest, result);
+    await writeFile(join(root, "download.html"), offline);
+  }
   console.log("BITI ·", Buffer.byteLength(result), "bytes · self-contained");
 }

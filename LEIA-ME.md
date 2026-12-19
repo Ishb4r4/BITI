@@ -1,6 +1,6 @@
 # BITI · Linha da Meia-Noite
 
-**[Jogar agora](https://ishb4r4.github.io/BITI/?lang=pt)** · [Play in English](https://ishb4r4.github.io/BITI/?lang=en) · [Baixar o jogo offline](https://github.com/Ishb4r4/BITI/releases/latest/download/BITI.html) · [English guide](README.md)
+**[Jogar agora](https://ishb4r4.github.io/BITI/?lang=pt)** · [Play in English](https://ishb4r4.github.io/BITI/?lang=en) · [Baixar o jogo offline](https://ishb4r4.github.io/BITI/download.html?lang=pt) · [English guide](README.md)
 
 [![Rita, Nino e Olívia nas janelas do trem. Quem comeu o bolo?](assets/cover.jpg)](https://ishb4r4.github.io/BITI/?lang=pt#case-1)
 
@@ -32,7 +32,7 @@ Passe o celular, copie o link ou salve um cartão com as pistas. Quem receber o 
 
 ## Para jogar sem internet
 
-Baixe o [HTML](https://github.com/Ishb4r4/BITI/releases/latest/download/BITI.html) e abra no navegador. Se preferir o [ZIP do código](https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip), extraia a pasta e abra `index.html`. Música, ilustrações e fontes já estão no arquivo. O progresso fica no navegador. Se o armazenamento estiver bloqueado, os pontos duram enquanto a aba estiver aberta. Para entrar pelo link ou pelo QR, quem receber precisa acessar a página pública.
+Baixe o [BITI.html](https://ishb4r4.github.io/BITI/download.html?lang=pt) e abra no navegador. Se preferir o [ZIP do código](https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip), extraia a pasta e abra `index.html`. Música, ilustrações e fontes já estão no arquivo. O progresso fica no navegador. Se o armazenamento estiver bloqueado, os pontos duram enquanto a aba estiver aberta. Para entrar pelo link ou pelo QR, quem receber precisa acessar a página pública.
 
 No teclado, escolha os assentos com **1 a 9**, selecione controles com **Tab** e **Enter**, mude o som com **M** e feche janelas com **Esc**. No blefe, use **A**, **B**, **C** e **Backspace**. O jogo respeita a opção de reduzir movimento do aparelho.
 

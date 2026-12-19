@@ -1,6 +1,6 @@
 # BITI · The Midnight Line
 
-**[Play in English](https://ishb4r4.github.io/BITI/?lang=en)** · [Jogar em português](https://ishb4r4.github.io/BITI/?lang=pt) · [Leia em português](LEIA-ME.md) · [Download the offline game](https://github.com/Ishb4r4/BITI/releases/latest/download/BITI.html)
+**[Play in English](https://ishb4r4.github.io/BITI/?lang=en)** · [Jogar em português](https://ishb4r4.github.io/BITI/?lang=pt) · [Leia em português](LEIA-ME.md) · [Download the offline game](https://ishb4r4.github.io/BITI/download.html?lang=en)
 
 [![Rita, Nino and Olivia look out of a night train. Who ate the cake?](assets/cover.jpg)](https://ishb4r4.github.io/BITI/?lang=en#case-1)
 
@@ -30,7 +30,7 @@ Save a puzzle card with a QR code. It includes the evidence so friends can play 
 
 ## Keep a copy
 
-Download [the source ZIP](https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip), extract it and open `index.html`. The game, music, illustrations and fonts are inside the file. Local progress depends on your browser’s storage settings. If saving is blocked, play continues in the open tab. To share links or scan a QR code, the recipient needs access to the hosted game.
+Get [BITI.html](https://ishb4r4.github.io/BITI/download.html?lang=en) and open it in your browser. You can also download [the source ZIP](https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip), extract it and open `index.html`. The game, music, illustrations and fonts are inside the file. Local progress depends on your browser’s storage settings. If saving is blocked, play continues in the open tab. To share links or scan a QR code, the recipient needs access to the hosted game.
 
 Use number keys **1–9** to select seats, **Tab** and **Enter** to choose controls, **M** for sound and **Esc** to close a panel. In Bluff Biti, **A**, **B**, **C** and **Backspace** work too. Reduced motion follows your system setting.
 

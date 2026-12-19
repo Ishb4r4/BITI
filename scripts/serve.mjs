@@ -4,6 +4,7 @@ const root = new URL("../", import.meta.url);
 const routes = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
+  ["/download.html", "download.html"],
   ["/assets/cover.jpg", "assets/cover.jpg"],
 ]);
 const port = Number(process.env.PORT || 4400);
