@@ -1,0 +1,583 @@
+.bluff-play {
+  --bluff-paper: #ffefcf;
+  --bluff-blue: #131c36;
+  --bluff-gold: #ffd58b;
+  --bluff-pink: #c92960;
+  --bluff-sea: #09645f;
+  --bluff-ink: #352535;
+  --bluff-face: clamp(46px, 9svh, 77px);
+  container-type: inline-size;
+  background:
+    radial-gradient(ellipse at 70% 0, #34446c 0%, transparent 64%),
+    linear-gradient(152deg, #1d2c4a, #10172d 90%);
+  border: 1px solid #a58c72;
+  box-shadow:
+    inset 0 0 0 4px #151d32,
+    inset 0 0 0 5px #ffe9ba40;
+  border-radius: 21px;
+  width: 100%;
+  color: var(--bluff-paper);
+  line-height: 1.18;
+  font-size: clamp(15px, 1rem, 19px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(7px, 1.4svh, 14px);
+  padding: clamp(11px, 2.5vw, 22px);
+  text-align: center;
+  margin-inline: auto;
+  isolation: isolate;
+}
+.bluff-play,
+.bluff-play * {
+  box-sizing: border-box;
+}
+.bluff-play p,
+.bluff-play h2 {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+}
+.bluff-play .bluff-btn {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 4px 9px;
+  color: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  text-align: center;
+  letter-spacing: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: none;
+  font-weight: 700;
+  line-height: 1.1;
+  touch-action: manipulation;
+  white-space: normal;
+  position: relative;
+}
+.bluff-play .bluff-btn:focus-visible {
+  outline: 3px solid var(--bluff-gold);
+  outline-offset: 2px;
+  z-index: 2;
+}
+.bluff-play .bluff-btn:active {
+  transform: translateY(2px);
+}
+.bluff-play .bluff-btn .ic {
+  height: 1.14em;
+  width: 1.14em;
+  flex: none;
+}
+.bluff-play .bluff-exit {
+  font-size: 19px;
+  border: 1px solid #ffefcf42;
+  border-radius: 50%;
+  background: #101831a6;
+  padding: 0;
+}
+.bluff-head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) 44px;
+  text-align: left;
+  gap: clamp(6px, 2cqw, 14px);
+  padding-block-end: clamp(6px, 1.2svh, 14px);
+  border-block-end: 1px dashed #ffd58b78;
+}
+.bluff-head .nt-face {
+  width: clamp(47px, 16cqw, 82px);
+  height: auto;
+  rotate: -7deg;
+  filter: drop-shadow(0 3px 0 #0d112d);
+}
+.bluff-head .bluff-title {
+  font:
+    700 clamp(21px, 6.6cqw, 34px)/1.02 Georgia,
+    serif;
+  color: var(--bluff-gold);
+  letter-spacing: -0.04em;
+  outline: none;
+}
+.bluff-head p {
+  margin-top: 0.27em;
+  font-size: clamp(14px, 4.7cqw, 18px);
+  text-wrap: pretty;
+}
+.bluff-switch,
+.bluff-limit,
+.bluff-controls,
+.bluff-guessed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.bluff-play .bluff-option,
+.bluff-play .bluff-quiet {
+  background: #ffefd10b;
+  border-color: #ffddb249;
+  font-weight: 640;
+}
+.bluff-switch .bluff-option,
+.bluff-controls .bluff-quiet {
+  flex: 1 1 0;
+}
+.bluff-play .bluff-option[aria-pressed="true"],
+.bluff-quiet[aria-pressed="true"] {
+  color: var(--bluff-blue);
+  background: var(--bluff-gold);
+  border-color: #fff1c5;
+  box-shadow: 0 2px 0 #9b6239;
+}
+.bluff-limit .bluff-option {
+  width: clamp(44px, 16cqw, 83px);
+  font-size: 1.11em;
+}
+.bluff-limit b {
+  font-weight: 600;
+  margin-inline-end: 3px;
+}
+.bluff-play .bluff-copy {
+  font-size: clamp(14px, 4.45cqw, 17px);
+  color: #f9e3c4;
+  text-wrap: balance;
+}
+.bluff-copy:empty {
+  display: none;
+}
+.bluff-play .bluff-primary {
+  display: flex;
+  font-size: clamp(17px, 5.5cqw, 21px);
+  min-height: 47px;
+  border: 1px solid #f5749d;
+  gap: 9px;
+  background: linear-gradient(#cb275c, #ad184c);
+  box-shadow: 0 3px 0 #6d143a;
+  color: #fff4d9;
+}
+.bluff-roster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 15px;
+  gap: clamp(4px, 1.5cqw, 10px);
+  padding: clamp(6px, 1.5cqw, 10px);
+  background: linear-gradient(100deg, #f5d59b, #fff0ce, #efcd99);
+  border: 1px solid #ffebbc;
+  box-shadow: 0 3px 0 #926445;
+}
+.bluff-person {
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  color: var(--bluff-blue);
+  font-size: clamp(14px, 4.6cqw, 18px);
+  font-weight: 690;
+}
+.bluff-person .nt-face {
+  height: var(--bluff-face);
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 2px 0 #4c2a2d40);
+}
+.bluff-play .bluff-person-btn {
+  padding: 5px 1px;
+  border-radius: 10px;
+  border: 1px solid #5b3a3866;
+}
+.bluff-play .bluff-person-btn[aria-pressed="true"] {
+  background: var(--bluff-sea);
+}
+.bluff-play .bluff-person-btn[aria-pressed="true"] .bluff-person {
+  color: var(--bluff-paper);
+}
+.bluff-play .bluff-person-btn .ic {
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  background: var(--bluff-blue);
+  border-radius: 50%;
+  padding: 2px;
+}
+.bluff-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  align-items: center;
+}
+.bluff-rail span {
+  font-size: clamp(12px, 3.8cqw, 16px);
+  letter-spacing: -0.045em;
+  font-weight: 680;
+  display: grid;
+  place-items: center;
+  min-height: 25px;
+  line-height: 1;
+  border-block: 1px solid #ffd58b4d;
+  background: #1a2847;
+  color: #ecd6b6;
+  font-variant-numeric: tabular-nums;
+}
+.bluff-rail .bluff-now {
+  color: #28182a;
+  background: var(--bluff-gold);
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #aa6740;
+}
+.bluff-rail .bluff-done {
+  color: #cdfdec;
+  background: #0c514e;
+}
+.bluff-ask b {
+  display: block;
+  font-size: clamp(18px, 5.9cqw, 23px);
+  letter-spacing: -0.02em;
+}
+.bluff-ask p {
+  margin-top: 0.2em;
+  font-size: clamp(14px, 4.65cqw, 18px);
+  text-wrap: balance;
+}
+.bluff-rows {
+  display: grid;
+  gap: clamp(6px, 1.3svh, 13px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.bluff-play .bluff-row {
+  --carriage: #9e214c;
+  --bluff-face: clamp(53px, 10svh, 98px);
+  display: grid;
+  grid-template-columns: clamp(39px, 14cqw, 76px) repeat(3, minmax(0, 1fr));
+  background: linear-gradient(
+    to right,
+    var(--carriage) 0,
+    var(--carriage) clamp(39px, 14cqw, 76px),
+    #f8dba9 clamp(39px, 14cqw, 76px),
+    #fff0d3 72%,
+    #f8dba9
+  );
+  border: 1px solid #f7d099;
+  box-shadow: 0 3px 0 #9c673e;
+  padding: 4px 4px 6px 0;
+  gap: 2px;
+  color: #ffefcf;
+  border-radius: 13px;
+}
+.bluff-row[data-bluff="pick-B"] {
+  --carriage: #09645f;
+}
+.bluff-row[data-bluff="pick-C"] {
+  --carriage: #573a83;
+}
+.bluff-row > b {
+  font:
+    700 clamp(25px, 9cqw, 38px)/1 Georgia,
+    serif;
+}
+.bluff-play .bluff-row.bluff-first {
+  box-shadow:
+    inset 0 0 0 2px #ffdb94,
+    0 0 0 2px var(--bluff-gold),
+    0 3px 0 #9c673e;
+}
+.bluff-play .bluff-row.bluff-first::after {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  width: clamp(39px, 14cqw, 76px);
+  font: 700 15px/1 system-ui;
+  color: #fff4d9;
+}
+.bluff-reply {
+  flex: 1.2 0 0;
+  font-size: clamp(14px, 4.7cqw, 17px);
+  color: var(--bluff-gold);
+}
+.bluff-guessed .bluff-person {
+  color: var(--bluff-paper);
+  font:
+    700 clamp(21px, 6cqw, 27px)/1.15 Georgia,
+    serif;
+}
+.bluff-guessed .nt-face {
+  height: clamp(74px, 15svh, 132px);
+}
+.bluff-play .bluff-verdict {
+  font-weight: 700;
+  font-size: clamp(17px, 5.6cqw, 22px);
+  color: var(--bluff-gold);
+  text-wrap: balance;
+}
+.bluff-unknown .ic {
+  height: 118px;
+  width: 118px;
+  color: var(--bluff-gold);
+}
+.bluff-proof {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  text-align: center;
+  border-radius: 10px;
+  color: var(--bluff-blue);
+  background: var(--bluff-paper);
+  padding: 6px 4px 7px;
+  gap: 4px;
+}
+.bluff-key,
+.bluff-note {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  gap: 3px;
+  padding: 3px 0;
+  border-radius: 5px;
+}
+.bluff-note b,
+.bluff-note small {
+  font-size: clamp(12px, 4cqw, 17px);
+  font-weight: 680;
+  letter-spacing: -0.06em;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+}
+.bluff-note small,
+.bluff-key {
+  font-size: clamp(11px, 3.7cqw, 15px);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.bluff-history {
+  display: grid;
+  grid-template-columns: repeat(var(--bluff-cols), minmax(0, 1fr));
+  gap: 1px;
+}
+.bluff-wrong {
+  background: #ffd3bb;
+}
+.bluff-wrong b:first-of-type {
+  background: var(--bluff-pink);
+  color: white;
+}
+.bluff-proof[data-reading="play-tape"] .bluff-beat b:first-of-type,
+.bluff-proof[data-reading="play-truth"] .bluff-beat b:last-of-type {
+  background: var(--bluff-sea);
+  color: white;
+  outline: 2px solid var(--bluff-sea);
+}
+.bluff-play .bluff-controls .bluff-quiet {
+  font-size: clamp(14px, 4.7cqw, 17px);
+  padding: 5px 4px;
+}
+@media (hover: hover) {
+  .bluff-play .bluff-btn:enabled:hover {
+    filter: brightness(1.1);
+  }
+  .bluff-play .bluff-row:hover .bluff-person .nt-face {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bluff-play .bluff-guessed .nt-face {
+    animation: bluff-pop 0.35s cubic-bezier(0.26, 0.25, 0.3, 1.5);
+  }
+  .bluff-person .nt-face {
+    transition: translate 0.17s;
+  }
+  @keyframes bluff-pop {
+    0% {
+      transform: scale(0.68) rotate(-7deg);
+    }
+    100% {
+      transform: scale(1) rotate(0);
+    }
+  }
+}
+@container (min-width:570px) {
+  .bluff-roster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .bluff-roster .bluff-person {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+  }
+  .bluff-roster .nt-face {
+    width: clamp(48px, 9cqw, 78px);
+  }
+  .bluff-row .bluff-person {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .bluff-row .bluff-person .nt-face {
+    width: clamp(58px, 9cqw, 82px);
+  }
+}
+@media (max-height: 700px) {
+  .bluff-play {
+    gap: 7px;
+    --bluff-face: clamp(41px, 7.8svh, 55px);
+  }
+  .bluff-play .bluff-row {
+    --bluff-face: clamp(44px, 8.8svh, 62px);
+  }
+  .bluff-guessed .bluff-person .nt-face {
+    height: clamp(68px, 13svh, 91px);
+  }
+}
+@media (max-height: 560px) and (min-width: 520px) {
+  .bluff-play {
+    gap: 6px;
+    padding: 10px;
+  }
+  .bluff-roster {
+    padding: 5px;
+    gap: 5px;
+  }
+  .bluff-roster .bluff-person {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .bluff-head .nt-face {
+    width: 40px;
+  }
+  .bluff-play .bluff-row {
+    --bluff-face: 41px;
+  }
+  .bluff-row .bluff-person {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .bluff-play .bluff-copy {
+    font-size: 14px;
+  }
+}
+
+/* Keep the entire three-carriage board in view on a sideways phone. */
+@media (max-height: 490px) and (min-width: 544px) {
+  .bluff-play {
+    grid-template-columns: minmax(218px, 41fr) minmax(0, 59fr);
+    align-items: center;
+    gap: 5px 10px;
+    font-size: 15px;
+  }
+  .bluff-head {
+    grid-column: 1 / -1;
+    padding-block-end: 1px;
+    gap: 7px;
+  }
+  .bluff-head > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bluff-head .bluff-title {
+    font-size: 21px;
+    white-space: nowrap;
+  }
+  .bluff-head p {
+    font-size: 14px;
+    margin: 0;
+  }
+  .bluff-roster {
+    grid-area: 2 / 2 / 6 / 3;
+    align-self: stretch;
+  }
+  .bluff-roster .bluff-person,
+  .bluff-row .bluff-person {
+    display: grid;
+    gap: 1px;
+    font-size: 14px;
+  }
+  .bluff-roster .bluff-person .nt-face,
+  .bluff-row .bluff-person .nt-face {
+    width: auto;
+    height: clamp(38px, 12svh, 56px);
+  }
+  .bluff-play .bluff-person-btn {
+    padding: 1px;
+  }
+  .bluff-limit {
+    gap: 4px;
+  }
+  .bluff-limit .bluff-option {
+    width: 44px;
+  }
+  .bluff-play .bluff-primary {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .bluff-rail {
+    gap: 1px;
+  }
+  .bluff-rail span {
+    font-size: 12px;
+  }
+  .bluff-rows {
+    grid-area: 2 / 2 / 6 / 3;
+    gap: 5px;
+  }
+  .bluff-play .bluff-row {
+    padding-block: 4px;
+  }
+  .bluff-row > b {
+    font-size: 27px;
+  }
+  .bluff-row .bluff-person {
+    min-width: 0;
+  }
+  .bluff-ask b {
+    font-size: 17px;
+  }
+  .bluff-ask p,
+  .bluff-play .bluff-controls .bluff-quiet,
+  .bluff-reply {
+    font-size: 14px;
+  }
+  .bluff-play:has(.bluff-guessed) {
+    grid-template-rows: auto auto 44px 44px 44px;
+  }
+  .bluff-guessed {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .bluff-guessed .bluff-person {
+    font-size: 21px;
+  }
+  .bluff-play .bluff-verdict {
+    grid-area: 4 / 1 / 5 / 2;
+    font-size: 16px;
+  }
+  .bluff-play:has(.bluff-guessed) .bluff-copy {
+    grid-area: 5 / 1 / 6 / 2;
+  }
+  .bluff-proof,
+  .bluff-duo,
+  .bluff-tools,
+  .bluff-tools + .bluff-primary {
+    grid-column: 2;
+  }
+  .bluff-note b,
+  .bluff-note small,
+  .bluff-key {
+    font-size: 12px;
+  }
+  .bluff-unknown {
+    grid-area: 2 / 1 / 6 / 2;
+  }
+  .bluff-play:has(.bluff-roster) > .bluff-quiet {
+    grid-row: 2 / 6;
+  }
+}
