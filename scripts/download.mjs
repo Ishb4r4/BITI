@@ -14,6 +14,7 @@ export function makeDownload(fonts, bytes) {
 <title>BITI · Offline</title>
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(seal)}">
 <script>
+if (location.protocol === "file:") document.documentElement.dataset.file = "yes";
 const preference = new URLSearchParams(location.search).get("lang");
 if (preference === "pt" || (preference !== "en" && navigator.language.toLowerCase().startsWith("pt"))) {
   document.documentElement.lang = "pt-BR";
@@ -25,7 +26,7 @@ ${fonts.join("\n")}
 :root{--dark:#141635;--paper:#ffefcd;--gold:#ffc980;--rose:#bc1248;--display:"Fraunces",serif}
 *{box-sizing:border-box}
 html{background:#10142e;color:var(--paper);font:550 17px/1.4 "Inter Tight",sans-serif}
-html:lang(en) [lang=pt],html:lang(pt) [lang=en]{display:none}
+html:lang(en) [lang=pt],html:lang(pt) [lang=en],html[data-file] [data-remote],html[data-file] footer,html:not([data-file]) [data-local]{display:none}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;position:relative;isolation:isolate;overflow-x:hidden;background:radial-gradient(ellipse at 50% 80%,#8d4161 0%,#382049 41%,transparent 77%)}
 .sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .world{position:absolute;width:max(724px,100%);height:auto;aspect-ratio:1440/334;bottom:0;right:min(0px,calc(15.28% - 110.6px))}
@@ -62,29 +63,38 @@ footer a:hover,.switch:hover{background:#443357}
 <div class="sky">${scene().replace(/[ \t]+$/gm, "")}</div>
 <main>
 <nav>
-<a class="brand" href="./" aria-label="BITI">${seal}BITI</a>
+<a class="brand" href="index.html" aria-label="BITI">${seal}BITI</a>
 <a lang="en" hreflang="pt" class="switch" href="?lang=pt" aria-label="Português">PT</a>
 <a lang="pt" hreflang="en" class="switch" href="?lang=en" aria-label="English">EN</a>
 </nav>
 <article class="ticket">
 <div class="top">
-<div class="stamp">${icon("moon")}<span lang="pt">Linha da Meia-Noite</span><span lang="en">The Midnight Line</span></div>
+<div class="stamp">${icon("moon")}<span lang="pt">O Vagão 13</span><span lang="en">Car 13</span></div>
 <h1><span lang="pt">Leve o Biti com você</span><span lang="en">Take Biti with you</span></h1>
 ${portrait(9,"happy")}
 </div>
 <div class="stub">
-<p lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador e investigue os 12 casos. A música e as pistas vão junto.</p>
-<p lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser and solve all 12 cases. The music and clues come along too.</p>
-<a class="btn" id="save" href="index.html" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
-<div class="actions"><b>BITI.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
-<p class="small" lang="pt">Se o jogo abrir em outra aba, use <strong>Salvar como</strong>. Você também pode <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">baixar o ZIP</a>, extrair a pasta e abrir <strong>index.html</strong>.</p>
-<p class="small" lang="en">If the game opens in a tab, choose <strong>Save as</strong>. You can also <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">download the ZIP</a>, extract the folder and open <strong>index.html</strong>.</p>
+<p lang="pt" data-local>Você já tem o jogo. Os 12 casos, as 8 cartas do Vagão 13 e a música funcionam sem internet.</p>
+<p lang="en" data-local>You already have the game. Play all 12 cases and 8 letters from Car 13 with music, even offline.</p>
+<a class="btn" data-local href="index.html?lang=pt" lang="pt">${icon("play")}Abrir o jogo</a>
+<a class="btn" data-local href="index.html?lang=en" lang="en">${icon("play")}Play offline</a>
+<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. Os 12 casos, as 8 cartas do Vagão 13 e a música vão com você.</p>
+<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take all 12 cases, 8 letters from Car 13 and the music with you.</p>
+<a data-remote class="btn" id="save" href="index.html?offline=1" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
+<div class="actions"><b data-remote>BITI.html</b><b data-local>index.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
+<p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Para levar seu progresso, salve o passaporte no Ateliê.</p>
+<p class="small" data-local lang="en">To take just the game, copy <strong>index.html</strong> from this folder. To keep your progress, save your passport in the Wardrobe.</p>
+<p class="small" data-remote lang="pt">Se o jogo abrir em outra aba, use <strong>Salvar como</strong>. Você também pode <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">baixar o ZIP</a>, extrair a pasta e abrir <strong>index.html</strong>.</p>
+<p class="small" data-remote lang="en">If the game opens in a tab, choose <strong>Save as</strong>. You can also <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">download the ZIP</a>, extract the folder and open <strong>index.html</strong>.</p>
 </div>
 </article>
 <footer>
-<a href="./?lang=pt#case-1" lang="pt">${icon("play")}Jogar agora no navegador</a>
-<a href="./?lang=en#case-1" lang="en">${icon("play")}Play in your browser</a>
+<a href="index.html?lang=pt#case-1" lang="pt">${icon("play")}Jogar agora no navegador</a>
+<a href="index.html?lang=en#case-1" lang="en">${icon("play")}Play in your browser</a>
 </footer>
 </main>
+<script>
+document.querySelector(".brand").href="index.html?lang="+document.documentElement.lang.slice(0,2);
+</script>
 </body></html>`;
 }

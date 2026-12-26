@@ -31,11 +31,15 @@ export async function makeGame(fonts = null) {
     define: { __PUBLIC_URL__: JSON.stringify(url) },
   });
   const css = await transform(
-    (await Promise.all(["web/night.css", "web/bluff.css", "web/repair.css"].map(read))).join("\n"),
+    (
+      await Promise.all(
+        ["web/night.css", "web/bluff.css", "web/repair.css", "web/opening.css", "web/club.css"].map(read),
+      )
+    ).join("\n"),
     { loader: "css", minify: true, charset: "utf8", target: ["chrome100", "safari16", "firefox104"] },
   );
 
-  const title = "BITI · The Midnight Line";
+  const title = "BITI · Car 13";
   const description =
     "Three passengers. One missing slice of cake. Play a detective mystery in English or Portuguese, solo or with friends.";
   return `<!doctype html>

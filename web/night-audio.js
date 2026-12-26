@@ -210,6 +210,7 @@ export function nightCue(name, id = 0) {
     select: 0.41,
     switch: 0.24,
     stamp: 0.42,
+    voice: 0.49,
     clue: 0.71,
     error: 0.72,
     win: 1.21,
@@ -218,7 +219,21 @@ export function nightCue(name, id = 0) {
   }[name];
   if (!Number.isFinite(length)) return;
   const { add, finish } = studio(length);
-  if (name === "tap" || name === "switch" || name === "stamp") {
+  if (name === "voice") {
+    // Each actor has a tiny wordless chirp, including on devices with no
+    // installed narrator. It never plays over evidence on a punched tape.
+    const [part, root, pace] = [
+      ["whistle", 72, 0.094],
+      ["reed", 64, 0.073],
+      ["nylon", 80, 0.067],
+      ["horn", 55, 0.125],
+      ["reed", 61, 0.114],
+      ["bell", 77, 0.119],
+    ][id] || ["whistle", 72, 0.094];
+    add(part, root, 0, pace, 0.148, -0.12);
+    add(part, root + 4, pace * 1.13, pace * 0.72, 0.139);
+    add(part, root + 2, pace * 1.99, pace * 1.4, 0.124, 0.1);
+  } else if (name === "tap" || name === "switch" || name === "stamp") {
     const stamp = name === "stamp";
     add("rail", stamp ? 59 : 80, 0, 0.06, stamp ? 0.24 : 0.14, -0.17);
     add("brush", 0, 0, 0.08, 0.06);
@@ -464,6 +479,9 @@ export function nightAudio() {
       for (const node of active) if (node.group === "music") cancel(node);
       cursor = 0;
       schedule();
+    },
+    duck(quiet) {
+      if (audible() && !showing) level(music, quiet ? 0.09 : 0.68, 0.085);
     },
     cue(name, id = 0) {
       if (showing || !audible()) return;

@@ -1,3 +1,13 @@
+import { clubhouse } from "./clubhouse.js";
+import { narrator } from "./narrator.js";
+import { gifts, diamond } from "./club-art.js";
+import { available, edition } from "../src/club.mjs";
+import { createPocket } from "./pocket.js";
+import { openCurtain } from "./opening.js";
+import { lessonRule, examplePick, coaching, explainTrial, directions } from "./first-steps.js";
+import { wearing, nick } from "../src/wardrobe.mjs";
+import { levelInfo, totalStars, finishCase, useLens } from "../src/club.mjs";
+import { chapterStars, starsFor, grade } from "../src/clockwork.mjs";
 import { campaign, solution, statement, passenger, num, deckIds } from "../src/night-cases.mjs";
 import { ticketBook } from "../src/night-tickets.mjs";
 import {
@@ -43,15 +53,17 @@ function load() {
   }
 }
 const score = load();
+const pocket = createPocket(score, () => keepFocus(topbar));
+const hero = (mood = "idle") => portrait(pocket.user.avatar, mood, wearing(pocket.user));
 // Tabs may play at different levels and in different languages. A turn
 // merges achievements, but only an explicit choice can change a preference.
-function save(changed) {
+function save(...changed) {
   if (!persistent) return;
   try {
     const stored = loadScore(localStorage.getItem(storeKey));
     const next = { ...mergeWins(score, stored) };
     for (const field of ["language", "level", "last", "end"]) {
-      if (changed !== field) next[field] = stored[field];
+      if (!changed.includes(field)) next[field] = stored[field];
     }
     localStorage.setItem(storeKey, JSON.stringify(next));
   } catch {
@@ -62,12 +74,13 @@ let language = ["pt", "en"].includes(query.get("lang"))
   ? query.get("lang")
   : score.language || (/^pt/i.test(navigator.language) ? "pt" : "en");
 const tr = (pt, en) => (language === "pt" ? pt : en);
+const voice = narrator(audio, tr);
 const name = (id) => passenger(id, tr);
 const join = (ids) => ids.map(name).join(tr(" e ", " & "));
 const line = () => tr("Linha da Meia-Noite", "The Midnight Line");
 const levels = () => [tr("Guiado", "Guided"), tr("Detetive", "Detective"), tr("Perito", "Expert")];
-const stars = (n) =>
-  `<span class="stars" role="img" aria-label="${n} / 3">${[0, 1, 2].map((i) => `<i class="${i < n ? "won" : ""}">${icon("star")}</i>`).join("")}</span>`;
+export const stars = (n) =>
+  `<span class="stars" role="img" aria-label="${n} / 5">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? (i < 3 ? "won" : "master") : ""}">${icon("star")}</i>`).join("")}</span>`;
 const lbl = (v) => `aria-label="${v}" title="${v}"`;
 function act(key, text, classes = "", attrs = "") {
   return `<button type="button" data-act="${key}" class="${classes}" ${attrs}>${text}</button>`;
@@ -106,11 +119,11 @@ let route,
   stopSide = () => {},
   maker = null,
   savedTrigger = null,
-  explicitMute = false,
+  explicitMute = pocket.user.mute,
   locationSeen = "";
 function translate() {
   document.documentElement.lang = tr("pt-BR", "en");
-  document.title = "BITI · " + line();
+  document.title = "BITI · " + tr("O Vagão 13", "Car 13");
   cases = campaign(tr, book);
   c = route.mode === "story" ? cases[route.index] : bonus(route, tr);
 }
@@ -128,12 +141,33 @@ const focusMain = () => {
   window.scrollTo(0, 0);
   $("h1").focus({ preventScroll: true });
 };
+// A direct invitation waits for the curtain. The live panel then starts
+// with the chosen language and sound, even on a first visit.
+let waitingToBoard = !pocket.user.intro;
+let afterBoarding;
 function restore(hash, initial = false) {
   locationSeen = location.href;
   silence();
-  const direct = hash === "#bluff" || hash === "#write";
+  const deep = hash.replace(/^#/, "");
+  const link = /^(?:run-|room-|p1-)/.test(deep);
+  const stop = [
+    "travel",
+    "express",
+    "tasks",
+    "arena",
+    "leaders",
+    "shop",
+    "mail",
+    "suggest",
+    "wheel",
+    "live",
+  ].includes(deep);
+  const direct = hash === "#bluff" || hash === "#write" || link || stop;
   route = readRoute(direct ? "" : hash, book, score.last);
   guess = newGuess();
+  // Take a snapshot for this visit. A win in another tab must never
+  // switch the rules in the middle of somebody's first attempt.
+  guess.practice = beginnerCase() && !score.stars.some((row) => row[route.index]);
   translate();
   if (route.mode === "story" && !route.invalid) {
     score.last = route.index;
@@ -142,7 +176,13 @@ function restore(hash, initial = false) {
   audio.score(route.index, 0);
   showPage();
   if (!initial) focusMain();
-  if (direct) hash === "#bluff" ? bluff() : trap("ink");
+  function showDestination() {
+    if (link) club("arena", deep);
+    else if (stop) club(deep);
+    else if (direct) hash === "#bluff" ? bluff() : trap("ink");
+  }
+  if (waitingToBoard) afterBoarding = direct ? showDestination : null;
+  else showDestination();
 }
 function go(hash) {
   closePanel();
@@ -173,8 +213,9 @@ function swapLanguage() {
   translate();
   keepFocus(showPage);
 }
-function audioSwitch() {
-  if (audio.enabled) {
+function audioSwitch(muted = !explicitMute) {
+  pocket.change((p) => (p.mute = muted));
+  if (muted) {
     explicitMute = true;
     silence();
     audio.disable();
@@ -193,15 +234,23 @@ function audioSwitch() {
 }
 function topbar() {
   document.body.classList.toggle("music-on", audio.enabled);
-  const total = best(score).reduce((a, b) => a + b, 0);
+  const total = totalStars(pocket.user, score);
+  const p = pocket.user,
+    info = levelInfo(p);
+  const player = `<span class="profile-symbol">${hero("idle")}${p.seen === edition ? "" : "<i></i>"}</span><span class="club-caption"><strong>BITI</strong><small>${tr("Clube · Nv. ", "Club · Lv. ")}${info.level} ${icon("down")}</small></span>`;
   $("#top").innerHTML = `<div class="top-inner">
- ${act("map", seal + `<span><strong>BITI</strong><small>${line()}</small></span>`, "brand", lbl(tr("Abrir mapa", "Open case map")))}
- <nav aria-label="${tr("Controles", "Controls")}">
+ ${act("club-travel", player, "brand my-club", lbl(tr("Clube do Biti, nível ", "Biti’s club, level ") + info.level))}
+  <nav aria-label="${tr("Controles", "Controls")}">
+ ${act("club-arena", icon("duo") + tr("Jogar junto", "Play together"), "metal quick-race")}
+ ${act("club-tasks", diamond(p.gems), "metal quick-loot", lbl(tr("Ver missões", "See missions")))}
+
  ${act("map", icon("ticket") + `<span>${tr("Casos", "Cases")}</span><i>${icon("star")}${total}</i>`, "metal navmap")}
- ${act("audio", icon(audio.enabled ? "sound" : "mute"), "metal", lbl(audio.enabled ? tr("Desligar som", "Mute sound") : tr("Ligar som", "Turn sound on")) + " " + pressed(audio.enabled))}
+ ${act("audio", icon(!explicitMute ? "sound" : "mute"), "metal", lbl(!explicitMute ? tr("Desligar som", "Mute sound") : tr("Ligar som", "Turn sound on")) + " " + pressed(!explicitMute))}
  ${act("lang", tr("EN", "PT"), "metal language", lbl(tr("Play in English", "Jogar em português")))}
  </nav></div>`;
 }
+const beginnerCase = () => route.mode === "story" && route.index < 3 && score.level === 0;
+const caseRule = () => (beginnerCase() && !guess.solved ? lessonRule(c.kind, tr) : c.hook);
 function showPage() {
   const stage = route.mode === "ink" ? [5, 7, 8, 9][c.prompt] : route.index;
   if ($("#scenery").dataset.place !== String(stage)) {
@@ -226,7 +275,7 @@ function showPage() {
   board.innerHTML = `<section class="intro" aria-labelledby="title">
  ${route.invalid ? `<p class="notice">${tr("Esse bilhete está incompleto. Abrimos o caso 1.", "That ticket is incomplete. Here’s case 1.")}</p>` : ""}
  <div class="fine"><span>${icon(c.prop)}${prefix}</span><b>✦</b>${c.station}</div>
- <h1 id="title" tabindex="-1">${c.title}</h1><p class="hook">${c.hook}</p></section>
+ <h1 id="title" tabindex="-1">${c.title}</h1><p class="hook" id="case-rule">${caseRule()}</p></section>
  <section class="carriage" aria-label="${tr("Passageiros", "Passengers")}">
  <div class="roof"></div>
  <div class="car-body">
@@ -234,30 +283,41 @@ function showPage() {
  </div><div class="trim"></div></section>
  <section id="desk" class="desk" aria-label="${tr("Caderno de pistas", "Clue book")}"></section>`;
   update();
-  $("#extras").innerHTML =
-    `<nav class="extras" aria-label="${tr("Mais formas de jogar", "More ways to play")}">
+  $("#extras").innerHTML = `<div class="club-rail">
+ ${act("club-express", icon("clock") + tr("Vagão 13", "Car 13"), "car-link")}
+ ${act("club-arena", icon("duo") + tr("Duelo e dupla", "Race & team"), "car-link")}
+ ${act("club-tasks", icon("star") + tr("Missões", "Missions"), "car-link")}
+ ${act("club-shop", icon("crown") + tr("Ateliê", "Wardrobe"), "car-link")}
+ </div>
+ <nav class="extras" aria-label="${tr("Mais formas de jogar", "More ways to play")}">
  ${act("bluff", icon("eye") + tr("Engane o Biti", "Bluff Biti"), "side bluff-link")}
  ${act("create", icon("duo") + tr("Desafiar alguém", "Challenge a friend"), "side")}
  ${act("day", icon("calendar") + tr("Caso do dia", "Daily case"), "side")}
  ${act("help", icon("question") + tr("Como jogar", "How to play"), "side")}
- </nav>`;
+ </nav>
+ <div class="news-line">${act("club-mail", icon("bell") + tr("Novidades", "What’s new") + " · " + edition)}
+ ${act("club-suggest", tr("Sugestões", "Feedback"))}</div>`;
 }
 function riderMarkup(id, i) {
   const picked = guess.ids.includes(id),
     closed = guess.solved;
-  const face = portrait(id, closed ? (picked ? "caught" : "happy") : picked ? "suspect" : "idle");
   const notes = c.kind === "tape" ? book.solo[id].slice(0, c.tape.length) : null;
   const label = name(id) + (notes ? ", " + notes.join(" ") : "");
   const seatscore = closed && !picked;
   const btn = $('[data-act="seat-' + id + '"]');
-  const key = [picked, closed, language, c.kind, route.index, c.tape?.length].join(":");
+  const excluded = guess.out?.includes(id);
+  const key = [picked, closed, excluded, language, c.kind, route.index, c.tape?.length].join(":");
   if (btn.dataset.paint === key) return;
+  const face = portrait(id, closed ? (picked ? "caught" : "happy") : picked ? "suspect" : "idle");
+  btn.setAttribute("aria-describedby", "case-rule");
   btn.dataset.paint = key;
   btn.style.setProperty("--blink-delay", String(((id * 13 + 7) % 26) / 5) + "s");
   btn.classList.toggle("cleared", seatscore);
   btn.setAttribute("aria-pressed", String(picked));
   btn.setAttribute("aria-label", label);
-  btn.disabled = closed;
+  btn.classList.toggle("excluded", !!excluded);
+  btn.disabled = closed || !!excluded;
+  if (excluded) btn.setAttribute("aria-label", label + tr(", inocente", ", cleared"));
   btn.innerHTML = `<span class="frame"><span class="pane">${curtain}${face}<span class="glass"></span></span>
  <span class="check">${picked ? icon("check") : i + 1}</span></span>
  <span class="plaque">${name(id)}</span>
@@ -265,16 +325,20 @@ function riderMarkup(id, i) {
 }
 function update(announce = false) {
   const v = inspect(c, book, guess, score.level);
+  const learning = beginnerCase() && !guess.solved;
   keepFocus(() => {
     c.cast.forEach(riderMarkup);
     document.body.classList.toggle("closed", guess.solved);
     const desk = $("#desk");
+    document.body.classList.toggle("first-steps", learning);
+    $("#case-rule").textContent = caseRule();
     desk.className = "desk " + (guess.solved && !guess.review ? "case-closed" : "desk-" + c.kind);
     desk.innerHTML =
       guess.solved && !guess.review
         ? verdict()
         : `<article class="ledger">
- <div class="ledger-cap"><h2>${icon({ talk: "quote", photo: "camera", tape: "soundwave" }[c.kind])}${{ talk: tr("Depoimentos", "Statements"), photo: tr("Etiquetas", "Luggage tags"), tape: tr("Gravação", "Recording") }[c.kind]}</h2>
+ <div class="ledger-cap"><h2>${icon({ talk: "quote", photo: "camera", tape: "soundwave" }[c.kind])}${!score.level ? { talk: tr("Falas", "Claims"), photo: tr("Malas", "Bags"), tape: tr("Notas", "Notes") }[c.kind] : { talk: tr("Depoimentos", "Statements"), photo: tr("Etiquetas", "Luggage tags"), tape: tr("Gravação", "Recording") }[c.kind]}</h2>
+ ${learning ? act("example", icon(v.full ? "question" : "play") + (v.full ? tr("Por quê?", "Why?") : tr("Ver exemplo", "Show me")), "free-example") : !guess.solved && score.level === 0 ? act("steps", icon("question") + tr("Como jogar", "How to play"), "free-example") : ""}
  ${v.manual && !guess.solved ? `<span class="pin-count">${tr("Marque as falsas", "Mark the lies")} · ${guess.marks.length}/${c.lies}</span>` : ""}
  ${act("level", levels()[score.level] + icon("down"), "level", lbl(tr("Mudar dificuldade", "Change difficulty")) + " " + disable(guess.solved))}</div>
  ${c.kind === "talk" ? talk(v) : c.kind === "photo" ? photos() : tape(v)}
@@ -294,7 +358,7 @@ function talk(v) {
       const mark = v.manual && !guess.solved && marked;
       const cls = "claim " + (auto ? (lie ? "wrong" : "right") : mark ? "marked" : "");
       const body = `<span class="speech">${name(claim[0])}</span><span class="quote">${statement(claim, tr, c.count)}</span>
- <span class="tick">${auto ? icon(lie ? "x" : "check") + `<small>${lie ? tr("Falso", "Lie") : tr("Verdade", "True")}</small>` : mark ? icon("x") : v.manual ? "○" : "· · ·"}</span>`;
+ <span class="tick">${auto ? icon(lie ? "x" : "check") + `<small>${lie ? tr("Mentira", "Lie") : tr("Verdade", "True")}</small>` : mark ? icon("x") : v.manual ? "○" : "· · ·"}</span>`;
       return v.manual && !guess.solved
         ? act("pin-" + i, body, cls, pressed(mark))
         : `<div class="${cls}">${body}</div>`;
@@ -314,7 +378,7 @@ function photos() {
        "seat-" + id,
        `<span class="stickers">${pair ? tag(c.before[i]) + icon("arrow") + tag(c.after[i]) : tag((tab === 0 ? c.before : c.after)[i])}</span><span>${name(id)}</span>`,
        "photo" + (guess.solved && mixed ? " right" : ""),
-       pressed(guess.ids.includes(id)) + " " + disable(guess.solved),
+       pressed(guess.ids.includes(id)) + " " + disable(guess.solved || guess.out?.includes(id)),
      );
    })
    .join("")}</div>`;
@@ -368,6 +432,7 @@ function missing(v) {
 }
 function speak(v) {
   const count = guess.ids.length;
+  if (beginnerCase()) return coaching(c, guess, v, tr);
   if (guess.fail) {
     if (score.level === 2)
       return tr(
@@ -389,14 +454,21 @@ function speak(v) {
   }
   if (!v.full) {
     if (c.count === 2 && count === 1)
-      return tr("Agora escolha quem estava com ", "Now pick the partner of ") + name(guess.ids[0]) + ".";
+      return (
+        tr("Você escolheu ", "You picked ") +
+        name(guess.ids[0]) +
+        tr(". Toque em mais uma pessoa.", ". Pick one more passenger.")
+      );
     if (c.kind === "photo")
       return score.level
         ? tr(
             "Alterne as fotos. Toque em quem mudou de etiqueta.",
             "Switch photos. Pick the passengers whose tags changed.",
           )
-        : tr("Toque em quem tem dois símbolos diferentes.", "Pick whoever has two different symbols.");
+        : tr(
+            "Escolha as duas pessoas cujas etiquetas mudaram.",
+            "Choose both passengers whose tags changed.",
+          );
     if (c.kind === "tape")
       return c.count === 2
         ? tr(
@@ -408,13 +480,18 @@ function speak(v) {
             "Compare the pass letters to the tape. Sound is optional.",
           );
     return v.manual
-      ? tr("Escolha e marque as falas falsas.", "Pick your suspects and tap the false statements.")
+      ? c.count === 2
+        ? tr("Escolha dois rostos e marque as falas falsas.", "Pick two faces and tap the false statements.")
+        : tr("Escolha um rosto e marque as falas falsas.", "Pick one face and tap the false statements.")
       : c.count === 2
         ? tr("Toque em dois passageiros para testar uma dupla.", "Tap two passengers to test a pair.")
         : tr("Toque em um passageiro para testar sua ideia.", "Tap a passenger to test your hunch.");
   }
   if (c.kind === "photo")
-    return tr("Mudou de desenho? Confira antes de confirmar.", "Different symbols? Check before you decide.");
+    return tr(
+      "As etiquetas de quem você escolheu mudaram? Confira antes de confirmar.",
+      "Did the tags change for your picks? Check before you confirm.",
+    );
   if (v.manual) {
     if (v.ready)
       return tr(
@@ -428,18 +505,55 @@ function speak(v) {
   const n = v.clashes.length;
   if (n === c.lies)
     return (
-      tr("Bateu! ", "It fits! ") +
+      tr("Pode confirmar! ", "Confirm your pick! ") +
       (c.lies === 1
         ? tr("Só uma mentira.", "Just one lie.")
         : tr("Exatamente duas mentiras.", "Exactly two lies."))
     );
   return (
-    tr("Deu ", "That gives ") +
     n +
     (n === 1 ? tr(" mentira.", " lie.") : tr(" mentiras.", " lies.")) +
-    tr(" Precisamos de ", " We need ") +
+    tr(" Procure ", " Look for ") +
     c.lies +
-    "."
+    tr(". Troque a escolha.", ". Change your pick.")
+  );
+}
+function tryExample() {
+  if (!beginnerCase() || guess.solved) return;
+  if (guess.ids.length === 0) {
+    const id = examplePick(c, book, guess);
+    if (id === undefined) return;
+    guess.practice = true;
+    choose("seat", id);
+    return;
+  }
+  const v = inspect(c, book, guess, score.level);
+  const detail = explainTrial(c, guess, v, tagNames(), tr);
+  const rows = detail.rows
+    .map(
+      ({ label, text, result, mismatch }) =>
+        `<li><b>${label}</b><span>${text}</span>${result ? `<strong class="${mismatch ? "differ" : "agree"}">${icon(mismatch ? "x" : "check")}${result}</strong>` : ""}</li>`,
+    )
+    .join("");
+  openPanel(
+    "example",
+    icon("search") + detail.title,
+    `<div class="example-story"><p>${detail.tip}</p><ul>${rows}</ul>
+    <p>${detail.note}</p></div>${act("close", tr("Voltar ao caso", "Back to the case") + icon("arrow"), "primary")}`,
+  );
+}
+
+function offerHelp() {
+  openPanel(
+    "coach",
+    icon("light") + tr("Uma ajuda?", "Need help?"),
+    `<div class="instructions"><p>${tr(
+      "Você pode trocar de palpite e ver o exemplo de graça. Com uma dica ou lente, você pode ganhar até 2 das 3 estrelas neste caso.",
+      "Changing your guess and trying the example are free. With a hint or lens you can earn up to 2 of the 3 stars in this case.",
+    )}</p></div>
+      ${act("close", tr("Continuar sem dica", "Keep playing without a hint"), "primary")}
+      <div class="practice-tools">${act("takehint", icon("light") + tr("Usar dica", "Use hint"), "hint")}
+      ${!guess.out?.length && (pocket.user.lenses || pocket.user.vip) ? act("lens", icon("search") + tr("Ver lente", "View lens"), "hint") : ""}</div>`,
   );
 }
 function hint() {
@@ -484,16 +598,35 @@ function hint() {
 function control(v) {
   if (guess.solved)
     return `<aside class="detective">${act("return", icon("back") + tr("Ver desfecho", "Back to the ending"), "primary")}</aside>`;
-  const words = guess.hints && guess.seen ? hint() : speak(v);
-  const ready =
-    c.count === 1
-      ? tr("Confirmar ", "Choose ") + name(guess.ids[0] ?? 0)
-      : tr("Confirmar dupla", "Choose this pair");
+  const words = guess.lensNote
+    ? tr("Inocentes eliminados. Confira os outros.", "Innocent passengers crossed out. Check the others.")
+    : guess.hints && guess.seen
+      ? hint()
+      : speak(v);
+  const p = pocket.user;
+  const lens =
+    guess.practice || score.level === 2 || guess.out?.length || (!p.lenses && !p.vip)
+      ? ""
+      : act(
+          "lens",
+          icon("search") + (p.vip ? "∞" : p.lenses),
+          "hint bonus-lens",
+          lbl(tr("Lente para eliminar inocentes", "Lens to eliminate suspects")),
+        );
+  const photo = hero(guess.fail ? "caught" : v.ready && v.right && !v.manual ? "happy" : "idle");
+  const retry = guess.practice && v.full && !v.right;
+  const ready = retry
+    ? tr("Trocar palpite", "Try another")
+    : !score.level && !v.right && c.kind !== "photo"
+      ? tr("Arriscar", "Risk it")
+      : c.count === 1
+        ? tr("Confirmar ", "Choose ") + name(guess.ids[0] ?? 0)
+        : tr("Confirmar dupla", "Choose this pair");
   return `<aside class="detective">
- <div class="guide"><div class="guide-art">${portrait(9, guess.fail ? "caught" : v.ready && v.right && !v.manual ? "happy" : "idle")}</div>
- <div><span class="signature">BITI</span><p id="advice">${words}</p></div></div>
+ <div class="guide">${act("narrate", photo + icon("sound"), "guide-art voice-reader", lbl(tr("Ouvir o caso", "Listen to the case")) + ' aria-pressed="false"')}
+ <div><span class="signature">${p.avatar === 9 ? "BITI" : nick(p.name, tr)}${guess.practice ? tr(" · TREINO", " · PRACTICE") : ""}</span><p id="advice">${words}</p></div></div>
  <div class="decide">${score.level === 2 ? "" : act("hint", icon("light") + `<span>${tr("Dica", "Hint")}</span>`, "hint", lbl(tr("Dica do Biti", "Biti’s hint")))}
- ${act("accuse", v.ready ? ready + icon("arrow") : missing(v), "primary", disable(!v.ready))}</div></aside>`;
+ ${lens}${act("accuse", v.ready ? ready + icon(retry ? "retry" : "arrow") : missing(v), retry ? "primary another-try" : "primary", disable(!v.ready) + ' aria-describedby="advice"')}</div></aside>`;
 }
 function why() {
   const { wrong } = solution(c, book);
@@ -513,7 +646,7 @@ function why() {
   }
   const truth = book.notes(guess.ids, c.tape.length);
   return wrong
-    .map((i) => `<span>${tr("Tempo", "Beat")} ${i + 1} · ${c.tape[i]} ${icon("arrow")} ${truth[i]}</span>`)
+    .map((i) => `<span>${tr("Coluna", "Column")} ${i + 1} · ${c.tape[i]} ${icon("arrow")} ${truth[i]}</span>`)
     .join(" ");
 }
 function verdict() {
@@ -521,22 +654,40 @@ function verdict() {
   const chosen = guess.ids.slice().sort((a, b) => c.cast.indexOf(a) - c.cast.indexOf(b));
   const finalText = finish
     ? tr("O que fazer com o último minuto?", "What will you do with the last minute?")
-    : c.next;
+    : guess.graduated
+      ? tr(
+          "Treino concluído! No caso 4, sumiu um ponteiro. Duas pessoas mentiram.",
+          "Practice complete! In case 4, a clock hand goes missing. Two passengers lied.",
+        )
+      : c.next;
   const label =
     route.mode !== "story"
       ? tr("Criar um desafio", "Make a challenge")
       : finish
         ? tr("Escolher o final", "Pick an ending")
         : tr("Próximo caso", "Next case");
+  const more =
+    guess.opened != null
+      ? act(
+          "club-express",
+          icon("key") + tr("Nova carta · Vagão 13", "New letter · Car 13") + icon("arrow"),
+          "club-unlocked",
+        )
+      : "";
   const scoreNote =
     rating(guess) === 3
-      ? tr("Sem erros ou dicas", "No misses or hints")
+      ? score.level === 2
+        ? tr("Sem erros ou dicas", "No misses or hints")
+        : tr("Máximo no ", "Best on ") +
+          levels()[score.level] +
+          tr(". No Perito, vale 5.", ". Expert is worth 5.")
       : tr("Mais estrelas sem erros e dicas", "Retry without hints or misses for more stars");
   return `<div class="answer">
- <div class="award"><span class="case-tag">${icon("check")}${tr("Caso resolvido", "Case closed")}</span>${stars(rating(guess))}</div>
+ <div class="award"><span class="case-tag">${icon("check")}${tr("Caso resolvido", "Case closed")}</span>${stars(starsFor(rating(guess), score.level))}</div>
  <h2 tabindex="-1" id="reveal">${join(chosen)}</h2><p class="confess">${c.confession}</p>
  <div class="proof">${why()}</div>
- <small class="explain">${scoreNote}</small>
+ <small class="explain">${grade(starsFor(rating(guess), score.level), tr)} · ${scoreNote}</small>
+ <div class="ticket-prize">${gifts(guess.reward, tr)}${more}</div>
  ${c.kind === "tape" ? act("repair", icon("reel") + (route.mode === "story" && score.repaired.includes(route.index) ? tr("Fita consertada · repetir", "Tape fixed · replay") : tr("Bônus · consertar a fita", "Bonus · fix the tape")), "repair-link") : ""}
  </div><div class="continuation"><p>${finalText}</p>
  ${act("next", label + icon("arrow"), "primary")}
@@ -550,6 +701,7 @@ function setBeat(i) {
   if (i >= 0) for (const el of all('[data-beat="' + i + '"]')) el.classList.add("pulsing");
 }
 function silence() {
+  voice.stop();
   audio.stop();
   setBeat(-1);
   if (playing) {
@@ -585,7 +737,7 @@ function choose(type, id) {
   if (guess.solved) return;
   silence();
   if (type === "seat") {
-    if (!c.cast.includes(id)) return;
+    if (!c.cast.includes(id) || guess.out?.includes(id)) return;
     guess.ids = toggle(guess.ids, id, c.count);
     audio.cue("select", id);
   } else if (type === "pin") {
@@ -596,6 +748,7 @@ function choose(type, id) {
     audio.cue("switch");
   }
   guess.fail = "";
+  guess.lensNote = false;
   guess.seen = false;
   audio.score(route.index, Math.min(2, guess.ids.length));
   update(true);
@@ -605,6 +758,20 @@ function choose(type, id) {
   }
 }
 function submit() {
+  if (guess.solved) return;
+  // The keyboard and the bottom button follow the same practice rule.
+  if (guess.practice) {
+    const v = inspect(c, book, guess, score.level);
+    if (!v.ready) return;
+    if (!v.right) {
+      const previous = guess.ids[0];
+      choose("seat", previous);
+      const next = c.cast.find((id) => id !== previous && !guess.out?.includes(id));
+      $('[data-act="seat-' + next + '"]')?.focus({ preventScroll: true });
+      $(".carriage").scrollIntoView({ block: "nearest" });
+      return;
+    }
+  }
   silence();
   const original = guess;
   guess = accuse(c, book, guess, score.level);
@@ -622,7 +789,22 @@ function submit() {
     );
     return;
   }
+  const prev = available(pocket.user, score);
   record(score, route, rating(guess));
+  guess.reward = pocket.change((p, cal) =>
+    finishCase(p, cal, {
+      kind: route.mode,
+      index: route.index,
+      mode: score.level,
+      base: rating(guess),
+      tag: route.day,
+    }),
+  );
+  const opened = available(pocket.user, score);
+  // The third lesson is a fork. Re-offer any unread letter to a player
+  // who stayed on the main line long enough to learn all three mechanics.
+  guess.graduated = guess.practice && route.index === 2 && best(score).slice(0, 3).every(Boolean);
+  if (opened >= 0 && (opened !== prev || guess.graduated)) guess.opened = opened;
   save(route.mode === "story" ? "last" : undefined);
   const last = route.mode === "story" && route.index === 11;
   audio.cue(last ? "final" : "win");
@@ -655,13 +837,24 @@ function closePanel() {
   modal.innerHTML = "";
   view = "";
   maker = null;
-  if (locationSeen === location.href && (location.hash === "#bluff" || location.hash === "#write")) {
+  if (
+    locationSeen === location.href &&
+    /^#(bluff$|write$|run-|room-|p1-|travel$|express$|tasks$|arena$|leaders$|shop$|mail$|suggest$|wheel$|live$)/.test(
+      location.hash,
+    )
+  ) {
     try {
       history.replaceState({ biti: language }, "", "#" + routeKey());
       locationSeen = location.href;
     } catch {}
   }
-  if (savedTrigger?.isConnected) savedTrigger.focus({ preventScroll: true });
+  const trigger = savedTrigger?.isConnected
+    ? savedTrigger
+    : savedTrigger?.dataset.act
+      ? all("[data-act]").find((el) => el.dataset.act === savedTrigger.dataset.act)
+      : null;
+  if (trigger && !trigger.disabled && trigger !== document.body) trigger.focus({ preventScroll: true });
+  else $("h1")?.focus({ preventScroll: true });
 }
 function openPanel(key, title, html) {
   silence();
@@ -674,7 +867,7 @@ function openPanel(key, title, html) {
   $("#sheet-title").focus({ preventScroll: true });
 }
 function showMap() {
-  const scores = best(score),
+  const scores = chapterStars(score.stars),
     solved = scores.filter(Boolean).length;
   const total = scores.reduce((sum, n) => sum + n, 0);
   const here = route.mode === "story" ? route.index : -1;
@@ -683,12 +876,14 @@ function showMap() {
     "map",
     icon("train") + line(),
     `<div class="map-info">
- <span>${tr("Geral", "Overall")} · ${solved}/12 ${tr("casos", "cases")} · ${total}/36 ${icon("star")}</span>
+ <span>${tr("Geral", "Overall")} · ${solved}/12 ${tr("casos", "cases")} · ${total}/60 ${icon("star")}</span>
  ${act("level", levels()[score.level] + icon("down"), "level")}</div>
  <div class="stations">${cases.map((stop, i) => act("case-" + (i + 1), `<b>${num(i + 1)}</b><span>${stop.station}${score.repaired.includes(i) ? icon("reel") : ""}${stars(scores[i])}</span>`, "station" + (i === here ? " here" : ""), i === here ? 'aria-current="step"' : "")).join("")}</div>
- <p class="map-note">${icon("reel")} ${score.repaired.length}/5 ${tr("fitas consertadas", "tapes fixed")} · ${tr("Uma estrela por resolver, outra sem errar e outra sem pedir dica.", "One star for solving, one for no misses and one for no hints.")}</p>
+ <div class="map-other">${act("club-express", icon("clock") + tr("Vagão 13 · 8 cartas", "Car 13 · 8 letters"))}
+ ${act("club-travel", icon("star") + tr("Meu clube", "My club"))}</div>
+ <p class="map-note">${icon("reel")} ${score.repaired.length}/5 ${tr("fitas consertadas", "tapes fixed")} · ${tr("Resolva sem erros ou dicas para ganhar 3 estrelas no Guiado, 4 no Detetive ou 5 no Perito.", "Without hints or misses, earn 3 stars on Guided, 4 on Detective or 5 on Expert.")}</p>
  <div class="detours">
- ${act("day", icon("calendar") + tr("Diário", "Daily") + (stamped ? stars(score.daily) : ""), "side")}
+ ${act("day", icon("calendar") + tr("Diário", "Daily") + (stamped ? stars(Math.max(score.daily, pocket.user.daily.day === score.day ? pocket.user.daily.stars : 0)) : ""), "side")}
  ${act("bluff", icon("eye") + tr("Engane o Biti", "Bluff Biti"), "side")}
  ${act("plot", icon("ticket") + tr("Criar caso", "Write a case"), "side")}
  ${act("surprise", icon("spark") + tr("Caso surpresa", "Surprise case"), "side")}
@@ -718,7 +913,7 @@ function settings() {
       .map((label, i) =>
         act(
           "mode-" + i,
-          `<b>${label} <small>· ${score.stars[i].reduce((sum, x) => sum + x, 0)}/36 ${icon("star")}</small></b><span>${notes[i]}</span>${score.level === i ? icon("check") : ""}`,
+          `<b>${label} <small>· ${score.stars[i].reduce((sum, x) => sum + starsFor(x, i), 0)}/${12 * (3 + i)} ${icon("star")}</small></b><span>${notes[i]}</span>${score.level === i ? icon("check") : ""}`,
           "option",
           pressed(score.level === i),
         ),
@@ -732,17 +927,25 @@ function help() {
     "help",
     icon("light") + tr("Como jogar", "How to play"),
     `<div class="instructions">
- <p>${tr("Sou o Biti. O relógio parou às 23h59 e a gente precisa de um último minuto. Comece pelo bolo.", "I’m Biti. The clock stopped at 11:59 PM. We need one last minute. Start with the cake.")}</p>
+ <h3 class="current-title">${c.title}</h3>
+ <ol class="quick-steps">${directions(c, score.level, tr)
+   .map((step) => `<li>${step}</li>`)
+   .join("")}</ol>
+ ${act("close", tr("Voltar ao caso", "Back to the case") + icon("arrow"), "primary")}
+ <details class="full-guide"><summary>${tr("Outras regras e atalhos", "More rules and shortcuts")}</summary>
  <h3>${icon("quote")}${tr("Depoimentos", "Statements")}</h3>
  <p>${tr("Toque num passageiro e imagine que foi ele. Quantas falas seriam falsas? Procure a quantidade exata pedida no caso. Um inocente também pode mentir.", "Pick a passenger. If they did it, how many statements would be lies? Match the exact number in the case. An innocent passenger can lie too.")}</p>
  <h3>${icon("camera")}${tr("Malas", "Bags")}</h3><p>${tr("Escolha quem tem uma etiqueta diferente da primeira foto. As etiquetas valem pelo desenho.", "Pick the passengers whose tag symbol changed between photos.")}</p>
  <h3>${icon("reel")}${tr("Fitas", "Tapes")}</h3>
  <p>${tr("Cada passe toca uma melodia de A, B e C. Confira uma coluna de cada vez. Se o passe mostra A e a fita mostra B, conte uma mentira. Com duas pessoas, AB vale BA. Mesmo que as duas letras mudem, conte uma mentira por coluna.", "Every pass has a tune in A, B and C. Compare one column at a time. Pass A and tape B count as one lie. For a pair, AB equals BA. Even if both letters change, that column counts as just one lie.")}</p>
  <p>${tr("Em Detetive e Perito, toque também nas falas ou colunas falsas. No mudo, acompanhe as luzes.", "In Detective and Expert, tap the false statements or beats too. You can follow the lights on mute.")}</p>
+ <h3>${icon("clock")}${tr("O Vagão 13", "Car 13")}</h3>
+ <p>${tr("Resolva o primeiro caso para ganhar a primeira estrela e abrir as cartas. Em cada grade, toque no relógio que respeita o número de pistas falsas. Veja o desenho, a hora, a linha e a coluna. Em Detetive e Perito, marque também as mentiras. Use 1 a 9 para os relógios e A a F para as pistas.", "Solve your first case to earn a star and open the letters. Tap the watch that fits the false clue count. Check its symbol, hour, row and column. In Detective and Expert, mark the lies too. Use 1–9 for watches and A–F for clues.")}</p>
+ <p>${tr("Ganhe até 3 estrelas no Guiado, 4 em Detetive e 5 em Perito. Rejogue sem erros ou dicas para melhorar a marca. Em Duelo e dupla, a precisão vale mais do que a velocidade. Ninguém usa lentes na corrida.", "Earn up to 3 stars on Guided, 4 on Detective and 5 on Expert. Replay without misses or hints to improve your best. In races and team play, accuracy beats speed. No one can use lenses in a race.")}</p>
  <h3>${icon("eye")}${tr("Blefe e bilhetes", "Bluffs and tickets")}</h3>
  <p>${tr("Em Engane o Biti, pense em quem quiser e minta até três vezes. Em Desafiar alguém, escolha quem vai mentir ou troque até duas notas. Passe o celular, envie o link ou salve um cartão.", "In Bluff Biti, think of a passenger or a pair and lie up to three times. Challenge a friend by choosing who lies or changing up to two notes. Pass the phone, send a link or save a puzzle card.")}</p>
- <p>${tr("Atalhos de teclado — 1 a 9 escolhem os assentos. Enter confirma a hipótese se o foco estiver fora de um botão. M liga e desliga o som. Esc fecha a janela.", "Keyboard shortcuts — 1–9 select seats. Enter checks your guess outside a button. M toggles sound. Esc closes a panel.")}</p></div>
- ${act("close", tr("Vamos lá", "Let’s play") + icon("arrow"), "primary")}`,
+ <p>${tr("Atalhos de teclado — 1 a 9 escolhem os assentos. Enter confirma a hipótese se o foco estiver fora de um botão. M liga e desliga o som. Esc fecha a janela.", "Keyboard shortcuts — 1–9 select seats. Enter checks your guess outside a button. M toggles sound. Esc closes a panel.")}</p>
+ ${act("close", tr("Vamos lá", "Let’s play") + icon("arrow"), "primary")}</details></div>`,
   );
 }
 function bluff() {
@@ -821,7 +1024,7 @@ function finalChoice(decision) {
     `<div class="finish"><div class="last-scene">${isCake ? portrait(0, "happy") + cake : seal}${portrait(9, "happy")}</div>
  <h3>${tr("O tempo anda de novo.", "Time moves again.")}</h3><p>${p}</p>
  <p>${tr("Amanhece. No banco, uma passagem sem data com seu nome.", "Dawn breaks. On the seat, a ticket with your name on it. No date.")}</p>
- <strong>${best(score).filter(Boolean).length}/12 · ${best(score).reduce((a, b) => a + b, 0)}/36 ${icon("star")}</strong>
+ <strong>${best(score).filter(Boolean).length}/12 · ${chapterStars(score.stars).reduce((a, b) => a + b, 0)}/60 ${icon("star")}</strong>
  ${act("create", tr("Passar a vez a alguém", "Give a friend a turn") + icon("arrow"), "primary")}${act("map", icon("train") + tr("Ver casos", "See cases"), "plain")}</div>`,
   );
   audio.cue("final");
@@ -966,9 +1169,130 @@ function passPhone() {
   );
 }
 
+function club(section = "travel", invitation = "") {
+  const trigger = document.activeElement;
+  if (modal.open) closePanel();
+  silence();
+  savedTrigger = trigger;
+  view = "club";
+  stopSide = clubhouse(
+    {
+      root: modal,
+      tr,
+      pocket,
+      score,
+      audio,
+      speak: voice,
+      get levels() {
+        return levels();
+      },
+      get cases() {
+        return cases;
+      },
+      language: swapLanguage,
+      stars,
+      close: closePanel,
+      // A different tab can save a preference for the next visit without
+      // stopping this tab's audio. Its controls always reflect this tab.
+      muted: () => explicitMute,
+      sound: audioSwitch,
+      replay: () => depart(true),
+      transferred: () => save("last", "end"),
+      update: () => {
+        keepFocus(topbar);
+        if (!guess.solved) update();
+      },
+      leave(target) {
+        closePanel();
+        command({ story: "map", forge: "plot" }[target] || target);
+      },
+      openStory(i, replay) {
+        closePanel();
+        if (replay !== undefined) {
+          score.level = replay;
+          save("level");
+          go("case-" + (i + 1));
+          return;
+        }
+        if (route.mode === "story" && route.index === i && !guess.solved) focusMain();
+        else go("case-" + (i + 1));
+      },
+    },
+    section,
+    invitation,
+  );
+}
+function useMagnifier() {
+  if (guess.solved || score.level === 2 || guess.out?.length) return;
+  const answer = solution(c, book);
+  const options = c.cast
+    .filter((id) => !answer.ids.includes(id))
+    .sort((a, b) => Number(guess.ids.includes(b)) - Number(guess.ids.includes(a)));
+  if (!options.length || !pocket.change((p) => useLens(p))) return;
+  guess.out = options.slice(0, Math.min(3, Math.max(1, Math.floor(options.length / 2))));
+  guess.ids = guess.ids.filter((id) => !guess.out.includes(id));
+  guess.hints = Math.min(3, guess.hints + 1);
+  guess.lensNote = true;
+  guess.fail = "";
+  guess.seen = false;
+  closePanel();
+  audio.cue("clue");
+  update(true);
+  $(".carriage")?.scrollIntoView({ block: "nearest" });
+}
 function command(action) {
   const [type, value] = action.split("-");
   switch (type) {
+    case "club":
+      club(value);
+      break;
+    case "narrate": {
+      const words = [
+        c.title,
+        caseRule(),
+        ...(c.claims || []).map((row) => name(row[0]) + ". " + statement(row, tr, c.count)),
+        ...(c.kind === "photo"
+          ? c.cast.map((id, i) => {
+              const before = tr("Antes, ", "Before, ") + tagNames()[c.before[i]];
+              const after = tr("Depois, ", "After, ") + tagNames()[c.after[i]];
+              return (
+                name(id) + ". " + (score.level ? (guess.photo ? after : before) : before + ". " + after) + "."
+              );
+            })
+          : []),
+        ...(c.kind === "tape"
+          ? [
+              tr("Fita. ", "Tape. ") + c.tape.map((v) => v.split("").join(" ")).join(", ") + ".",
+              ...c.cast.map((id) => name(id) + ". " + book.solo[id].slice(0, c.tape.length).join(", ") + "."),
+            ]
+          : []),
+        speak(inspect(c, book, guess, score.level)),
+      ];
+      voice.read(words.join(" "), wearing(pocket.user).voice.i, $('[data-act="narrate"]'), (message) => {
+        say(message);
+        const advice = $("#advice");
+        if (advice) {
+          const note = document.createElement("small");
+          note.className = "voice-fail";
+          note.textContent = message;
+          advice.querySelector(".voice-fail")?.remove();
+          advice.append(note);
+          setTimeout(() => note.remove(), 4600);
+        }
+      });
+      break;
+    }
+    case "lens":
+      openPanel(
+        "lens",
+        icon("search") + tr("Lente extra", "Extra lens"),
+        `<div class="instructions"><p>${tr("A lente risca inocentes. Como toda dica, limita esta tentativa a 2 ★.", "The lens crosses out innocent passengers. Like any hint, it caps this attempt at 2 ★.")}</p></div>
+       ${act("magnify", pocket.user.vip ? tr("Usar lente VIP", "Use VIP lens") : tr("Usar 1 lente", "Use 1 lens"), "primary")}${act("close", tr("Cancelar", "Cancel"), "plain")}`,
+      );
+      break;
+    case "magnify":
+      useMagnifier();
+      break;
     case "map":
       showMap();
       break;
@@ -986,12 +1310,20 @@ function command(action) {
     case "play":
       play(value);
       break;
+    case "example":
+      tryExample();
+      break;
     case "hint":
+      if (guess.practice) return offerHelp();
+    // fall through
+    case "takehint":
       if (score.level === 2 || guess.solved) return;
+      if (view === "coach") closePanel();
       silence();
       audio.cue("clue");
       guess.hints = Math.min(3, guess.hints + 1);
       guess.seen = true;
+      guess.lensNote = false;
       update(true);
       $("#advice").scrollIntoView({ block: "nearest" });
       break;
@@ -1028,6 +1360,7 @@ function command(action) {
       audio.cue("tap");
       drawMaker();
       break;
+    case "steps":
     case "help":
       help();
       break;
@@ -1097,14 +1430,18 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
   if (el && !el.disabled) command(el.dataset.act);
 });
+function dismissPanel() {
+  if (stopSide.requestClose) stopSide.requestClose();
+  else closePanel();
+}
 modal.addEventListener("cancel", (e) => {
   e.preventDefault();
-  closePanel();
+  dismissPanel();
 });
 modal.addEventListener("click", (e) => {
   if (e.target !== modal) return;
   const r = modal.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) closePanel();
+  if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) dismissPanel();
 });
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
@@ -1138,4 +1475,49 @@ window.addEventListener("storage", (e) => {
   }
 });
 
+function depart(manual = false) {
+  const special = /^#(?:ink-|trap-|run-|room-|p1-|bluff|write|day-)/.test(location.hash);
+  openCurtain({
+    tr,
+    mute: explicitMute,
+    setMute: audioSwitch,
+    manual,
+    special,
+    onLanguage: swapLanguage,
+    onEnter(gesture) {
+      pocket.change((p) => (p.intro = true));
+      if (gesture && !explicitMute) {
+        enablePreview();
+        audio.cue("depart");
+      }
+      if (manual) stopSide.refreshed?.();
+      else {
+        waitingToBoard = false;
+        const open = afterBoarding;
+        afterBoarding = null;
+        open?.();
+      }
+    },
+  });
+}
+function firstSound(event) {
+  if (
+    !event.isTrusted ||
+    explicitMute ||
+    audio.enabled ||
+    event.target.closest?.(
+      '.departure,[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
+    )
+  )
+    return;
+  if (
+    event.type === "keydown" &&
+    (!/^(?:[1-9]|Enter| )$/.test(event.key) || event.metaKey || event.altKey || event.ctrlKey)
+  )
+    return;
+  if (audio.enable()) queueMicrotask(() => document.body.classList.toggle("music-on", audio.enabled));
+}
+document.addEventListener("click", firstSound, true);
+document.addEventListener("keydown", firstSound, true);
 restore(location.hash, true);
+if (waitingToBoard) depart();

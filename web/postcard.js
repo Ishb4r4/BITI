@@ -30,7 +30,7 @@ const ink = "#241a31",
   cream = "#fff1cc",
   gold = "#ffd27b",
   green = "#125b60";
-async function drawing(svg) {
+export async function drawing(svg) {
   let source = svg.replaceAll("currentColor", ink);
   if (!source.includes("xmlns="))
     source = source.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
@@ -41,7 +41,7 @@ async function drawing(svg) {
   await img.decode();
   return img;
 }
-function matrix(ctx, url, cx, cy, side) {
+export function matrix(ctx, url, cx, cy, side) {
   const qr = qrcode(0, "M");
   qr.addData(url, "Byte");
   qr.make();
@@ -56,7 +56,7 @@ function matrix(ctx, url, cx, cy, side) {
     for (let x = 0; x < n; x++)
       if (qr.isDark(y, x)) ctx.fillRect(left + (x + 4) * s, top + (y + 4) * s, s, s);
 }
-function round(ctx, x, y, w, h, r) {
+export function round(ctx, x, y, w, h, r) {
   const a = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + a, y);
@@ -252,12 +252,15 @@ export async function drawTicket(c, book, tr, url, { wide = false } = {}) {
 }
 export async function saveTicket(c, book, tr, url) {
   const result = await drawTicket(c, book, tr, url);
+  return savePicture(result, "BITI-" + tr("caso", "case") + ".png");
+}
+export async function savePicture(result, filename) {
   const file = await new Promise((resolve) => result.toBlob(resolve, "image/png"));
   if (!file) throw Error("No file");
   const link = document.createElement("a");
   const href = URL.createObjectURL(file);
   link.href = href;
-  link.download = "BITI-" + tr("caso", "case") + ".png";
+  link.download = filename;
   link.rel = "noopener";
   link.target = "_blank";
   document.body.append(link);

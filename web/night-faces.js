@@ -1,3 +1,4 @@
+import { headGear, shoulders } from "./atelier.js";
 // Portraits for the last train. One square of 160 units per passenger.
 // Each costume, face and accessory is drawn separately so that a change
 // of expression can leave the printed identity of a ticket untouched.
@@ -30,8 +31,10 @@ const pair = (art) => art + flip(art);
 const at = (x, y, angle, art) => group(`translate(${x} ${y}) rotate(${angle})`, art);
 
 let sequence = 0;
-export function portrait(id, mood = "idle") {
+export function portrait(id, mood = "idle", outfit = null) {
   if (!Number.isInteger(id) || id < 0 || id > 9) throw RangeError("Unknown passenger");
+  const newHat = outfit?.hat?.i,
+    newEyes = outfit?.eyes?.i;
   const joy = mood === "happy",
     gasp = mood === "caught",
     doubt = mood === "suspect";
@@ -70,7 +73,7 @@ export function portrait(id, mood = "idle") {
   function pose(angle, art, offset = 0) {
     const tilt = gasp ? 0 : doubt ? -angle : joy ? angle / 2 : angle;
     const lift = offset + (doubt ? 4 : joy ? 2 : 0);
-    return group(`translate(0 ${lift}) rotate(${tilt} 80 85)`, art);
+    return group(`translate(0 ${lift}) rotate(${tilt} 80 85)`, art + headGear(outfit, id));
   }
   function eye(x, y, scale, color, side, style = "round", look = 0) {
     const lashes = style === "lash";
@@ -258,7 +261,7 @@ export function portrait(id, mood = "idle") {
         p("9e4f34", "M2-6 7 0 2 6-3 0Z") +
         o("fffec1", 2, 0, 2),
     );
-    return jacketAndBow + pose(3, face + cap, 1);
+    return jacketAndBow + pose(3, face + (newHat ? "" : cap), 1);
   }
 
   function owl() {
@@ -321,7 +324,14 @@ export function portrait(id, mood = "idle") {
         gem(-35, 4, 6, "gold"),
     );
     return (
-      shawl + pose(-3, face + (doubt ? group("rotate(7 80 70) translate(0 3)", glasses) : glasses) + hat, 1)
+      shawl +
+      pose(
+        -3,
+        face +
+          (newEyes ? "" : doubt ? group("rotate(7 80 70) translate(0 3)", glasses) : glasses) +
+          (newHat ? "" : hat),
+        1,
+      )
     );
   }
 
@@ -373,7 +383,7 @@ export function portrait(id, mood = "idle") {
       line("fffddb", "M86 56Q95 40 114 46", 2.3) +
       glint(91, 49, 1.1) +
       o("gold", 129, 65, 4, 4, edge, 1);
-    return suit + pose(4, head + monocle);
+    return suit + pose(4, head + (newEyes ? "" : monocle));
   }
 
   function rabbit() {
@@ -507,7 +517,7 @@ export function portrait(id, mood = "idle") {
         gem(4, 6, 7, "blue") +
         line("ffffc3", "M4 3V9M1 6Q4 12 7 6", 1.35),
     );
-    return shirt + pose(-2, head + mouth + cap);
+    return shirt + pose(-2, head + mouth + (newHat ? "" : cap));
   }
 
   function macaw() {
@@ -682,9 +692,9 @@ export function portrait(id, mood = "idle") {
       edge,
       1.6,
     );
-    return coat + pose(-3, headband + face + beak + phones + hat + tuft + glint(14, 71, 1));
+    return coat + pose(-3, headband + face + beak + phones + (newHat ? "" : hat) + tuft + glint(14, 71, 1));
   }
 
-  const art = [fox, cat, owl, capybara, rabbit, raccoon, frog, macaw, bat, biti][id]();
+  const art = [fox, cat, owl, capybara, rabbit, raccoon, frog, macaw, bat, biti][id]() + shoulders(outfit);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="nt-face" aria-hidden="true" focusable="false"><defs>${[...refs.values()].join("")}</defs><g stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`;
 }

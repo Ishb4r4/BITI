@@ -1,6 +1,6 @@
 {
   "name": "biti-midnight-line",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "A bilingual, offline detective game aboard the Midnight Line",
@@ -13,9 +13,12 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test test/*.test.mjs",
     "test:ui": "node scripts/journey.mjs",
+    "test:learn": "node scripts/learn.mjs",
     "test:social": "node scripts/social.mjs",
     "test:encore": "node scripts/encore.mjs",
-    "check": "npm run build && npm test && npm run test:ui && npm run test:social && npm run test:encore"
+    "test:express": "node scripts/express.mjs",
+    "test:live": "node scripts/live.mjs",
+    "check": "npm run build && npm test && npm run test:learn && npm run test:ui && npm run test:social && npm run test:encore && npm run test:express && npm run test:live && node scripts/build.mjs --check"
   },
   "devDependencies": {
     "@fontsource-variable/fraunces": "5.3.2",
