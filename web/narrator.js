@@ -7,8 +7,20 @@ export function narrator(audio, tr) {
   try {
     window.speechSynthesis?.getVoices();
   } catch {}
+  function mark(reading) {
+    if (!button?.isConnected) return;
+    button.setAttribute("aria-pressed", String(reading));
+    const caption = button.querySelector("[data-listen]");
+    if (caption) {
+      caption.textContent = reading ? tr("Parar", "Stop") : tr("Ouvir", "Listen");
+      button.setAttribute(
+        "aria-label",
+        reading ? tr("Parar leitura", "Stop reading") : tr("Ouvir esta página", "Listen to this page"),
+      );
+    }
+  }
   function end() {
-    if (button?.isConnected) button.setAttribute("aria-pressed", "false");
+    mark(false);
     active = button = null;
     audio.duck(false);
   }
@@ -26,10 +38,8 @@ export function narrator(audio, tr) {
     const again = button === el && !!active;
     stop();
     if (again) return;
-    if (!audio.enabled) {
-      report(tr("Ligue o som para ouvir.", "Turn on sound to listen."));
-      return;
-    }
+    // Only an explicit press requests a reading. A player can listen to
+    // the words without also turning the soundtrack and effects back on.
     const fail = () => {
       end();
       audio.cue("voice", index);
@@ -59,7 +69,7 @@ export function narrator(audio, tr) {
       };
       active = item;
       button = el;
-      button.setAttribute("aria-pressed", "true");
+      mark(true);
       audio.duck(true);
       synth.speak(item);
     } catch {

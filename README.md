@@ -12,15 +12,23 @@ Exactly one passenger is lying.
 
 [Try your hunch](https://ishb4r4.github.io/BITI/?lang=en#case-1). Tap a passenger and watch the statements change. You can switch suspects for free. Only a verdict counts as an attempt.
 
-## The extra carriage
+## First trip
 
-There are twelve cars on this train. So why is Rita walking out of a thirteenth one with confetti in her mouth?
+1. Press **Play**. Take the magnifying glass. Biti brought cake for your first day as a detective. Check the clock, then see what’s left on the plate.
+2. Start in **Guided**. Biti marks the lies. In **Detective**, you mark them. In **Expert**, a miss clears your picks and hints are off. Tap the mode name to switch.
+3. Pretend Nino ate the cake. Which statements would be false? If you get stuck after a miss, press **Show me, Biti**. Follow the light and make the move yourself.
+4. Find **who ate it**. Someone might lie to protect a friend. Tap a face to try a guess. Confirm when exactly one claim is false. Look for **Show me** or **Why?** on your first three Guided cases, then **Explain my guess**. A hint or lens caps that attempt at two stars.
+5. **Next case** keeps the main story going. Earn one star to open the optional **Car 13**. The first letter teaches you to combine two watch clues. Choose a party venue in the fourth. Follow the lights or the music in the last one.
 
-1. Press **Play**. Tap any face. If two claims turn out to be lies, try another face. When you get exactly one lie, confirm your pick. An innocent passenger can lie too.
-2. Start in **Guided**. Try **Show me** before your pick or **Why?** afterwards. The first three cases teach you to compare statements, pictures and letters. Examples and changing your mind are free. Using a hint or lens caps that attempt at two stars.
-3. Your first star opens **Car 13**. In the first letter, tap both clues, then tap the one watch still glowing and select **Open**. In later cases with false clues, light up one clue at a time. The fourth letter asks for a decision. All eight lead to a musical surprise you can play by light or sound.
+## Stuck?
 
-Tap **EN** to switch to English. Catching the cherry is optional. Music may wait for the first tap. Revisit the opening from **What’s new**. Local voices can read the story aloud on supported devices.
+Open **Guide** on the train or the book in the club. **What do I do next?** reminds you of your goal. **Practice this part** uses examples without changing your picks, stars or rewards. **Story so far** collects clues from cases you solved.
+
+**Bonus · Correct Biti** appears after each of the first three cases. Teach the detective to question a guess, follow bags by name and fix a tune. The Guide tracks these three mini mysteries.
+
+Version 2.1 introduces 62 lessons across five chapters. They appear as you reach new activities. Take your time on each page. Skip, replay, pause animations or turn off automatic lessons. Checkmarks track completed lessons. Practice stays in this browser, separate from the passport. If storage is blocked it lasts until reload.
+
+Tap **EN** to switch to English. Catching the cherry is optional. Music may wait for the first tap. Revisit the opening from **What’s new**. On supported devices, **Listen** reads the page with a local voice, even with music off. Tap **Stop** to interrupt.
 
 The best mark on each of the 20 cases counts once. Solve for one star, avoid mistakes for one more, and skip hints and lenses for a third. A clean result earns 3 on Guided, 4 on Detective and 5 on Expert. The eight letters open in order at 1, 5, 9, 14, 20, 27, 36 and 45 stars. There are 100 to earn.
 
@@ -54,7 +62,7 @@ Earn a level every 120 XP, pick from 10 characters and mix 90 wardrobe choices i
 
 Claim daily, weekly and monthly missions. The reset is 00:00 UTC. Weeks start on Monday. A themed mystery opens each month, with a surprise stop lasting two or three days in each 15-day window. **What’s new** opens the release notes. **Feedback** prepares a local draft. You can save or copy it and decide whether to submit it on GitHub.
 
-You can make and solve a picture puzzle without a connection. Race, co-op and pocket cards made offline carry a code in the QR. Paste it under **Got a ticket?** in BITI 2.0. Cards created on the official site link to the same game.
+You can make and solve a picture puzzle without a connection. Race, co-op and pocket cards made offline carry a code in the QR. Paste it under **Got a ticket?** in BITI 2.1. Cards created on the official site link to the same game.
 
 ## Keep a copy
 
@@ -100,3 +108,5 @@ node scripts/build.mjs --check
 The `npm run test:learn` walkthrough follows the on-screen prompts for three cases and the first letter, with sound off and no solution imports. Set `BROWSER_ENGINE=firefox` or `BROWSER_ENGINE=webkit` for the same learning, UI, social, encore, express and live checks. The matching executable variables are `FIREFOX_PATH` and `WEBKIT_PATH`. Tests use a local fixture or an ephemeral loopback server. To mix browsers for `npm run test:live`, set `BROWSER_PARTNER`. They send no messages and call no external APIs.
 
 The build embeds the license notices for Fraunces and Inter Tight (SIL Open Font License) and the QR Code Generator for JavaScript by Kazuhiko Arase (MIT).
+
+`npm run test:school` exercises both languages, retries, shortcuts, reviews, invitations, blocked storage and preservation of live picks. The build embeds 16 illustrations made with OpenAI’s image tool using BITI’s character designs. Text and controls remain separate from the artwork. CSS and SVG animate the scenes. The game’s own audio engine plays three new original themes, **A lupa de latão**, **Pegadas de açúcar** and **Confete nos trilhos**.

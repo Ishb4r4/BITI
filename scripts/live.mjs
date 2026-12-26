@@ -1,3 +1,4 @@
+import { returning } from "./returning.mjs";
 // Start a real ephemeral server on loopback and play in two separate profiles.
 import { chromium, firefox, webkit } from "playwright-core";
 import assert from "node:assert/strict";
@@ -31,6 +32,7 @@ async function tab(owner, lang, hash) {
     reducedMotion: "reduce",
     hasTouch: true,
   });
+  await returning(p);
   clients.push(p);
   p.setDefaultTimeout(10000);
   p.on("pageerror", (e) => errors.push(e.message));

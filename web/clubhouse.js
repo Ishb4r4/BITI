@@ -4,6 +4,7 @@ import { passportPage } from "./passport.js";
 import { maxBytes, exportTicket, readTicket, collectTicket } from "../src/passport.mjs";
 import { saveScoreCard } from "./club-card.js";
 import { newParty, partyScene, call, answerNote } from "./surprise.js";
+import { roomLessons } from "../src/notebook.mjs";
 import { icon } from "./night-art.js";
 import { toggle } from "../src/detective.mjs";
 import { nicknames, gear, wearing, validItem, slots, outfitCode } from "../src/wardrobe.mjs";
@@ -295,7 +296,11 @@ export function clubhouse(ctx, where, code = "") {
     if (q("#join-code")) joinCode = q("#join-code").value;
     if (page !== target) {
       speak.stop();
-      if (page === "party") audio.stop();
+      if (page === "party") {
+        audio.stop();
+        audio.chapter(null);
+      }
+      if (target === "party") audio.chapter(2);
     }
     page = target;
     const o = context(),
@@ -304,6 +309,12 @@ export function clubhouse(ctx, where, code = "") {
     const title = titles()[page];
     const back = !navKeys.includes(page);
     const ranked = clock?.timed && page === "clock";
+    const guide =
+      ranked ||
+      ["room", "sending", "finish", "report", "offer", "haul"].includes(page) ||
+      (page === "party" && jam?.playing)
+        ? ""
+        : btn("guide", icon("book"), "cab-tool cab-guide", label(tr("Guia do Biti", "Biti’s Guide")));
     const wallet = btn(
       "store",
       diamond(o.p.gems),
@@ -323,6 +334,7 @@ export function clubhouse(ctx, where, code = "") {
   <header class="cab-header">
   ${back ? toolIcon("back", tr("Voltar", "Back"), "back") : btn("identity", face(o.p, "idle"), "mini-player", label(tr("Meu detetive", "My detective")))}
   <h2 id="sheet-title" tabindex="-1">${title}</h2>
+  ${guide}
   ${translate ? locale : playing ? "" : wallet}
   ${toolIcon(mute ? "mute" : "sound", mute ? tr("Ligar som", "Sound on") : tr("Desligar som", "Mute"), "sound")}
   ${toolIcon("x", tr("Fechar", "Close"), "exit")}
@@ -357,6 +369,20 @@ export function clubhouse(ctx, where, code = "") {
         86400000 - (t % 86400000) + 200,
       );
     }
+    if (guide && !keep && !prompt) {
+      ctx.guide.begin(roomLessons(page, { clock, setup, mystery }), {
+        last:
+          page === "clock"
+            ? "Investigar os relógios|Check the watches"
+            : page === "prepare"
+              ? "Ver a largada|See the starting line"
+              : page === "express"
+                ? "Ver as cartas|See the letters"
+                : page === "party"
+                  ? "Tocar na festa|Play at the party"
+                  : "Continuar|Continue",
+      });
+    }
   }
   function endRoom() {
     wire?.dispose();
@@ -367,6 +393,7 @@ export function clubhouse(ctx, where, code = "") {
     reward = null;
   }
   function cleanup() {
+    if (page === "party") audio.chapter(null);
     dead = true;
     speak.stop();
     endRoom();
@@ -1062,6 +1089,12 @@ export function clubhouse(ctx, where, code = "") {
       return;
     }
     switch (a) {
+      case "notebook":
+        ctx.guide.openLibrary(["intro", "modes"], el);
+        return;
+      case "guide":
+        ctx.guide.openLibrary(roomLessons(page, { clock, setup, mystery }), el);
+        return;
       case "exit":
         leaveGame(close);
         return;
@@ -1443,5 +1476,14 @@ export function clubhouse(ctx, where, code = "") {
   }
   cleanup.requestClose = () => leaveGame(close);
   cleanup.refreshed = () => draw(page, true);
+  cleanup.syncSound = () => {
+    const control = q('[data-trip="sound"]');
+    if (!control) return;
+    const muted = ctx.muted();
+    const name = muted ? tr("Ligar som", "Sound on") : tr("Desligar som", "Mute");
+    control.innerHTML = icon(muted ? "mute" : "sound");
+    control.title = name;
+    control.setAttribute("aria-label", name);
+  };
   return cleanup;
 }

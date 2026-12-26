@@ -207,3 +207,121 @@ export function directions(c, level, tr) {
     : confirm;
   return [first, target + " " + example, last];
 }
+
+// A child can inspect the result of their *own* hypothesis on any Guided
+// board. Only the rows already on screen are used. No search for a winner.
+export function checkMyPick(c, guess, v, tags, tr) {
+  if (!v.full || v.manual) return null;
+  const label = (id) => passenger(id, tr);
+  const names = guess.ids.map(label).join(tr(" e ", " and "));
+  const title = tr("Seu palpite: ", "Your guess: ") + names;
+  if (c.kind === "photo") {
+    const rows = guess.ids.map((id) => {
+      const n = c.cast.indexOf(id),
+        change = v.rows[n].bad;
+      return {
+        label: label(id),
+        text: tags[c.before[n]] + " → " + tags[c.after[n]],
+        mismatch: !change,
+        result: change ? tr("Mudou", "Changed") : tr("Igual", "Same"),
+      };
+    });
+    return {
+      title,
+      tip: tr(
+        "Compare os desenhos de cada mala, da esquerda para a direita.",
+        "Compare the tags on each bag from left to right.",
+      ),
+      rows,
+      note: v.right
+        ? tr(
+            "Todas as malas que você escolheu mudaram. Pode confirmar!",
+            "All the bags you picked changed. Confirm your pick!",
+          )
+        : tr(
+            "Uma etiqueta ficou igual. Toque nesse rosto para tirar a marca. Procure uma mala que mudou.",
+            "A tag stayed the same. Tap that face to undo it. Look for a bag that changed.",
+          ),
+    };
+  }
+  const tape = c.kind === "tape";
+  const tip = tape
+    ? c.count === 2
+      ? tr(
+          "Compare um par por vez. AB e BA têm as mesmas letras. Mesmo se as duas mudarem, conte só uma coluna.",
+          "Compare a pair at a time. AB and BA have the same letters. If both change, it still counts as one column.",
+        )
+      : tr(
+          "Leia de cima para baixo. Em cada coluna, compare a letra da fita com a do passe.",
+          "Read down each column. Compare the tape letter to the one on the pass.",
+        )
+    : tr(
+        "Vamos fingir que seu palpite está certo. Veja se cada fala combina com os rostos marcados.",
+        "Imagine your guess is right. See if each statement fits the faces you picked.",
+      );
+  const rows = v.rows.map(({ bad, actual, report }, i) => {
+    if (tape)
+      return {
+        label: tr("Coluna ", "Column ") + (i + 1),
+        text: tr("Fita ", "Tape ") + report + tr(" · Passe ", " · Pass ") + actual,
+        mismatch: bad,
+        result: bad ? tr("Difere", "Differs") : tr("Igual", "Match"),
+      };
+    const claim = c.claims[i],
+      pool = claim[1],
+      who = label(pool[0]);
+    const reason =
+      pool.length === 1
+        ? actual
+          ? tr(who + " está no seu palpite.", who + " is in your guess.")
+          : tr(who + " ficou de fora.", who + " is outside your guess.")
+        : actual === 2
+          ? tr("Você marcou os dois nomes da fala.", "You picked both names in the statement.")
+          : actual === 0
+            ? tr("Você não marcou nenhum dos dois.", "Neither name is in your guess.")
+            : tr(
+                "Só " + label(pool.find((x) => guess.ids.includes(x))) + " está no seu palpite.",
+                "Only " + label(pool.find((x) => guess.ids.includes(x))) + " is in your guess.",
+              );
+    return {
+      label: label(claim[0]),
+      text: statement(claim, tr, c.count),
+      reason,
+      mismatch: bad,
+      result: bad ? tr("Mentira", "Lie") : tr("Verdade", "True"),
+    };
+  });
+  const n = v.clashes.length;
+  const count = tape ? tr("Colunas diferentes", "Different columns") : tr("Falas falsas", "False statements");
+  const note =
+    count +
+    ": " +
+    n +
+    tr(". Precisamos de ", ". We need ") +
+    c.lies +
+    ". " +
+    (v.right
+      ? tr("Pode confirmar!", "Confirm your pick!")
+      : c.count === 1
+        ? tr("Teste outro rosto.", "Try another face.")
+        : tr("Desmarque um rosto e escolha outro.", "Unpick a face and try another."));
+  return { title, tip, rows, note };
+}
+export function moveLabel(c, guess, v, tr) {
+  if (!v.full) return tr("Rostos ", "Faces ") + guess.ids.length + "/" + c.count;
+  if (v.manual && !v.ready)
+    return (
+      (c.kind === "tape" ? tr("Colunas ", "Columns ") : tr("Mentiras ", "Lies ")) +
+      guess.marks.length +
+      "/" +
+      c.lies
+    );
+  if (!v.manual && c.kind !== "photo")
+    return (
+      (c.kind === "tape" ? tr("Diferenças ", "Changes ") : tr("Mentiras ", "Lies ")) +
+      v.clashes.length +
+      tr(" · meta ", " · goal ") +
+      c.lies
+    );
+  return tr("Conferir", "Check");
+}

@@ -1,3 +1,4 @@
+import { returning, enter } from "./returning.mjs";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {chromium,firefox,webkit} from "playwright-core";
@@ -12,11 +13,13 @@ const book=ticketBook(), errors=[];
 try{
  for(const [lang,width,height] of [["pt",360,640],["en",390,844]]){
  const ctx=await browser.newContext({hasTouch:true,viewport:{width,height},reducedMotion:"reduce",acceptDownloads:true});
+ await returning(ctx);
  await ctx.route("**/*",r=>r.fulfill({path}));
  ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
  const p=await ctx.newPage();
  p.setDefaultTimeout(10000);
  await p.goto("https://game.test/?lang="+lang+"#case-1");
+ await enter(p);
  const tap=(id,page=p)=>page.locator('[data-act="'+id+'"]').last().tap();
  await tap("create");await tap("maker-ink");
  for(let topic=0;topic<4;topic++){
@@ -42,6 +45,7 @@ try{
  }
  const friend=await ctx.newPage();
  await friend.goto(link);
+ await enter(friend);
  assert.equal(await friend.locator(".claim").count(),6);
  assert.equal(await friend.locator(".rider[aria-pressed=true]").count(),0);
  assert.equal(await friend.locator(".ink-form").count(),0);

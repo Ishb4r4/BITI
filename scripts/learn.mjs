@@ -1,3 +1,4 @@
+import { returning, skipLesson, checkStars } from "./returning.mjs";
 // A first visit with no walkthrough. No solution imports, answer key,
 // cached progress or network. Advance using visible instructions alone.
 import assert from "node:assert/strict";
@@ -51,6 +52,7 @@ async function page(lang, width, height, route = "case-1", blocked = false) {
     problems.push("outside request");
     return r.abort();
   });
+  await returning(p);
   if (blocked)
     await p.addInitScript(() =>
       Object.defineProperty(window, "localStorage", {
@@ -135,7 +137,9 @@ async function novice(lang, width, height) {
   await p.locator(".rule").first().tap();
   await p.locator(".match-beam").tap();
   await touch(p, t("Abrir", "Open"));
-  assert.equal(await p.locator(".resolved .stars").getAttribute("aria-label"), "3 / 5");
+  await checkStars(p.locator(".resolved .stars"), 3, 3);
+  await p.locator('[data-trip="express"]').last().tap();
+  await checkStars(p.locator('[data-trip="episode:0"] .stars'), 3, 5);
   await p.close();
   console.log(prefix, "three lessons + first letter with examples, no sound or hints, full stars");
 }
@@ -143,6 +147,7 @@ async function keys() {
   const p = await page("en", 360, 640, "case-1", true);
   await p.locator("#openingLang").tap();
   await p.locator(".board-now").press("Enter");
+  await skipLesson(p);
   await visibleButton(p, "Ver exemplo").press("Enter");
   const b = p.locator(".decide .primary");
   await p.locator("h1").focus();

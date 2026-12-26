@@ -405,5 +405,6 @@ export function startRepair({
   root.addEventListener("keydown", keydown);
   draw();
   focus(heading);
+  dispose.syncSound = sound;
   return dispose;
 }

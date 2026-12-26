@@ -1,3 +1,4 @@
+import { returning, enter } from "./returning.mjs";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {chromium,firefox,webkit} from "playwright-core";
@@ -8,6 +9,7 @@ const book=ticketBook();
 const engine=process.env.BROWSER_ENGINE||"chromium";
 const browser=await ({chromium,firefox,webkit})[engine].launch({executablePath:process.env[engine.toUpperCase()+"_PATH"]||undefined});
 const page=await browser.newPage({viewport:{width:360,height:640},hasTouch:true,reducedMotion:"reduce"});
+await returning(page);
 const file=fileURLToPath(new URL("../index.html",import.meta.url));
 await page.route("**/*",r=>r.fulfill({path:file}));
 page.setDefaultTimeout(8000);
@@ -23,6 +25,7 @@ const fit=async()=>{
 try{
  const cases=campaign((pt,en)=>pt,book);
  await page.goto("https://game.test/?lang=pt#case-3");
+ await enter(page);
  for(const i of [2,5,7,10,11]){
   const c=cases[i],truth=solution(c,book);
   const pass=book.notes(truth.ids,c.tape.length);

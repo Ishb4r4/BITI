@@ -7,6 +7,7 @@ import {
   positions,
   timeString,
   grade,
+  starsFor,
   thresholds,
   clockAnswer,
 } from "../src/clockwork.mjs";
@@ -299,12 +300,17 @@ export function startClock(s, o) {
             "Toque nas pistas, uma após a outra. Escolha o único relógio que ficar aceso.",
             "Tap the clues one after another. Pick the only watch still glowing.",
           )
-      : mode === 1
-        ? tr("Escolha o relógio e marque as pistas falsas.", "Pick the watch and tag any false clues.")
-        : tr(
-            "Marque as falsas. Sem dicas e a seleção zera se errar.",
-            "Tag false clues. No hints and a miss clears your picks.",
-          );
+      : !pz.lies
+        ? tr(
+            "Todas as pistas são verdadeiras. Escolha o relógio que combina com todas e toque em Abrir.",
+            "All clues are true. Pick the watch that matches them all and tap Open.",
+          )
+        : mode === 1
+          ? tr("Escolha o relógio e marque as pistas falsas.", "Pick the watch and tag any false clues.")
+          : tr(
+              "Marque as falsas. Sem dicas e a seleção zera se errar.",
+              "Tag false clues. No hints and a miss clears your picks.",
+            );
   return `<div class="brief">
  <div class="overline">${s.label}</div>
  <h3>${plot.title}</h3><div class="friendly">${burst("idle", plot.actor)}
@@ -312,8 +318,8 @@ export function startClock(s, o) {
  <div class="clue-preview">${dialArt(example, 2)}
  <div><b>${tr("Leia assim", "Read it like this")}</b><p>${itemName(example, tr)} · ${tr("hora 2. Observe também o lugar de cada relógio.", "hour 2. Watch where it sits, too.")}</p></div></div>
  <p>${tr("Só um relógio respeita a regra.", "Only one watch fits the rule.")} <b>${report(pz.lies, tr)}.</b></p>
- <div class="trio">${wrap(levels, (level, i) => btn("difficulty:" + i, level + stars(3 + i), "difficulty", pressed(mode === i)))}</div>
- <p class="small-help">${instructions}</p>
+ <div class="trio">${wrap(levels, (level, i) => btn("difficulty:" + i, level + `<span class="mode-tag">${[tr("Com luzes", "With lights"), tr("Você confere", "You check"), tr("Sem dicas", "No hints")][i]}</span>` + stars(3 + i, 3 + i), "difficulty", pressed(mode === i)))}</div>
+ <p class="small-help" role="status">${instructions}${mode === 2 && !pz.lies ? tr(" Sem dicas. Se errar, escolha de novo.", " No hints. A miss clears your pick.") : ""}</p>
  ${mode < 2 ? `<p class="clock-cost">${tr("Dica ou lente limita a tentativa a 2 estrelas.", "A hint or lens caps this attempt at 2 stars.")}</p>` : ""}
  ${btn("clockstart", tr("Ver os relógios", "See the watches") + icon("arrow"), "sun wide")}</div>`;
 }
@@ -321,6 +327,7 @@ export function closeClock(s, o) {
   const { p, tr, stars } = o,
     { plot, kind, index, pz } = s;
   const narrative = kind === "chapter";
+  const cap = starsFor(3, s.mode);
   const last = narrative && index === 7;
   const next = narrative && !last && unlocked(p, o.score, index + 1);
   const gap = narrative && !last ? thresholds[index + 1] - totalStars(p, o.score) : 0;
@@ -334,9 +341,9 @@ export function closeClock(s, o) {
   );
   return `<div class="resolved">
  <div class="final-dial">${narrative ? `<span class="letter-piece">${fragment(index, tr)}</span>` : dialArt(clockThemes[pz.theme][Math.floor(pz.faces[s.choice] / 3)], 1 + (pz.faces[s.choice] % 3))}${portrait(plot.actor, "happy")}</div>
- <div class="overline">${grade(s.mark, tr)} · ${s.mark}/5</div>
+ <div class="overline">${s.mark === cap ? tr("Perfeito", "Perfect") : grade(s.mark, tr)} · ${o.levels[s.mode]} · ${s.mark}/${cap}</div>
  <h3>${last && collected ? album + "!" : watchName(pz, s.choice, tr)}</h3>
- ${stars(s.mark)}${gifts(s.reward, tr)}
+ ${stars(s.mark, cap)}${gifts(s.reward, tr)}
  <p class="narration">${plot.end}</p>
  <details><summary>${tr("Como a resposta se encaixa", "How it fits")} · ${watchName(pz, s.choice, tr)}</summary><div class="explain-watch">${proof}</div></details>
  ${narrative ? `<div class="letters">${wrap([...album], (s) => `<i class="${s === "·" ? "" : "stamped"}">${s}</i>`)}</div>` : ""}

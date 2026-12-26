@@ -190,6 +190,98 @@ export function nightBar(station, tension, bar) {
   return { samples, channels: finish() };
 }
 
+// Three original miniature scores for the picture book. Each bar has a short
+// room tail. The next bar starts on the sample clock, never on a reading timer.
+// The second pass trades instruments, adds an answer, then leaves space.
+const chapters = [
+  // A lupa de latão. Lilting 6/8, a music box handed to the player.
+  [
+    1.54,
+    6,
+    [
+      [41, 53, 57, 60, 64, [76, 79, 0, 81, 0, 72]],
+      [40, 52, 55, 60, 64, [74, 0, 72, 67]],
+      [38, 53, 57, 60, 65, [69, 0, 72, 76, 77]],
+      [43, 53, 59, 62, 65, [74, 0, 0, 71, 0, 67]],
+      [36, 52, 55, 59, 64, [72, 76, 0, 79, 0, 76]],
+      [45, 52, 57, 60, 67, [81, 0, 79, 76, 72]],
+      [38, 53, 57, 62, 65, [74, 0, 69, 72, 0, 65]],
+      [43, 53, 59, 62, 67, [67, 0, 0, 71, 0, 74]],
+    ],
+  ],
+  // Pegadas de açúcar. Short plucks in the gaps between footsteps.
+  [
+    1.32,
+    8,
+    [
+      [38, 53, 57, 60, 64, [0, 69, 72, 0, 0, 65, 0, 64]],
+      [45, 55, 58, 61, 64, [0, 0, 61, 0, 64, 0, 0, 67]],
+      [38, 53, 57, 62, 65, [65, 0, 0, 69, 0, 72, 0, 0]],
+      [43, 53, 58, 62, 69, [0, 70, 0, 0, 69, 0, 0, 65]],
+      [40, 55, 59, 62, 65, [64, 0, 0, 67, 0, 71, 72, 0]],
+      [45, 55, 58, 61, 64, [0, 0, 73, 0, 76, 0, 0, 70]],
+      [38, 53, 57, 62, 65, [69, 0, 65, 0, 0, 64, 0, 0]],
+      [37, 52, 55, 58, 64, [61, 0, 0, 0, 0, 0, 0, 64]],
+    ],
+  ],
+  // Confete nos trilhos. Bright syncopated brass and an answering whistle.
+  [
+    1.08,
+    8,
+    [
+      [43, 55, 59, 62, 69, [71, 0, 74, 0, 0, 76, 0, 74]],
+      [42, 54, 57, 60, 64, [0, 0, 69, 0, 72, 0, 0, 69]],
+      [40, 55, 59, 62, 67, [67, 0, 71, 74, 0, 0, 79]],
+      [45, 55, 57, 61, 64, [0, 0, 76, 0, 73, 0, 0, 69]],
+      [38, 54, 57, 62, 66, [74, 0, 0, 69, 0, 66, 0, 0]],
+      [43, 53, 59, 62, 67, [0, 67, 0, 71, 74, 0, 0, 77]],
+      [36, 52, 55, 60, 64, [76, 0, 0, 72, 0, 67, 0, 0]],
+      [38, 54, 57, 60, 64, [69, 0, 0, 0, 0, 66, 0, 69]],
+    ],
+  ],
+];
+export function chapterBar(chapter, bar) {
+  const [seconds, meter, tune] = chapters[chapter],
+    index = bar % tune.length,
+    reply = (bar >> 3) % 2;
+  const [root, ...voice] = tune[index],
+    melody = voice.pop();
+  const samples = Math.round(hz * seconds),
+    step = samples / (hz * meter);
+  const { add, finish } = studio(seconds + 0.65);
+  const beat = (i) => step * (i + (chapter && i % 2 ? 0.1 : 0));
+  const intro = !chapter,
+    party = chapter === 2;
+  const pick = (at, gain) =>
+    voice.forEach((n, i) => add("nylon", n, beat(at) + i * 0.009, step * 1.63, gain, -0.35));
+  add("bass", root, 0, step * (intro ? 2.6 : 1.75), 0.108, 0.04);
+  add("bass", root + (index % 3 ? 7 : 12), beat(meter / 2), step * 1.42, 0.078, 0.07);
+  if (intro) {
+    voice.forEach((n, i) => add("nylon", n, beat([0, 1, 3, 4][i]), step * 2.47, 0.057, -0.26));
+    if (reply) pick(2, 0.019);
+    add("brush", 0, beat(3), 0.14, 0.029, 0.45);
+  } else {
+    for (const b of party ? [0, 3, 6] : [2, 5]) pick(b, party ? 0.031 : 0.022);
+    for (const b of [0, 4]) {
+      add("shoe", 0, beat(b), 0.18, party ? 0.108 : 0.057);
+      add("rail", b ? 83 : 78, beat(b + 1), 0.072, party ? 0.035 : 0.022, 0.24);
+    }
+    if (party) for (const b of [1, 2, 3, 5, 6, 7]) add("brush", 0, beat(b), 0.07, b % 2 ? 0.02 : 0.033, 0.47);
+  }
+  const instrument = (reply ? ["reed", "nylon", "whistle"] : ["bell", "reed", "horn"])[chapter];
+  melody.forEach((note, i) => {
+    if (!note) return;
+    const next = melody.findIndex((v, j) => v && j > i);
+    const len = Math.min(intro ? 2.45 : 1.69, (next < 0 ? meter : next) - i - 0.06);
+    add(instrument, note, beat(i), step * len, intro ? 0.091 : party ? 0.089 : 0.065, 0.1);
+  });
+  if (reply || index % 2) {
+    for (const i of [meter - 2, meter - 1])
+      if (!melody[i]) add("bell", voice[i % 4] + 12, beat(i), 0.255, 0.039, 0.36);
+  }
+  return { samples, channels: finish() };
+}
+
 export const tokenSeconds = 0.525;
 export function nightToken(token) {
   if (typeof token !== "string" || !/^[ABC]{1,2}$/.test(token)) throw Error("Invalid note");
@@ -285,6 +377,7 @@ export function nightAudio() {
     music,
     fx,
     station = 0,
+    chapter = null,
     tension = 0,
     wanted = false,
     disposed = false;
@@ -332,7 +425,7 @@ export function nightAudio() {
     clearTimeout(timer);
     if (showing || !audible() || context.state !== "running") return;
     if (cursor - context.currentTime < 0.45) {
-      const clip = nightBar(station, tension, bar++);
+      const clip = chapter === null ? nightBar(station, tension, bar++) : chapterBar(chapter, bar++);
       cursor = Math.max(cursor, context.currentTime + 0.023);
       sound(clip.channels, "music", cursor);
       cursor += clip.samples / hz;
@@ -469,6 +562,14 @@ export function nightAudio() {
     disable,
     get enabled() {
       return enabled();
+    },
+    chapter(id) {
+      if (chapter === id) return;
+      chapter = id;
+      bar = 0;
+      for (const node of active) if (node.group === "music") cancel(node);
+      cursor = 0;
+      schedule();
     },
     score(n, level = 0) {
       const next = Math.max(0, Math.min(11, n | 0));

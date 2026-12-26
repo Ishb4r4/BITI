@@ -1,3 +1,4 @@
+import { returning, skipLesson, checkStars } from "./returning.mjs";
 // Browser checks for the compiled single file. Only this fixture is reachable.
 import { chromium, firefox, webkit } from "playwright-core";
 import { fileURLToPath } from "node:url";
@@ -64,6 +65,7 @@ async function tab({
       locale: lang === "pt" ? "pt-BR" : "en-US",
       reducedMotion: "reduce",
     }));
+  await returning(ctx);
   const p = await ctx.newPage();
   pages.push(p);
   p.setDefaultTimeout(6500);
@@ -185,9 +187,10 @@ async function opening() {
   await tap(p, "watch:" + clockAnswer(makeClocks(3687, 0)));
   await tap(p, "solve");
   await view(p, "resolved");
-  assert.equal(await p.locator(".resolved .stars").getAttribute("aria-label"), "2 / 5");
+  await checkStars(p.locator(".resolved .stars"), 2, 3);
   assert.equal((await profile(p)).lenses, 1);
   await tap(p, "express");
+  await checkStars(tic(p, "episode:0").locator(".stars"), 2, 5);
   await tap(p, "mail");
   await tap(p, "opening");
   await entry.tap();
@@ -209,13 +212,17 @@ async function opening() {
   await p.close();
   const fallback = await tab({ blocked: true, hash: "#case-1" });
   await fallback.locator(".board-now").tap();
+  await skipLesson(fallback);
   await act(fallback, "club-travel").tap();
+  await skipLesson(fallback);
   await view(fallback, "travel");
   assert.match(await fallback.locator(".ex-note").last().innerText(), /bloqueou/);
   await tap(fallback, "wheel");
+  await skipLesson(fallback);
   await tap(fallback, "spin");
   await fallback.locator(".spin-gift .gifts").waitFor();
   await tap(fallback, "tasks");
+  await skipLesson(fallback);
   await tap(fallback, "wheel");
   assert.equal(await tic(fallback, "spin").count(), 0);
   await fallback.close();
@@ -238,6 +245,7 @@ async function letterTour(lang) {
       await view(p, "express");
       await tap(p, "episode:" + i);
       await tap(p, "difficulty:" + mode);
+      await checkStars(tic(p, "difficulty:" + mode).locator(".stars"), 3 + mode, 3 + mode);
       await tap(p, "clockstart");
       await view(p, "clock");
       await widthTest(p, lang + " letter " + i);
@@ -258,7 +266,7 @@ async function letterTour(lang) {
       }
       await view(p, "resolved");
       await widthTest(p, "earned letter " + i);
-      assert.equal(await p.locator(".resolved .stars").getAttribute("aria-label"), 3 + mode + " / 5");
+      await checkStars(p.locator(".resolved .stars"), 3 + mode, 3 + mode);
       assert.equal((await profile(p)).chapter[mode][i], 3);
       if (i === 3) await tap(p, "venue:" + (lang === "pt" ? 1 : 2));
       if (i === 7) {
@@ -279,6 +287,7 @@ async function letterTour(lang) {
         }
       }
       await tap(p, "express");
+      await checkStars(tic(p, "episode:" + i).locator(".stars"), 3 + mode, 5);
     }
   }
   await p.reload();
@@ -374,16 +383,18 @@ async function shop() {
   await tap(p, "solve");
   await view(p, "resolved");
   // Difficulty bonus requires a clean clear. A VIP lens counts exactly like a hint.
-  assert.equal(await p.locator(".resolved .stars").getAttribute("aria-label"), "2 / 5");
+  await checkStars(p.locator(".resolved .stars"), 2, 4);
   assert.equal((await profile(p)).chapter[1][0], 2);
   await tap(p, "again");
   await tap(p, "clockstart");
   await tap(p, "watch:" + clockAnswer(makeClocks(3687, 0)));
   await tap(p, "solve");
   await view(p, "resolved");
-  assert.equal(await p.locator(".resolved .stars").getAttribute("aria-label"), "4 / 5");
+  await checkStars(p.locator(".resolved .stars"), 4, 4);
   assert.equal((await profile(p)).chapter[1][0], 3);
   assert.equal((await profile(p)).lenses, stock);
+  await tap(p, "express");
+  await checkStars(tic(p, "episode:0").locator(".stars"), 4, 5);
   await p.close();
 }
 async function finishLeg(p, mode, part) {

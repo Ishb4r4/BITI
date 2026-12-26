@@ -1,3 +1,4 @@
+import { returning, enter, skipLesson, checkStars } from "./returning.mjs";
 // Exercise the actual one-file build in a browser. No network, permissions,
 // server, models, sign-in, tracker, or external test services are needed.
 import { chromium, firefox, webkit } from "playwright-core";
@@ -23,6 +24,7 @@ await context.route("**/*",r=>{
  outside.push(url.origin+url.pathname);
  return r.abort();
 });
+await returning(context);
 context.on("page",p=>{
  p.on("pageerror",e=>errors.push(e.message));
  p.setDefaultTimeout(10000);
@@ -32,6 +34,7 @@ const tap=(p,id)=>action(p,id).tap();
 async function tab(loc=""){
  const p=await context.newPage();
  await p.goto(origin+loc);
+ await enter(p);
  await p.locator(".rider").first().waitFor();
  await p.evaluate(()=>document.fonts.ready);
  return p;
@@ -74,11 +77,14 @@ async function navChecks(){
  await a.keyboard.press("Enter");await a.keyboard.press("Escape");
  assert.equal(await a.evaluate(()=>document.activeElement.classList.contains("navmap")),true);
  await a.goto(origin+"?lang=pt#case-1");
- await tap(a,"seat-2");await tap(a,"hint");const hint=await a.locator("#advice").innerText();await tap(a,"accuse");
+ await tap(a,"seat-2");await tap(a,"hint");
+ assert.match(await a.locator(".coach-panel").innerText(),/2 das 3 estrelas/);
+ await tap(a,"takehint");const hint=await a.locator("#advice").innerText();await tap(a,"accuse");
  assert.notEqual(await a.locator("#advice").innerText(),hint);
  assert.equal(await a.locator("#reveal").count(),0);
  await tap(a,"seat-0");await tap(a,"accuse");
  assert.equal(await a.locator(".award .won").count(),1);
+ await checkStars(a.locator(".award .stars"),1,3);
  await a.close();
 }
 async function audience(){
@@ -126,6 +132,7 @@ async function recover(){
  const p=await context.newPage();
  await p.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw Error("disabled")}}));
  await p.goto(origin+"?lang=pt#case-1");
+ await enter(p);await skipLesson(p);
  await p.keyboard.press("1");await p.keyboard.press("Enter");
  assert.equal(await p.locator("#reveal").innerText(),"Rita");
  await p.close();
@@ -149,6 +156,13 @@ async function campaignChecks(){
  assert.ok(await action(p,"accuse").isDisabled());
  if(c.kind==="photo"&&level)await tap(p,"photo-1");
  for(const id of answer.ids)await tap(p,"seat-"+id);
+ if(level===1&&i===0){
+ const description=await p.locator("#advice").innerText();
+ await tap(p,"hint");
+ assert.match(await p.locator(".coach-panel").innerText(),/2 (das|of the) 4/);
+ await p.locator('.coach-panel [data-act="close"]').first().tap();
+ assert.equal(await p.locator("#advice").innerText(),description);
+ }
  if(level&&c.kind!=="photo"){
  assert.ok(await action(p,"accuse").isDisabled(),label);
  for(const i of answer.wrong)await tap(p,"pin-"+i);
@@ -159,6 +173,8 @@ async function campaignChecks(){
  const title=await p.locator("#reveal").textContent();
  for(const id of answer.ids)assert.ok(title.includes(passenger(id,tr)),label+" suspect");
  assert.equal(await p.locator(".award .won").count(),3);
+ await checkStars(p.locator(".award .stars"),3+level,3+level);
+ assert.ok((await p.locator(".answer .explain").innerText()).includes(tr("Perfeito","Perfect")));
  await checkpoint(p,label+" solved");
  await tap(p,"review");await tap(p,"return");
  await tap(p,"next");total++;
@@ -168,8 +184,9 @@ async function campaignChecks(){
  await p.locator('dialog [data-act="map"]').tap();
  const state=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  assert.deepEqual(state.stars[level],Array(12).fill(3));
+ await checkStars(p.locator(".station .stars").first(),language==="pt" ? 3+level : 5,5);
  await p.close();
- console.log(engine,language,level,"12/12, 36 stars");
+ console.log(engine,language,level,"12/12,",12*(3+level),"stars");
  }
  }
  assert.equal(total,72);

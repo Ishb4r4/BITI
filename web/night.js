@@ -1,11 +1,21 @@
 import { clubhouse } from "./clubhouse.js";
 import { narrator } from "./narrator.js";
-import { gifts, diamond } from "./club-art.js";
+import { gifts, diamond, esc } from "./club-art.js";
 import { available, edition } from "../src/club.mjs";
 import { createPocket } from "./pocket.js";
 import { openCurtain } from "./opening.js";
-import { lessonRule, examplePick, coaching, explainTrial, directions } from "./first-steps.js";
-import { wearing, nick } from "../src/wardrobe.mjs";
+import {
+  lessonRule,
+  examplePick,
+  coaching,
+  explainTrial,
+  directions,
+  checkMyPick,
+  moveLabel,
+} from "./first-steps.js";
+import { wearing } from "../src/wardrobe.mjs";
+import { school, studyButton } from "./school.js";
+import { caseLessons, reversal } from "../src/notebook.mjs";
 import { levelInfo, totalStars, finishCase, useLens } from "../src/club.mjs";
 import { chapterStars, starsFor, grade } from "../src/clockwork.mjs";
 import { campaign, solution, statement, passenger, num, deckIds } from "../src/night-cases.mjs";
@@ -79,8 +89,9 @@ const name = (id) => passenger(id, tr);
 const join = (ids) => ids.map(name).join(tr(" e ", " & "));
 const line = () => tr("Linha da Meia-Noite", "The Midnight Line");
 const levels = () => [tr("Guiado", "Guided"), tr("Detetive", "Detective"), tr("Perito", "Expert")];
-export const stars = (n) =>
-  `<span class="stars" role="img" aria-label="${n} / 5">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? (i < 3 ? "won" : "master") : ""}">${icon("star")}</i>`).join("")}</span>`;
+// Maps compare all modes. A single win only shows the stars possible in that mode.
+export const stars = (n, cap = 5) =>
+  `<span class="stars" role="img" aria-label="${n} / ${cap}">${Array.from({ length: cap }, (_, i) => `<i class="${i < n ? (i < 3 ? "won" : "master") : ""}">${icon("star")}</i>`).join("")}</span>`;
 const lbl = (v) => `aria-label="${v}" title="${v}"`;
 function act(key, text, classes = "", attrs = "") {
   return `<button type="button" data-act="${key}" class="${classes}" ${attrs}>${text}</button>`;
@@ -145,7 +156,63 @@ const focusMain = () => {
 // with the chosen language and sound, even on a first visit.
 let waitingToBoard = !pocket.user.intro;
 let afterBoarding;
+const guide = school({
+  tr,
+  audio,
+  voice,
+  silence,
+  sound: audioSwitch,
+  muted: () => explicitMute,
+  translate: swapLanguage,
+  canTranslate: () => !modal.open,
+  level: () => score.level,
+  cases: () => cases,
+  solved: (i) => score.stars.some((row) => row[i] > 0),
+  mood: () => (modal.dataset.view === "party" ? 2 : null),
+  taught: () => update(),
+  objective: () => {
+    if (modal.open && modal.dataset.view === "clock" && $(".clock-goal") && $(".hot-status")) {
+      return {
+        title: esc($(".round-status b").textContent.trim()),
+        goal: esc($(".clock-goal").textContent.trim()) + ".",
+        detail: esc($(".hot-status").textContent.trim()),
+      };
+    }
+    if (modal.open && view !== "help") return null;
+    const detail = guess.solved ? c.next : speak(inspect(c, book, guess, score.level));
+    return { title: c.title, goal: guess.solved ? tr("Caso resolvido", "Case closed") : caseRule(), detail };
+  },
+  away: () => route.mode !== "story",
+  ending: () =>
+    score.end === "share"
+      ? tr(
+          "A meia-noite chegou. Rita dividiu a última fatia.",
+          "Midnight arrived. Rita shared the last slice.",
+        )
+      : score.end === "stay"
+        ? tr("Chegou a meia-noite. Você ficou ao lado do Biti.", "Midnight arrived. You stayed with Biti.")
+        : cases[11].next,
+});
+const training = () => caseLessons(route, c, score.level);
+function welcome() {
+  if (guess.solved || modal.open) return;
+  guide.begin(training(), {
+    caseNo: route.mode === "story" ? route.index + 1 : 0,
+    away: route.mode !== "story",
+    last: "Abrir o caso|Open the case",
+    change(level) {
+      if (score.level !== level) {
+        score.level = level;
+        save("level");
+        guess.practice = beginnerCase() && !score.stars.some((row) => row[route.index]);
+        update();
+      }
+      return training();
+    },
+  });
+}
 function restore(hash, initial = false) {
+  guide.abort();
   locationSeen = location.href;
   silence();
   const deep = hash.replace(/^#/, "");
@@ -180,8 +247,9 @@ function restore(hash, initial = false) {
     if (link) club("arena", deep);
     else if (stop) club(deep);
     else if (direct) hash === "#bluff" ? bluff() : trap("ink");
+    else welcome();
   }
-  if (waitingToBoard) afterBoarding = direct ? showDestination : null;
+  if (waitingToBoard) afterBoarding = showDestination;
   else showDestination();
 }
 function go(hash) {
@@ -231,6 +299,7 @@ function audioSwitch(muted = !explicitMute) {
       );
   }
   keepFocus(topbar);
+  stopSide.syncSound?.();
 }
 function topbar() {
   document.body.classList.toggle("music-on", audio.enabled);
@@ -243,6 +312,7 @@ function topbar() {
   <nav aria-label="${tr("Controles", "Controls")}">
  ${act("club-arena", icon("duo") + tr("Jogar junto", "Play together"), "metal quick-race")}
  ${act("club-tasks", diamond(p.gems), "metal quick-loot", lbl(tr("Ver missões", "See missions")))}
+ ${studyButton(tr)}
 
  ${act("map", icon("ticket") + `<span>${tr("Casos", "Cases")}</span><i>${icon("star")}${total}</i>`, "metal navmap")}
  ${act("audio", icon(!explicitMute ? "sound" : "mute"), "metal", lbl(!explicitMute ? tr("Desligar som", "Mute sound") : tr("Ligar som", "Turn sound on")) + " " + pressed(!explicitMute))}
@@ -436,8 +506,8 @@ function speak(v) {
   if (guess.fail) {
     if (score.level === 2)
       return tr(
-        "Por pouco! Refaça a hipótese e tente de novo.",
-        "Not quite. Rebuild your theory and try again.",
+        "No Perito, um erro desmarca tudo. Escolha os rostos de novo.",
+        "In Expert, a miss clears your picks. Choose faces again.",
       );
     if (guess.fail === "pins")
       return tr(
@@ -528,11 +598,14 @@ function tryExample() {
     return;
   }
   const v = inspect(c, book, guess, score.level);
-  const detail = explainTrial(c, guess, v, tagNames(), tr);
+  explainPanel(explainTrial(c, guess, v, tagNames(), tr));
+}
+function explainPanel(detail) {
+  if (!detail) return;
   const rows = detail.rows
     .map(
-      ({ label, text, result, mismatch }) =>
-        `<li><b>${label}</b><span>${text}</span>${result ? `<strong class="${mismatch ? "differ" : "agree"}">${icon(mismatch ? "x" : "check")}${result}</strong>` : ""}</li>`,
+      ({ label, text, result, mismatch, reason }) =>
+        `<li><b>${label}</b><span>${text}${reason ? `<small class="my-reason">${reason}</small>` : ""}</span>${result ? `<strong class="${mismatch ? "differ" : "agree"}">${icon(mismatch ? "x" : "check")}${result}</strong>` : ""}</li>`,
     )
     .join("");
   openPanel(
@@ -544,12 +617,19 @@ function tryExample() {
 }
 
 function offerHelp() {
+  const cap = starsFor(3, score.level);
+  const free = beginnerCase()
+    ? tr(
+        "Você pode trocar de palpite e ver o exemplo de graça.",
+        "Changing your guess and trying the example are free.",
+      )
+    : tr("Você pode treinar pelo Guia de graça.", "You can practice in the Guide for free.");
   openPanel(
     "coach",
     icon("light") + tr("Uma ajuda?", "Need help?"),
-    `<div class="instructions"><p>${tr(
-      "Você pode trocar de palpite e ver o exemplo de graça. Com uma dica ou lente, você pode ganhar até 2 das 3 estrelas neste caso.",
-      "Changing your guess and trying the example are free. With a hint or lens you can earn up to 2 of the 3 stars in this case.",
+    `<div class="instructions"><p>${free} ${tr(
+      `Com uma dica ou lente, você pode ganhar até 2 das ${cap} estrelas nesta tentativa. As que você já ganhou ficam com você.`,
+      `A hint or lens limits this try to 2 of the ${cap} stars. You keep the stars you already earned.`,
     )}</p></div>
       ${act("close", tr("Continuar sem dica", "Keep playing without a hint"), "primary")}
       <div class="practice-tools">${act("takehint", icon("light") + tr("Usar dica", "Use hint"), "hint")}
@@ -613,7 +693,7 @@ function control(v) {
           "hint bonus-lens",
           lbl(tr("Lente para eliminar inocentes", "Lens to eliminate suspects")),
         );
-  const photo = hero(guess.fail ? "caught" : v.ready && v.right && !v.manual ? "happy" : "idle");
+  const photo = portrait(9, guess.fail ? "caught" : v.ready && v.right && !v.manual ? "happy" : "idle");
   const retry = guess.practice && v.full && !v.right;
   const ready = retry
     ? tr("Trocar palpite", "Try another")
@@ -624,7 +704,8 @@ function control(v) {
         : tr("Confirmar dupla", "Choose this pair");
   return `<aside class="detective">
  <div class="guide">${act("narrate", photo + icon("sound"), "guide-art voice-reader", lbl(tr("Ouvir o caso", "Listen to the case")) + ' aria-pressed="false"')}
- <div><span class="signature">${p.avatar === 9 ? "BITI" : nick(p.name, tr)}${guess.practice ? tr(" · TREINO", " · PRACTICE") : ""}</span><p id="advice">${words}</p></div></div>
+ <div><span class="signature">BITI${guess.practice ? tr(" · TREINO", " · PRACTICE") : ""} · ${moveLabel(c, guess, v, tr)}</span><p id="advice">${words}</p>
+ ${v.full && !beginnerCase() && !score.level ? act("explain", icon("search") + tr("Entender meu palpite", "Explain my guess"), "explain-pick") : ""}</div></div>
  <div class="decide">${score.level === 2 ? "" : act("hint", icon("light") + `<span>${tr("Dica", "Hint")}</span>`, "hint", lbl(tr("Dica do Biti", "Biti’s hint")))}
  ${lens}${act("accuse", v.ready ? ready + icon(retry ? "retry" : "arrow") : missing(v), retry ? "primary another-try" : "primary", disable(!v.ready) + ' aria-describedby="advice"')}</div></aside>`;
 }
@@ -655,10 +736,7 @@ function verdict() {
   const finalText = finish
     ? tr("O que fazer com o último minuto?", "What will you do with the last minute?")
     : guess.graduated
-      ? tr(
-          "Treino concluído! No caso 4, sumiu um ponteiro. Duas pessoas mentiram.",
-          "Practice complete! In case 4, a clock hand goes missing. Two passengers lied.",
-        )
+      ? tr("Treino concluído! ", "Practice complete! ") + c.next
       : c.next;
   const label =
     route.mode !== "story"
@@ -674,23 +752,25 @@ function verdict() {
           "club-unlocked",
         )
       : "";
+  const cap = starsFor(3, score.level);
+  const earned = starsFor(rating(guess), score.level);
+  const mode = levels()[score.level];
   const scoreNote =
-    rating(guess) === 3
-      ? score.level === 2
-        ? tr("Sem erros ou dicas", "No misses or hints")
-        : tr("Máximo no ", "Best on ") +
-          levels()[score.level] +
-          tr(". No Perito, vale 5.", ". Expert is worth 5.")
-      : tr("Mais estrelas sem erros e dicas", "Retry without hints or misses for more stars");
+    tr(`${earned} de ${cap} estrelas no ${mode}`, `${earned} out of ${cap} ${mode} stars`) +
+    (earned === cap
+      ? "!"
+      : tr(". Tente de novo sem erros nem dicas.", ". Try again without hints or misses."));
   return `<div class="answer">
- <div class="award"><span class="case-tag">${icon("check")}${tr("Caso resolvido", "Case closed")}</span>${stars(starsFor(rating(guess), score.level))}</div>
+ <div class="award"><span class="case-tag">${icon("check")}${tr("Caso resolvido", "Case closed")}</span>${stars(earned, cap)}</div>
  <h2 tabindex="-1" id="reveal">${join(chosen)}</h2><p class="confess">${c.confession}</p>
  <div class="proof">${why()}</div>
- <small class="explain">${grade(starsFor(rating(guess), score.level), tr)} · ${scoreNote}</small>
- <div class="ticket-prize">${gifts(guess.reward, tr)}${more}</div>
+ <small class="explain">${earned === cap ? tr("Perfeito", "Perfect") : grade(earned, tr)} · ${scoreNote}</small>
+ <div class="ticket-prize">${gifts(guess.reward, tr)}</div>
+ ${route.mode === "story" && reversal[route.index] ? act("teach", icon(guide.learned(reversal[route.index]) ? "check" : "light") + tr("Bônus · Corrigir o Biti", "Bonus · Correct Biti"), "teach-biti") : ""}
  ${c.kind === "tape" ? act("repair", icon("reel") + (route.mode === "story" && score.repaired.includes(route.index) ? tr("Fita consertada · repetir", "Tape fixed · replay") : tr("Bônus · consertar a fita", "Bonus · fix the tape")), "repair-link") : ""}
  </div><div class="continuation"><p>${finalText}</p>
  ${act("next", label + icon("arrow"), "primary")}
+ ${more ? `<div class="optional-letter"><small>${tr("Aventura extra · opcional", "Side story · optional")}</small>${more}</div>` : ""}
  ${route.mode === "ink" ? act("surprise", icon("spark") + tr("Mais um mistério", "Another mystery"), "surprise") : ""}
  <div class="links">${act("review", icon("search") + tr("Pistas", "Clues"))}${act("again", icon("retry") + tr("Repetir", "Retry"))}${act("share", icon("share") + tr("Enviar", "Share"))}</div></div>`;
 }
@@ -846,6 +926,12 @@ function closePanel() {
     try {
       history.replaceState({ biti: language }, "", "#" + routeKey());
       locationSeen = location.href;
+      // A first visit may have entered directly at a side room. Teach the
+      // case only once its board is really exposed, never during navigation.
+      const previous = guess;
+      queueMicrotask(() => {
+        if (previous === guess && !modal.open && !waitingToBoard) welcome();
+      });
     } catch {}
   }
   const trigger = savedTrigger?.isConnected
@@ -932,6 +1018,7 @@ function help() {
    .map((step) => `<li>${step}</li>`)
    .join("")}</ol>
  ${act("close", tr("Voltar ao caso", "Back to the case") + icon("arrow"), "primary")}
+ ${act("guide", icon("book") + tr("Treinar com o Biti", "Practice with Biti"), "book-restart")}
  <details class="full-guide"><summary>${tr("Outras regras e atalhos", "More rules and shortcuts")}</summary>
  <h3>${icon("quote")}${tr("Depoimentos", "Statements")}</h3>
  <p>${tr("Toque num passageiro e imagine que foi ele. Quantas falas seriam falsas? Procure a quantidade exata pedida no caso. Um inocente também pode mentir.", "Pick a passenger. If they did it, how many statements would be lies? Match the exact number in the case. An innocent passenger can lie too.")}</p>
@@ -967,7 +1054,9 @@ function bluff() {
     icon,
     enablePreview,
     audioSwitch,
+    lesson: (id) => guide.begin([id]),
   });
+  guide.begin(["bluff"], { last: "Escolher meu segredo|Choose my secret" });
 }
 function openRepair() {
   if (c.kind !== "tape" || !guess.solved) return;
@@ -995,6 +1084,7 @@ function openRepair() {
       savedTrigger.innerHTML = icon("check") + tr("Fita consertada · repetir", "Tape fixed · replay");
     },
   });
+  guide.begin(["repair", "rhythm"], { last: "Consertar a fita|Repair the tape" });
 }
 function finalChoice(decision) {
   if (!decision) {
@@ -1004,6 +1094,7 @@ function finalChoice(decision) {
       `<div class="end-intro">${portrait(9, "happy")}<p>${tr("O trem vai partir. O que você quer fazer antes da meia-noite?", "The train is leaving. What would you like to do before midnight?")}</p></div>
  <div class="end-buttons">${act("ending-share", icon("cake") + tr("Dividir a última fatia", "Share the last slice"), "primary")}${act("ending-stay", icon("moon") + tr("Ficar com o Biti", "Stay with Biti"), "primary")}</div>`,
     );
+    guide.begin(["ending"], { last: "Ver os finais|See the endings" });
     return;
   }
   score.end = decision;
@@ -1082,6 +1173,7 @@ function share() {
     icon("ticket") + tr("Passe o caso", "Pass the case on"),
     `<p>${c.title} ${tr("O link abre a mesma investigação sem entregar a resposta.", "This opens the same case without the answer.")}</p>${copyArea(routeKey())}`,
   );
+  guide.begin(["share"]);
 }
 function madeTape() {
   return book.notes(maker.ids).map((note, i) => maker.changes[i] ?? note);
@@ -1090,6 +1182,7 @@ function trap(mode = "tape") {
   maker = { count: 1, ids: [], changes: {}, focus: -1, mode, plot: newPlot() };
   openPanel("maker", icon("ticket") + tr("Prepare uma armadilha", "Set a trap"), "");
   drawMaker();
+  guide.begin([mode === "tape" ? "forge" : "write"]);
 }
 function drawMaker() {
   const { ids, changes, count, focus, mode } = maker;
@@ -1178,6 +1271,7 @@ function club(section = "travel", invitation = "") {
   stopSide = clubhouse(
     {
       root: modal,
+      guide,
       tr,
       pocket,
       score,
@@ -1214,8 +1308,10 @@ function club(section = "travel", invitation = "") {
           go("case-" + (i + 1));
           return;
         }
-        if (route.mode === "story" && route.index === i && !guess.solved) focusMain();
-        else go("case-" + (i + 1));
+        if (route.mode === "story" && route.index === i && !guess.solved) {
+          focusMain();
+          welcome();
+        } else go("case-" + (i + 1));
       },
     },
     section,
@@ -1240,13 +1336,14 @@ function useMagnifier() {
   update(true);
   $(".carriage")?.scrollIntoView({ block: "nearest" });
 }
-function command(action) {
+function command(action, opener) {
   const [type, value] = action.split("-");
   switch (type) {
     case "club":
       club(value);
       break;
     case "narrate": {
+      $("#advice .voice-fail")?.remove();
       const words = [
         c.title,
         caseRule(),
@@ -1295,6 +1392,10 @@ function command(action) {
       break;
     case "map":
       showMap();
+      guide.begin(["map"], { last: "Ver o mapa|See map" });
+      break;
+    case "guide":
+      guide.openLibrary([...training(), "help"], opener);
       break;
     case "audio":
       audioSwitch();
@@ -1313,8 +1414,16 @@ function command(action) {
     case "example":
       tryExample();
       break;
+    case "teach":
+      if (guess.solved && route.mode === "story" && reversal[route.index])
+        guide.begin([reversal[route.index]], { extra: true, last: "Voltar à viagem|Back to the journey" });
+      break;
+    case "explain":
+      if (!score.level && !guess.solved)
+        explainPanel(checkMyPick(c, guess, inspect(c, book, guess, score.level), tagNames(), tr));
+      break;
     case "hint":
-      if (guess.practice) return offerHelp();
+      if (!guess.hints && !guess.solved && score.level !== 2) return offerHelp();
     // fall through
     case "takehint":
       if (score.level === 2 || guess.solved) return;
@@ -1352,6 +1461,7 @@ function command(action) {
       silence();
       maker.mode = value;
       drawMaker();
+      guide.begin([value === "tape" ? "forge" : "write"]);
       break;
     case "topic":
     case "culprit":
@@ -1427,8 +1537,10 @@ function command(action) {
   }
 }
 document.addEventListener("click", (e) => {
+  const opener = e.target.closest('[data-school="open"]');
+  if (opener) return guide.openLibrary(training(), opener);
   const el = e.target.closest("[data-act]");
-  if (el && !el.disabled) command(el.dataset.act);
+  if (el && !el.disabled) command(el.dataset.act, el);
 });
 function dismissPanel() {
   if (stopSide.requestClose) stopSide.requestClose();
@@ -1444,6 +1556,7 @@ modal.addEventListener("click", (e) => {
   if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) dismissPanel();
 });
 document.addEventListener("keydown", (e) => {
+  if (guide.visible() || document.querySelector("dialog.departure[open]")) return;
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
   if (e.key.toLowerCase() === "m" && (!modal.open || view === "maker") && !e.target.closest("input"))
     return audioSwitch();
@@ -1461,6 +1574,7 @@ document.addEventListener("keydown", (e) => {
 });
 function navigate() {
   if (locationSeen === location.href) return;
+  guide.abort();
   closePanel();
   const requested = new URL(location.href).searchParams.get("lang") || history.state?.biti;
   if (["pt", "en"].includes(requested)) language = requested;
@@ -1506,7 +1620,7 @@ function firstSound(event) {
     explicitMute ||
     audio.enabled ||
     event.target.closest?.(
-      '.departure,[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
+      '.departure,[data-school="sound"],[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
     )
   )
     return;

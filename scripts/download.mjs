@@ -74,12 +74,12 @@ footer a:hover,.switch:hover{background:#443357}
 ${portrait(9,"happy")}
 </div>
 <div class="stub">
-<p lang="pt" data-local>Você já tem o jogo. Os 12 casos, as 8 cartas do Vagão 13 e a música funcionam sem internet.</p>
-<p lang="en" data-local>You already have the game. Play all 12 cases and 8 letters from Car 13 with music, even offline.</p>
+<p lang="pt" data-local>Você já tem o jogo. O Guia, os 12 casos, as 8 cartas e a música funcionam sem internet.</p>
+<p lang="en" data-local>You already have the game. Explore the Guide, 12 cases and 8 letters with music, even offline.</p>
 <a class="btn" data-local href="index.html?lang=pt" lang="pt">${icon("play")}Abrir o jogo</a>
 <a class="btn" data-local href="index.html?lang=en" lang="en">${icon("play")}Play offline</a>
-<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. Os 12 casos, as 8 cartas do Vagão 13 e a música vão com você.</p>
-<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take all 12 cases, 8 letters from Car 13 and the music with you.</p>
+<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. O Guia, os 12 casos, as 8 cartas e a música vão com você.</p>
+<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take the Guide, 12 cases, 8 letters and the music with you.</p>
 <a data-remote class="btn" id="save" href="index.html?offline=1" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
 <div class="actions"><b data-remote>BITI.html</b><b data-local>index.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
 <p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Para levar seu progresso, salve o passaporte no Ateliê.</p>

@@ -69,8 +69,6 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
   const panel = document.createElement("dialog");
   panel.className = "departure";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration = manual || special ? 3800 : 6400;
-  panel.style.setProperty("--arrival", duration + "ms");
   const soundText = () =>
     mute ? icon("mute") + tr("Sem som", "Muted") : icon("sound") + tr("Som ligado", "Sound on");
   panel.innerHTML = `<div class="arrival-scene">
@@ -89,15 +87,11 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
  </div></div><div class="departure-track"><i></i></div></div>`;
   document.body.append(panel);
   const find = (x) => panel.querySelector(x);
-  let timer,
-    held = false,
-    finished = false,
-    remaining = duration,
-    startedAt = null;
+  let held = false,
+    finished = false;
   function leave(gesture) {
     if (finished) return;
     finished = true;
-    clearTimeout(timer);
     document.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
     panel.close();
@@ -105,10 +99,7 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
     onEnter(gesture);
   }
   function hold(paused) {
-    if (startedAt !== null) remaining = Math.max(0, remaining - (performance.now() - startedAt));
-    startedAt = paused ? null : performance.now();
     held = paused;
-    clearTimeout(timer);
     panel.classList.toggle("holding", held);
     const btn = find("#waitHere");
     btn.innerHTML = icon(held ? "play" : "pause");
@@ -116,7 +107,6 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
       "aria-label",
       held ? tr("Retomar abertura", "Resume opening") : tr("Pausar abertura", "Pause opening"),
     );
-    if (!held) timer = setTimeout(() => leave(false), remaining);
   }
   const toggle = () => {
     mute = !mute;
@@ -127,7 +117,10 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
   const keys = (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (e.key === "Tab") hold(true);
-    if (/^[1-9]$/.test(e.key)) return leave(true);
+    if (/^[1-9]$/.test(e.key)) {
+      e.stopImmediatePropagation();
+      return leave(true);
+    }
     if (e.key.toLowerCase() === "m") {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -156,8 +149,8 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
           "You caught the cherry!<br>Just a cake and a minute to go.",
         )
       : tr(
-          "Roubaram um minuto do relógio.<br>E o meu bolo.",
-          "Someone stole a minute from the clock.<br>And my cake.",
+          "Sou o Biti, o detetive do trem.<br>Investiga comigo?",
+          "I’m Biti, the train detective.<br>Will you be my partner?",
         );
     const start = manual
       ? tr("Voltar ao jogo", "Back to the game")
@@ -168,7 +161,7 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
     find(".dep-meta").textContent =
       manual || special
         ? tr("Um mistério na Linha da Meia-Noite", "A Midnight Line mystery")
-        : tr("Você é o detetive. Sem limite de tempo.", "You’re the detective. No time limit.");
+        : tr("Aprenda jogando. Sem pressa.", "Learn by playing. Take your time.");
   }
   words();
   find("#openingLang").onclick = () => {

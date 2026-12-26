@@ -136,6 +136,18 @@ export function special(month, tr, flash = false) {
 }
 export const updates = [
   {
+    version: "2.1",
+    title: "O Guia do Biti|Biti’s Guide",
+    cards: [
+      [
+        "book",
+        "Como a fatia sumiu?|Where did our cake go?",
+        "Siga as cenas no seu ritmo. Quer voltar a uma pista? O Guia guarda a história e os treinos.|Turn the pages at your own pace. Want to revisit a clue? The Guide keeps your story and practice.",
+        "notebook",
+      ],
+    ],
+  },
+  {
     version: "2.0",
     title: "O Vagão 13|Car 13",
     cards: [

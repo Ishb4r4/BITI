@@ -63,6 +63,7 @@ export function startBluff({
   icon,
   enablePreview = () => {},
   audioSwitch,
+  lesson = () => {},
 }) {
   let count = 1,
     limit = 1,
@@ -359,6 +360,9 @@ export function startBluff({
     } else return;
     render(focus);
     audio.cue(cue, pitch);
+    if (key === "count-2") lesson("bluffTwo");
+    if (key === "limit-2" || key === "limit-3") lesson("bluffLimit");
+    if (key === "audit") lesson("bluffCheck");
   }
   function onKey(e) {
     if (closed || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing)
@@ -388,5 +392,6 @@ export function startBluff({
     if (b && root.contains(b)) act(b.dataset.bluff);
   };
   render();
+  stop.syncSound = syncSound;
   return stop;
 }

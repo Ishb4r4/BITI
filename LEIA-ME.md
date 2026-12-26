@@ -12,15 +12,23 @@ Só uma das três falas é mentira.
 
 [Quem comeu o bolo?](https://ishb4r4.github.io/BITI/?lang=pt#case-1) Toque em um dos passageiros. Dá para trocar de ideia quantas vezes você quiser. Só vale a resposta que você confirmar.
 
-## Seu primeiro minuto
+## Primeira viagem
 
-1. Toque em **Jogar**. Se o jogo abrir em inglês, use **PT** na capa. Você pode pegar a cereja, mas não precisa. Quem recebe um desafio vê **Abrir bilhete**.
-2. **Quem comeu o bolo?** Toque em qualquer rosto. Se duas falas virarem mentira, teste outro. Quando aparecer só uma, confirme. Um inocente também pode mentir.
-3. No **Guiado**, os três primeiros casos ensinam a comparar falas, desenhos e letras. Experimente **Ver exemplo** antes de escolher ou **Por quê?** depois do toque. O treino aceita trocas sem descontar estrelas. Usar uma dica ou lente limita essa tentativa a duas estrelas.
-4. A primeira estrela libera o **Vagão 13**. Na primeira carta, toque nas duas pistas no **Guiado**. Escolha o único relógio que continuar aceso e toque em **Abrir**. Quando houver mentiras, teste uma pista por vez.
-5. Para ganhar mais estrelas, volte aos casos do trem. A história da Linha da Meia-Noite tem 12 investigações. O Vagão 13 acrescenta 8 cartas. Na quarta, você decide onde a história vai acabar. No fim, siga as luzes, mesmo no mudo.
+1. Toque em **Jogar** e pegue a lupa. O Biti trouxe uma fatia de bolo para comemorar seu primeiro dia de detetive. Olhe o relógio e descubra o que ficou no prato.
+2. Escolha **Guiado** para começar. O Biti marca as mentiras. Em **Detetive**, você marca. Em **Perito**, você investiga sem dicas e um erro limpa a seleção. Toque no nome do modo para trocar.
+3. Faça de conta que Nino comeu o bolo. Quais falas seriam falsas? Se ficar difícil, tente uma resposta e toque em **Biti, me mostra**. A luz indica onde tocar. Você faz a jogada.
+4. No primeiro caso, descubra **quem comeu**. Quem mente pode estar protegendo alguém. Toque num rosto para testar. Se sobrar só uma mentira, confirme. Os três primeiros casos no Guiado têm **Ver exemplo** e **Por quê?**. Mais adiante, **Entender meu palpite** explica o que aparece nas pistas. Usar dica ou lente limita a tentativa a duas estrelas.
+5. Siga **Próximo caso** para continuar a aventura. A primeira estrela também abre o **Vagão 13**, uma história extra. A primeira carta ensina a combinar duas pistas no relógio. Na quarta, escolha um lugar para a festa. Na última, siga as luzes ou a música.
 
-O som começa habilitado e aguarda uma interação se o navegador exigir. Toque no ícone do alto-falante para silenciar. O jogo lembra a escolha. Os ícones de voz leem o texto se houver uma voz local compatível. Todas as pistas também aparecem na tela.
+## Quando precisar de ajuda
+
+Abra **Guia** no trem ou o ícone do livro no clube. Em **O que faço agora?**, veja seu objetivo. **Treinar esta parte** abre exemplos sem mexer no palpite, nas estrelas ou nos prêmios. **Rever a história** reúne as pistas das fases que você resolveu.
+
+**Bônus · Corrigir o Biti** aparece após cada um dos três primeiros casos. Ensine o detetive a desconfiar de uma conclusão apressada, seguir as malas pelo nome e afinar a fita. Um selo marca cada acerto desses três no Guia.
+
+O guia da versão 2.1 tem 62 lições em cinco capítulos. Elas aparecem aos poucos. O jogo espera seu toque em cada página. Você pode pular, rever, desligar os treinos automáticos ou pausar os desenhos. Um visto marca os treinos concluídos. O progresso fica neste navegador, separado do passaporte. Se o armazenamento estiver bloqueado, ele dura só até recarregar.
+
+O som começa habilitado e aguarda uma interação se o navegador exigir. Toque no ícone do alto-falante para silenciar. O jogo lembra a escolha. Se o aparelho tiver voz local, toque em **Ouvir** para escutar a página mesmo com a música desligada. Toque em **Parar** para interromper. Todas as pistas também aparecem na tela.
 
 ## A Linha da Meia-Noite
 
@@ -42,11 +50,11 @@ As melhores estrelas por caso contam uma vez. Um caso resolvido dá pelo menos u
 
 Abra **Duelo e dupla** na parte de baixo do caso.
 
-Em **Enigma de bolso**, seu personagem esconde um minuto num relógio. Escolha zero, uma ou duas mentiras. Use **Outro** para trocar o enigma, **Ver solução** para conferir e **Salvar imagem do enigma** para criar um PNG jogável. O cartão sempre sai sem a resposta. Toque em **Copiar texto alternativo** para obter o enunciado e a grade em palavras. A pessoa pode responder só com o número da etiqueta de 1 a 9 ou abrir o código em outro BITI 2.0.
+Em **Enigma de bolso**, seu personagem esconde um minuto num relógio. Escolha zero, uma ou duas mentiras. Use **Outro** para trocar o enigma, **Ver solução** para conferir e **Salvar imagem do enigma** para criar um PNG jogável. O cartão sempre sai sem a resposta. Toque em **Copiar texto alternativo** para obter o enunciado e a grade em palavras. A pessoa pode responder só com o número da etiqueta de 1 a 9 ou abrir o código em outro BITI 2.1.
 
 - Em **Correr**, resolva os três relógios e passe o celular ou envie um bilhete. Quem receber joga o mesmo circuito. Para comparar no primeiro aparelho, traga o bilhete final de volta.
 - Em **Correio partido**, cada pessoa resolve dois relógios. O primeiro jogador manda selos que ajudam o outro a abrir a segunda parte. O placar de duplas usa a soma dos dois trechos.
-- Você pode copiar o convite ou salvar um cartão. Pelo arquivo local, copie o código. Seu amigo abre BITI 2.0, escolhe **Duelo e dupla**, cola em **Recebeu um bilhete?** e toca em **Abrir**. O ranking local reúne os melhores resultados de hoje por avatar e codinome, inclusive bilhetes recebidos. Tempos de bilhetes são informais.
+- Você pode copiar o convite ou salvar um cartão. Pelo arquivo local, copie o código. Seu amigo abre BITI 2.1, escolhe **Duelo e dupla**, cola em **Recebeu um bilhete?** e toca em **Abrir**. O ranking local reúne os melhores resultados de hoje por avatar e codinome, inclusive bilhetes recebidos. Tempos de bilhetes são informais.
 - Uma corrida vale 3.000 pontos de base. Cada trecho do correio vale 2.000. A velocidade dá até 299 extras, com um ponto a menos por segundo. Um erro custa 300 pontos. O mínimo é zero. Desempate por menos erros e depois pelo menor tempo, em milésimos.
 - **Sala ao vivo** usa um servidor separado, explicado abaixo. O duelo compara duas corridas. No cooperativo, vocês trocam as pistas e precisam votar no mesmo relógio. O servidor mede a duração, guarda uma classificação temporária do dia e separa as modalidades.
 
@@ -60,7 +68,7 @@ Em **Enigma de bolso**, seu personagem esconde um minuto num relógio. Escolha z
 | Consertar uma fita | Resolva a [Cabine 03](https://ishb4r4.github.io/BITI/?lang=pt#case-3) e escolha **Consertar a fita**. Toque na hora certa ou junte as letras com calma em **Sem pressa**. É um bônus. |
 | Fazer mais uma partida | Abra [o caso do dia](https://ishb4r4.github.io/BITI/?lang=pt#today) ou escolha **Casos → Caso surpresa**. O caso diário muda à meia-noite UTC. O link copiado mantém a data original. |
 
-Passe o celular, copie o link ou salve um cartão com as pistas. Nos cartões de corrida, dupla e enigma de bolso gerados offline, o QR contém um código que pode ser colado no BITI 2.0. Os cartões criados no site oficial trazem o link da partida.
+Passe o celular, copie o link ou salve um cartão com as pistas. Nos cartões de corrida, dupla e enigma de bolso gerados offline, o QR contém um código que pode ser colado no BITI 2.1. Os cartões criados no site oficial trazem o link da partida.
 
 ## Para jogar sem internet
 
@@ -101,3 +109,5 @@ node scripts/build.mjs --check
 ```
 
 O teste `npm run test:learn` percorre os três primeiros casos e a primeira carta em silêncio, sem consultar o gabarito. Para repetir com Firefox ou WebKit, veja as variáveis no [guia técnico](README.md#build-and-test). O HTML inclui as licenças de Fraunces, Inter Tight e do gerador de QR de Kazuhiko Arase.
+
+O teste `npm run test:school` percorre o Guia em dois idiomas, com tentativas incorretas, atalhos e revisões. Confere também o acesso por convite, o modo sem armazenamento e a preservação das escolhas. O pacote incorpora 16 ilustrações geradas com a ferramenta de imagens da OpenAI para os personagens do BITI. Os textos e controles ficam fora das imagens. As animações usam CSS e SVG. Os temas originais **A lupa de latão**, **Pegadas de açúcar** e **Confete nos trilhos** tocam pelo motor de áudio do próprio jogo.

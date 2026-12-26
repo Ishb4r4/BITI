@@ -21,6 +21,7 @@ export async function makeGame(fonts = null) {
     absWorkingDir: root,
     entryPoints: ["web/night.js"],
     bundle: true,
+    loader: { ".webp": "dataurl" },
     minify: true,
     write: false,
     format: "iife",
@@ -33,7 +34,14 @@ export async function makeGame(fonts = null) {
   const css = await transform(
     (
       await Promise.all(
-        ["web/night.css", "web/bluff.css", "web/repair.css", "web/opening.css", "web/club.css"].map(read),
+        [
+          "web/night.css",
+          "web/bluff.css",
+          "web/repair.css",
+          "web/opening.css",
+          "web/club.css",
+          "web/school.css",
+        ].map(read),
       )
     ).join("\n"),
     { loader: "css", minify: true, charset: "utf8", target: ["chrome100", "safari16", "firefox104"] },
