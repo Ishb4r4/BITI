@@ -69,7 +69,7 @@ footer a:hover,.switch:hover{background:#443357}
 </nav>
 <article class="ticket">
 <div class="top">
-<div class="stamp">${icon("moon")}<span lang="pt">Quem mentiu?</span><span lang="en">Who lied?</span></div>
+<div class="stamp">${icon("moon")}<span lang="pt">As 12 lanternas</span><span lang="en">The 12 lanterns</span></div>
 <h1><span lang="pt">Leve o Biti com você</span><span lang="en">Take Biti with you</span></h1>
 ${portrait(9,"happy")}
 </div>
@@ -78,12 +78,12 @@ ${portrait(9,"happy")}
 <p lang="en" data-local>You already have the game. Tap the bag that doesn’t match its bubble. The story works offline too.</p>
 <a class="btn" data-local href="index.html?lang=pt" lang="pt">${icon("play")}Abrir o jogo</a>
 <a class="btn" data-local href="index.html?lang=en" lang="en">${icon("play")}Play offline</a>
-<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. A partida rápida, os 12 casos, as 8 cartas, o Guia e a música vão com você.</p>
-<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take five quick puzzles, 12 cases, 8 letters, the Guide and the music with you.</p>
+<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. Leve as 120 fases, a partida rápida, a história e a música com você.</p>
+<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take all 120 levels, quick play, the story and the music with you.</p>
 <a data-remote class="btn" id="save" href="index.html?offline=1" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
 <div class="actions"><b data-remote>BITI.html</b><b data-local>index.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
-<p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Para levar seu progresso, salve o passaporte no Ateliê.</p>
-<p class="small" data-local lang="en">To take just the game, copy <strong>index.html</strong> from this folder. To keep your progress, save your passport in the Wardrobe.</p>
+<p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Guarde a trilha na lanterna do mapa e o passaporte da história no Ateliê.</p>
+<p class="small" data-local lang="en">To take just the game, copy <strong>index.html</strong> from this folder. Save the trail from the lantern on the map, and the story passport from the Wardrobe.</p>
 <p class="small" data-remote lang="pt">Se o jogo abrir em outra aba, use <strong>Salvar como</strong>. Você também pode <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">baixar o ZIP</a>, extrair a pasta e abrir <strong>index.html</strong>.</p>
 <p class="small" data-remote lang="en">If the game opens in a tab, choose <strong>Save as</strong>. You can also <a href="https://github.com/Ishb4r4/BITI/archive/refs/heads/main.zip">download the ZIP</a>, extract the folder and open <strong>index.html</strong>.</p>
 </div>

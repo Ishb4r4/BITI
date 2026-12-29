@@ -1,9 +1,9 @@
 {
   "name": "biti-midnight-line",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
-  "description": "A bilingual, offline detective game aboard the Midnight Line",
+  "description": "Follow Biti through 120 offline detective puzzles in 12 illustrated places",
   "engines": {
     "node": ">=22.12"
   },
@@ -12,6 +12,7 @@
     "cover": "node scripts/cover.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:trail": "node scripts/trail.mjs && node scripts/trail-visible.mjs",
     "test:platform": "node scripts/platform.mjs && node scripts/platform-stream.mjs",
     "test:ui": "node scripts/journey.mjs",
     "test:learn": "node scripts/learn.mjs",
@@ -20,7 +21,7 @@
     "test:encore": "node scripts/encore.mjs",
     "test:express": "node scripts/express.mjs",
     "test:live": "node scripts/live.mjs",
-    "check": "npm run build && npm test && npm run test:platform && npm run test:school && npm run test:learn && npm run test:ui && npm run test:social && npm run test:encore && npm run test:express && npm run test:live && node scripts/build.mjs --check"
+    "check": "npm run build && npm test && npm run test:trail && npm run test:platform && npm run test:school && npm run test:learn && npm run test:ui && npm run test:social && npm run test:encore && npm run test:express && npm run test:live && node scripts/build.mjs --check"
   },
   "devDependencies": {
     "@fontsource-variable/fraunces": "5.3.2",

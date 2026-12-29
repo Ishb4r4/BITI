@@ -1,12 +1,24 @@
-# BITI · Quem mentiu?
+# BITI · As 12 lanternas
 
 **[Jogar agora](https://ishb4r4.github.io/BITI/?lang=pt)** · [Play in English](https://ishb4r4.github.io/BITI/?lang=en) · [Baixar o jogo offline](https://ishb4r4.github.io/BITI/download.html?lang=pt) · [English guide](README.md)
 
-**Toque na mala com um desenho trocado.** Essa é a única regra.
+**O bolo sumiu do trem. Toque na mala com um desenho trocado.**
 
 [![Três passageiros e três malas. Quem mostra desenhos diferentes?](assets/quick.jpg)](https://ishb4r4.github.io/BITI/?lang=pt#case-1)
 
 O bolo do Biti sumiu no trem. Compare o balão de cada passageiro com a mala logo embaixo. Vale tocar na mala, no rosto ou no balão. Os desenhos são iguais? Esse passageiro falou a verdade. Tente outro. A **Dica** mostra um par igual.
+
+## A trilha do Biti
+
+Depois do primeiro acerto, Biti caminha até a próxima casa. No [mapa](https://ishb4r4.github.io/BITI/?lang=pt#map), toque na **casa dourada** para continuar. Cada dez fases acendem uma lanterna e revelam uma parte da história. Resolva as 120 para descobrir o que aconteceu com o bolo.
+
+- Nos primeiros dez enigmas, compare as malas e procure o que sumiu. No porto, combine sombras. No bosque, descubra padrões. Cada lugar apresenta uma ideia em passos curtos, depois mistura as pistas que você conhece.
+- Em cada fase, leia a pergunta, olhe os desenhos e toque na resposta. Se errar, tente outra vez. **Dica** ajuda a começar. Peça mais ajuda para ver onde tocar. Não há relógio nem vidas.
+- A estrela é opcional. Ganhe uma acertando de primeira, sem ajuda, em todas as pistas da fase. Toque em uma casa já resolvida para tentar uma nova combinação. Depois da fase 120, escolha **Enigma surpresa** para continuar jogando.
+- Toque na lanterna do mapa para rever o que descobriu e visitar outros lugares. O jogo guarda o avanço neste navegador, quando permitido. Se aparecer **Não salvo**, abra a lanterna e guarde o arquivo antes de sair. Em **Levar a trilha para outro aparelho**, use **Guardar arquivo**. No outro aparelho, use **Abrir arquivo** e **Juntar**. Você fica com a fase mais avançada e as melhores estrelas dos dois. É um arquivo separado do passaporte do modo História.
+- No teclado, escolha uma opção pelas **setas** e confirme com **Enter**. Na contagem e na balança, digite o número da resposta. Nos outros enigmas, **1 a 9** escolhem uma posição. **Esc** abre o mapa e **M** liga ou desliga o som. A trilha respeita a redução de movimento do aparelho.
+
+## [Viagem rápida](https://ishb4r4.github.io/BITI/?lang=pt#quick)
 
 São cinco paradas, sem contagem regressiva. As malas passam de um desenho para três. **Jogar de novo** traz outra viagem. Acerte as cinco de primeira, sem dicas, para marcar seu melhor tempo. Só conta o tempo de procurar as respostas. Se o navegador permitir, o jogo guarda a viagem nesta aba e o recorde no aparelho. No teclado, use **1 a 3** para escolher, **Enter** depois do acerto e **M** para o som.
 
@@ -118,7 +130,9 @@ npm run cover
 node scripts/build.mjs --check
 ```
 
-Na versão 2.2, `npm run test:platform` resolve a partida pelas figuras na tela. Testa toque, teclado, retomada, erros, revanche, jogo offline e troca para a campanha. O teste de carregamento só entrega as quatro folhas de ilustrações depois do primeiro acerto.
+`npm run test:trail` percorre as 120 fases, a festa, a repetição, a transferência de progresso e as interrupções. Um segundo teste resolve as 136 pistas em português e inglês a partir dos desenhos e controles da tela, sem importar respostas do motor do jogo.
+
+`npm run test:platform` resolve a partida pelas figuras na tela. Testa toque, teclado, retomada, erros, revanche, jogo offline e troca para a campanha. O teste de carregamento só entrega as quatro folhas de ilustrações depois do primeiro acerto.
 
 O teste `npm run test:learn` percorre os três primeiros casos e a primeira carta em silêncio, sem consultar o gabarito. Para repetir com Firefox ou WebKit, veja as variáveis no [guia técnico](README.md#build-and-test). O HTML inclui as licenças de Fraunces, Inter Tight e do gerador de QR de Kazuhiko Arase.
 

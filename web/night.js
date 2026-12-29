@@ -1,4 +1,5 @@
 import { platform } from "./platform.js";
+import { expedition } from "./expedition.js";
 import { clubhouse } from "./clubhouse.js";
 import { narrator } from "./narrator.js";
 import { gifts, diamond, esc } from "./club-art.js";
@@ -199,7 +200,7 @@ const guide = school({
 // The platform owns no campaign state. Opening the public link must never reset
 // the saved case, announce a difficulty, or award points in the older game.
 let viaStoryButton = false;
-const quick = platform({
+const basic = {
   tr,
   audio,
   say,
@@ -210,8 +211,33 @@ const quick = platform({
     viaStoryButton = true;
     location.hash = score.last > 0 ? "story" : "story-1";
   },
+};
+const sprint = platform({
+  ...basic,
   last: () => score.last,
+  map: () => {
+    location.hash = "map";
+  },
 });
+const trail = expedition({
+  ...basic,
+  short: () => {
+    location.hash = "quick";
+  },
+  entering() {
+    // #map is a bookmark for the atlas. Once a level is open, Reload should
+    // resume it. Keep the public #case-1 entry and the browser history intact.
+    if (location.hash !== "#map") return;
+    try {
+      history.replaceState(history.state, "", "#trail");
+      locationSeen = location.href;
+    } catch {
+      /* File viewers may not permit editing the URL. */
+    }
+  },
+});
+let quick = trail;
+let homeHash = "map";
 const training = () => caseLessons(route, c, score.level);
 function welcome() {
   if (guess.solved || modal.open) return;
@@ -391,7 +417,7 @@ function showPage() {
  ${act("day", icon("calendar") + tr("Caso do dia", "Daily case"), "side")}
  ${act("help", icon("question") + tr("Como jogar", "How to play"), "side")}
  </nav>
- <button type="button" class="q-home" data-act="home">${icon("train")}${tr("Voltar a Quem mentiu?", "Back to Who lied?")}</button>
+ <button type="button" class="q-home" data-act="home">${homeHash === "quick" ? icon("train") + tr("Partida rápida", "Quick play") : icon("map") + tr("Mapa das fases", "Level map")}</button>
  <div class="news-line">${act("club-mail", icon("bell") + tr("Novidades", "What’s new") + " · " + edition)}
  ${act("club-suggest", tr("Sugestões", "Feedback"))}</div>`;
 }
@@ -1428,7 +1454,7 @@ function command(action, opener) {
       audioSwitch();
       break;
     case "home":
-      location.hash = "quick";
+      location.hash = homeHash;
       break;
     case "lang":
       swapLanguage();
@@ -1616,7 +1642,10 @@ function arrive(initial = false) {
     leaving = false;
   }
   afterBoarding = null;
-  if (["", "#case-1", "#quick"].includes(location.hash)) {
+  if (["", "#case-1", "#quick", "#trail", "#map"].includes(location.hash)) {
+    if (quick.active) quick.close();
+    quick = location.hash === "#quick" ? sprint : trail;
+    homeHash = quick === sprint ? "quick" : "map";
     locationSeen = location.href;
     silence();
     // The sky uses SVG paint servers. Keep one set of IDs even after returning
@@ -1626,7 +1655,7 @@ function arrive(initial = false) {
     for (const node of [sky, $("#top"), board, $("#extras")]) node.replaceChildren();
     document.body.classList.remove("closed", "first-steps", "dawn");
     for (const key of ["place", "kind", "count"]) delete document.body.dataset[key];
-    quick.open(!initial);
+    quick.open(!initial, location.hash);
     return;
   }
   const fromGame = quick.active;
@@ -1637,7 +1666,7 @@ function arrive(initial = false) {
       ? () => history.back()
       : fromGame
         ? () => {
-            location.hash = "quick";
+            location.hash = homeHash;
           }
         : null;
   viaStoryButton = false;
@@ -1702,7 +1731,7 @@ function firstSound(event) {
     explicitMute ||
     audio.enabled ||
     event.target.closest?.(
-      '.departure,[data-quick="sound"],[data-quick="language"],[data-quick="story"],[data-school="sound"],[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
+      '.departure,[data-lx="sound"],[data-lx="language"],[data-lx="story"],[data-quick="sound"],[data-quick="language"],[data-quick="story"],[data-school="sound"],[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
     )
   )
     return;

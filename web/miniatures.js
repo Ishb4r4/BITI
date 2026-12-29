@@ -1,0 +1,558 @@
+// Original brass and enamel miniatures. All use a shared 200 × 170 stage.
+// A single paint server lives in each active view. The shields in the album
+// use the same drawings as the world they open.
+const paints = {
+  gold: ["fff8ac", "ffb835", "d35e27"],
+  roof: ["ff8183", "ec2859", "87174b"],
+  wood: ["ffe097", "e98746", "9b4550"],
+  jade: ["82ffdc", "1ab49a", "126074"],
+  blue: ["83e9ff", "4484de", "364799"],
+  ink: ["52427b", "322456", "211738"],
+  snow: ["ffffff", "fff1d4", "e09687"],
+  pink: ["fff0b7", "ff88ac", "a82f78"],
+  glass: ["a4ffff", "49dcd9", "1261a0"],
+  light: ["fffed5", "ffe976", "ff9e34"],
+  lilac: ["e9acff", "9863df", "552987"],
+  leaf: ["fff177", "8fda45", "14846c"],
+  cloud: ["fffefa", "ffe8cb", "c382bb"],
+};
+const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
+const grad = Object.entries(paints)
+  .map(
+    ([k, [a, b, c]]) =>
+      `<linearGradient id="lite-${k}" x1=".28" y1="0" x2=".57" y2="1"><stop stop-color="#${a}"/><stop offset=".5" stop-color="#${b}"/><stop offset="1" stop-color="#${c}"/></linearGradient>`,
+  )
+  .join("");
+export const enamel = `<svg class="lx-enamel" width="0" height="0" aria-hidden="true" focusable="false"><defs>${grad}<radialGradient id="lite-glow"><stop stop-color="#fffcb7"/><stop offset=".32" stop-color="#ffdf50" stop-opacity=".66"/><stop offset="1" stop-color="#ff9141" stop-opacity="0"/></radialGradient></defs></svg>`;
+const paint = (k) => (k[0] === "#" || k === "none" ? k : `url(#lite-${k})`);
+const edge = "#311e49";
+const attr = (fill, w) => `fill="${paint(fill)}" stroke="${w ? edge : "none"}" stroke-width="${w}"`;
+const path = (fill, d, w = 2.2, more = "") => `<path d="${d}" ${attr(fill, w)} ${more}/>`;
+const box = (fill, x, y, w, h, r = 2, s = 2.2) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${attr(fill, s)}/>`;
+const round = (fill, x, y, rx, ry = rx, w = 2.2) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${attr(fill, w)}/>`;
+const line = (color, d, w = 2, more = "") =>
+  `<path d="${d}" stroke="${color}" stroke-width="${w}" fill="none" ${more}/>`;
+const at = (x, y, k, art, angle = 0, cls = "") =>
+  `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${k})" class="${cls}">${art}</g>`;
+const mirror = (art) => `<g transform="translate(200 0) scale(-1 1)">${art}</g>`;
+const pair = (art) => art + mirror(art);
+const glint = (x, y, k = 1) => at(x, y, k, path("#fffdd0", "M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12", 0));
+const windowAt = (x, y, k = 1) =>
+  at(
+    x,
+    y,
+    k,
+    round("glow", 0, 0, 20, 20, 0) +
+      box("ink", -9, -14, 18, 26, 8) +
+      box("light", -6, -11, 12, 20, 5, 0) +
+      line("#803857", "M0-10V9M-6-1H6", 1.6),
+  );
+const paneRow = (x, y, n, dx = 24, k = 1) => rep(n, (i) => windowAt(x + i * dx, y, k));
+const door = (x, y, k = 1) =>
+  at(
+    x,
+    y,
+    k,
+    path("gold", "M-15 1V-23A15 15 0 0 1 15-23V1Z") +
+      path("ink", "M-11 1V-21A11 11 0 0 1 11-21V1Z") +
+      line("#ffcc61", "M0-30V0") +
+      round("gold", -4, -13, 1.8, 1.8, 0) +
+      round("gold", 4, -13, 1.8, 1.8, 0),
+  );
+const flag = (x, y, k = 1) =>
+  at(
+    x,
+    y,
+    k,
+    line(edge, "M0 10V-21", 3.6) +
+      line("#ffe096", "M0 10V-21", 1.5) +
+      path("roof", "M0-20Q10-28 27-17L19-13L25-7Q14-13 0-8Z", 1.6) +
+      round("gold", 0, -22, 2, 2, 1),
+  );
+const island = (soil = "leaf") =>
+  path(
+    "ink",
+    "M6 138Q11 124 40 131Q77 111 115 127Q148 111 163 132Q207 128 193 146Q174 159 103 160Q5 161 6 138Z",
+    1.6,
+  ) +
+  path(soil, "M4 135Q6 123 43 125Q74 108 107 119Q157 103 164 126Q195 123 196 137C194 158 11 161 4 135Z", 2) +
+  line("#fff2bb", "M23 142Q42 149 89 149M156 144L169 141", 2.2);
+const steam = rep(
+  4,
+  (i) =>
+    `<g class="lx-steam" style="--i:${i}">${round("snow", 135 - i * 20, 44 - i * 7, 9 + i * 2, 8 + i * 1.5, 1.3)}</g>`,
+);
+const wheel = (x, y, r) =>
+  at(
+    x,
+    y,
+    r / 22,
+    round("ink", 0, 0, 22) +
+      round("gold", 0, 0, 18) +
+      round("roof", 0, 0, 14) +
+      rep(8, (i) => line("#ffcb61", "M0-14V0", 2, `transform="rotate(${i * 45})"`)) +
+      round("gold", 0, 0, 7),
+  );
+function train() {
+  return (
+    line("#27143f", "M7 145L196 145", 8) +
+    line("#ffc068", "M8 143H194", 2) +
+    steam +
+    box("roof", 16, 67, 67, 59, 6) +
+    box("gold", 18, 68, 62, 37, 5) +
+    paneRow(34, 88, 2, 28, 1) +
+    box("roof", 10, 52, 77, 16, 7) +
+    line("#fff7b9", "M17 56H76", 2) +
+    box("ink", 94, 64, 16, 22, 6) +
+    round("gold", 102, 63, 9, 6) +
+    path("ink", "M138 86L136 63H131L126 50H156L152 63H147L146 86Z") +
+    box("gold", 126, 49, 31, 7, 2) +
+    box("roof", 75, 77, 92, 43, 14) +
+    rep(3, (i) => box("gold", 85 + i * 32, 77, 8, 42, 3, 1.7)) +
+    line("#ffedac", "M102 82H113M133 82H141", 2.6) +
+    round("ink", 166, 98, 11, 22) +
+    round("gold", 170, 98, 9, 15) +
+    round("glow", 176, 97, 24, 23, 0) +
+    round("light", 173, 97, 6, 10, 1.1) +
+    box("ink", 11, 112, 171, 13, 5) +
+    box("gold", 19, 110, 156, 5) +
+    path("roof", "M163 123H178L192 141H162Z") +
+    line("#ffda66", "M171 125L177 138M178 126L185 138") +
+    wheel(40, 123, 20) +
+    wheel(89, 120, 25) +
+    wheel(140, 127, 15) +
+    line(edge, "M39 128L92 126L142 131", 7) +
+    line("#ffd69e", "M39 128L92 126L142 131", 3) +
+    glint(30, 58, 0.8) +
+    glint(152, 78)
+  );
+}
+function tower() {
+  return (
+    island() +
+    pair(
+      line(edge, "M77 139L87 64M87 64L123 139M77 96H124", 7) +
+        line("#f2934a", "M77 139L87 64M87 64L123 139M77 96H124", 3),
+    ) +
+    box("wood", 53, 49, 94, 42, 6) +
+    rep(6, (i) => line("#9d4351", `M${61 + i * 16} 51v38`, 1.8)) +
+    box("gold", 47, 77, 106, 9) +
+    path("roof", "M44 49Q100-12 156 49L154 55H46Z") +
+    flag(99, 19, 0.72) +
+    round("ink", 100, 59, 18) +
+    round("light", 100, 59, 14) +
+    line("#572645", "M100 49V59L93 65", 3)
+  );
+}
+function beacon() {
+  return (
+    island("gold") +
+    path("snow", "M68 140L84 52H118L133 140Z") +
+    path("roof", "M74 103L78 81L123 69L127 91ZM69 135L72 116L127 102L131 123Z", 1.25) +
+    box("ink", 74, 56, 54, 8) +
+    box("gold", 81, 29, 40, 29, 2) +
+    box("light", 87, 32, 28, 23, 5) +
+    path("roof", "M75 31L100 11L127 31Z") +
+    round("gold", 100, 10, 5) +
+    door(101, 141, 0.73) +
+    windowAt(101, 87, 0.55) +
+    `<g class="lx-beam">${path("#fff6a3", "M94 39L-22 10L-16 65L94 49", 0) + path("#fff4ae", "M110 39L220 4V70L110 49", 0)}</g>` +
+    round("glow", 101, 44, 34, 34, 0) +
+    glint(100, 42, 1.2) +
+    path("wood", "M131 134V107H172V134Z") +
+    path("roof", "M123 107L147 84L180 107Z") +
+    windowAt(151, 122, 0.62)
+  );
+}
+const sail =
+  path("snow", "M96 13L91 105H22Q58 84 96 13Z") +
+  path("roof", "M105 31Q149 53 167 103Q129 95 105 103Z") +
+  line("#955052", "M97 123L99 23", 5) +
+  flag(99, 24, 0.91);
+function boat() {
+  return (
+    sail +
+    path("blue", "M6 112Q109 128 194 109L161 142Q99 154 34 142Z") +
+    path("roof", "M19 126Q105 140 180 122L161 142Q99 154 34 142Z") +
+    line("#ffda59", "M23 120Q105 133 181 116", 4) +
+    rep(3, (i) => round("gold", 65 + i * 30, 139, 4, 4, 1.6)) +
+    line("#aef8ec", "M6 145Q32 154 48 151M156 150L199 137M148 158L183 152", 5) +
+    glint(62, 88)
+  );
+}
+const leaves = (x, y, k, c = "leaf") =>
+  at(
+    x,
+    y,
+    k,
+    round("jade", 0, 7, 33, 23) +
+      round(c, -13, -3, 24, 17) +
+      round(c, 12, 0, 26, 20) +
+      round(c, 1, -17, 23, 18) +
+      line("#fffdbe", "M-24-15L-18-19M5-30Q13-29 16-23", 2.5),
+  );
+const cap = (x, y, k, c = "roof") =>
+  at(
+    x,
+    y,
+    k,
+    path("snow", "M-12 29L-7-3H10L15 29Q0 38-12 29") +
+      path(c, "M-35 3Q-31-38-6-39Q21-42 35 3Q37 21-35 9Z") +
+      round("snow", -12, -24, 7, 6, 0) +
+      round("light", 14, -8, 9, 6, 0) +
+      round("snow", -24, 0, 5, 4, 0),
+  );
+function treehouse() {
+  return (
+    island() +
+    path("wood", "M63 144Q80 127 80 96L45 53L81 68L96 36L113 71L147 49L121 91Q113 122 136 144Z") +
+    leaves(54, 73, 1.2) +
+    leaves(144, 64, 1.3, "jade") +
+    leaves(92, 49, 1.3) +
+    box("wood", 60, 72, 79, 47, 4) +
+    path("roof", "M49 76L99 40L151 76Q142 85 131 75Q117 85 101 75Q87 85 72 75Q59 86 49 76") +
+    door(99, 116, 0.87) +
+    windowAt(74, 95, 0.68) +
+    windowAt(125, 95, 0.68) +
+    box("gold", 45, 113, 109, 7) +
+    line(edge, "M86 121L81 147M103 121L99 147M85 130H102M84 139H101", 4) +
+    line("#ffcd7d", "M86 121L81 147M103 121L99 147M85 130H102M84 139H101", 2) +
+    cap(47, 130, 0.54) +
+    cap(158, 133, 0.37, "lilac") +
+    glint(144, 39)
+  );
+}
+const fungi = () =>
+  island() +
+  cap(107, 89, 1.65) +
+  cap(52, 112, 0.91, "lilac") +
+  cap(161, 113, 0.87, "gold") +
+  glint(82, 36) +
+  glint(154, 89, 0.68);
+function stall() {
+  return (
+    island("gold") +
+    box("wood", 33, 71, 135, 68, 3) +
+    box("ink", 40, 76, 120, 40) +
+    rep(8, (i) =>
+      path(i % 2 ? "snow" : "roof", `M${47 + i * 13} 40h13L${40 + i * 20} 79q-10 16-20 0Z`, 1.6),
+    ) +
+    box("gold", 42, 34, 116, 8, 4) +
+    flag(100, 31, 0.81) +
+    rep(9, (i) => round(["roof", "leaf", "gold"][i % 3], 48 + i * 13, 108 - (i % 2) * 5, 8, 8, 1.6)) +
+    box("wood", 23, 111, 154, 30, 3) +
+    rep(6, (i) => line("#873551", `M${33 + i * 26} 113v27`, 2)) +
+    box("gold", 18, 111, 164, 7) +
+    round("gold", 99, 121, 18) +
+    path("roof", "M89 124L98 111L109 124L99 135Z", 1.9) +
+    glint(88, 109) +
+    glint(148, 47)
+  );
+}
+function balloon() {
+  return (
+    line(edge, "M77 91L90 132M123 91L110 132", 4) +
+    line("#ffa559", "M77 91L90 132M123 91L110 132", 2) +
+    path("roof", "M100 4C38 4 31 65 84 105H116C169 65 162 4 100 4Z") +
+    path("snow", "M100 4C67 4 69 71 92 105H108C133 68 133 4 100 4Z") +
+    path("gold", "M50 55Q73 64 100 55Q125 64 150 55L148 66Q124 75 100 66Q73 75 52 66Z", 1.6) +
+    box("gold", 80, 103, 40, 8) +
+    box("wood", 83, 130, 34, 23, 5) +
+    box("gold", 80, 127, 40, 8) +
+    glint(78, 16)
+  );
+}
+const palm = (x, y, k, angle) =>
+  at(
+    x,
+    y,
+    k,
+    path("wood", "M-10 6Q13-44-9-86L3-89Q22-62 11 8Z") +
+      line("#9e4741", "M0-63L11-65M3-47L15-49M3-31L15-33M0-15L13-16", 3) +
+      rep(6, (i) =>
+        at(
+          0,
+          -85,
+          1,
+          path(i % 2 ? "leaf" : "jade", "M0 0Q26-38 56-5Q42-8 30-3L23-10V-1Q11 5 0 0Z", 1.8),
+          i * 60 + 10,
+        ),
+      ) +
+      round("wood", -4, -80, 8) +
+      round("wood", 7, -76, 7),
+    angle,
+  );
+function lagoon() {
+  return (
+    island("gold") +
+    palm(106, 125, 1, 18) +
+    palm(65, 138, 0.65, -12) +
+    path("snow", "M99 135L129 113L162 140Z") +
+    path("roof", "M120 137L129 113L139 139Z") +
+    flag(130, 110, 0.65) +
+    line("#c9fdfa", "M9 151Q42 164 102 158M113 158L137 156M159 156L195 146", 4) +
+    glint(47, 130)
+  );
+}
+function windmill() {
+  const sails = rep(4, (i) =>
+    at(
+      0,
+      0,
+      1,
+      line(edge, "M0 0V-64", 5) +
+        path("snow", "M1-27L18-23L26-53L1-63Z") +
+        line("#c57761", "M3-39L18-34M3-51L22-45", 2),
+      i * 90 + 18,
+    ),
+  );
+  return (
+    island() +
+    path("wood", "M55 139L73 70H127L145 139Z") +
+    path("roof", "M61 74L101 29L139 74Z") +
+    door(101, 141, 0.82) +
+    paneRow(77, 109, 2, 47, 0.67) +
+    `<g transform="translate(100 71)"><g class="lx-spin">${sails}</g>${round("gold", 0, 0, 13) + round("ink", 0, 0, 6)}</g>` +
+    glint(137, 141)
+  );
+}
+function wheelHouse() {
+  return (
+    pair(line(edge, "M100 78L60 147", 10) + line("#fcb562", "M100 78L60 147", 5)) +
+    box("gold", 48, 142, 105, 8) +
+    `<g transform="translate(100 76)"><g class="lx-spin">${round("none", 0, 0, 58, 58, 6) + round("none", 0, 0, 48, 48, 3) + rep(10, (i) => at(0, 0, 1, line("#ffce70", "M0 0V58", 2.7) + round(["jade", "gold", "roof", "blue"][i % 4], 0, 59, 10), i * 36))}</g>${round("gold", 0, 0, 14) + round("roof", 0, 0, 7)}</g>`
+  );
+}
+
+function chalet() {
+  return (
+    island("snow") +
+    path("wood", "M50 123V77L95 43L146 81V139H50Z") +
+    box("roof", 121, 36, 19, 36, 2) +
+    path("ink", "M27 87L96 23L163 85L151 96L96 49L36 98Z") +
+    path(
+      "snow",
+      "M22 89Q19 81 32 78L91 19Q96 14 103 21L165 80Q176 100 155 91L134 72Q126 80 120 62L97 41L61 74Q45 96 42 86Q31 103 22 89Z",
+    ) +
+    round("gold", 96, 72, 13) +
+    round("glass", 96, 72, 8) +
+    door(96, 140, 0.98) +
+    paneRow(66, 108, 2, 60, 0.79) +
+    pair(at(39, 116, 0.92, spruce("snow"))) +
+    glint(115, 38) +
+    glint(38, 99, 0.77)
+  );
+}
+function spruce(fill = "jade") {
+  return (
+    box("wood", -4, 0, 8, 29, 1, 1.7) +
+    path("jade", "M0-53L-20-21H-13L-26 1H-18L-33 20Q0 31 33 20L17 1H26L13-21H21Z") +
+    path(fill, "M0-57L-21-27L-14-26L-27-3L-19-1L-31 12Q-16 18-7 9Q0 16 14 6L27 9L17-5H24L10-26H19Z", 1.3)
+  );
+}
+function lift() {
+  return (
+    line(edge, "M4 57L197 10", 6) +
+    line("#ffb966", "M4 55L197 8") +
+    line(edge, "M102 36L85 67L103 86", 7) +
+    line("#cc924e", "M102 36L85 67L103 86", 3) +
+    round("gold", 102, 33, 7) +
+    box("roof", 42, 72, 119, 78, 28) +
+    box("ink", 41, 85, 120, 38, 8) +
+    rep(4, (i) => box("glass", 48 + 27 * i, 90, 23, 28, 6, 1.5)) +
+    line("#ffcc6d", "M52 133H150", 4) +
+    box("gold", 77, 68, 52, 9) +
+    glint(70, 91)
+  );
+}
+function stage() {
+  return (
+    island("pink") +
+    box("ink", 26, 66, 148, 74, 4) +
+    path("roof", "M21 68Q100-25 179 68Z") +
+    pair(
+      path("roof", "M39 73H98Q101 102 55 111L72 141H37Z") +
+        line("#ff9e7f", "M48 86L52 104M70 86L57 105M53 119L62 139", 3) +
+        box("gold", 41, 107, 17, 8) +
+        box("gold", 23, 60, 14, 80) +
+        box("gold", 19, 134, 23, 8),
+    ) +
+    box("gold", 15, 49, 170, 28, 9) +
+    rep(11, (i) => round("light", 25 + i * 15, 62, 4, 4, 1)) +
+    round("roof", 100, 48, 24) +
+    goldStar(100, 47, 1) +
+    box("wood", 10, 141, 180, 9) +
+    glint(133, 55) +
+    glint(58, 116)
+  );
+}
+const goldStar = (x, y, k = 1) =>
+  at(x, y, k, path("light", "M0-20L6-7L21-5L10 5L13 20L0 12L-13 20L-10 5L-21-5L-6-7Z", 1.7));
+const curvedRoof =
+  path("roof", "M-71-11Q-33-5 0-36Q31-8 71-11L64 1Q13-5 0 3Q-11-5-64 2Z") +
+  line("#ffc664", "M-62-4Q-40 0 0-15Q38-2 63-5", 2);
+function pagoda() {
+  return (
+    island("pink") +
+    rep(3, (j) =>
+      at(
+        100,
+        140 - 34 * j,
+        1 - j * 0.17,
+        box("wood", -43, -36, 86, 36) +
+          paneRow(-29, -19, 3, 29, 0.85) +
+          box("roof", -52, -36, 11, 40) +
+          box("roof", 41, -36, 11, 40) +
+          at(0, -34, 1, curvedRoof) +
+          box("gold", -58, -2, 116, 7),
+      ),
+    ) +
+    flag(100, 23, 0.59) +
+    glint(56, 65) +
+    glint(135, 111, 0.72)
+  );
+}
+function bridge() {
+  return (
+    path("roof", "M6 121Q100 40 194 121L194 154Q100 55 6 154Z") +
+    rep(7, (i) =>
+      at(
+        17 + i * 27,
+        109 - Math.sin((i * Math.PI) / 6) * 35,
+        1,
+        box("roof", -4, -19, 8, 32) + round("gold", 0, -22, 5),
+      ),
+    ) +
+    line(edge, "M11 98Q99 22 188 98", 9) +
+    line("#ffbc49", "M11 98Q99 22 188 98", 4) +
+    line("#90f0fe", "M6 160L61 154M152 155L192 162M82 143L116 142", 4)
+  );
+}
+function dome() {
+  return (
+    island("lilac") +
+    box("blue", 38, 83, 126, 55, 5) +
+    path("blue", "M38 85A62 62 0 0 1 162 85Z") +
+    path("ink", "M81 84Q78 40 110 24L126 29Q98 44 105 84Z") +
+    box("gold", 28, 80, 144, 10) +
+    at(
+      104,
+      64,
+      1,
+      box("ink", -19, -12, 104, 24, 4) +
+        box("blue", 10, -15, 76, 30, 3) +
+        box("gold", 74, -20, 18, 40, 5) +
+        round("glass", 92, 0, 7, 17) +
+        box("gold", 17, -18, 7, 36),
+      -31,
+    ) +
+    paneRow(56, 112, 4, 29, 0.84) +
+    box("gold", 30, 136, 142, 9) +
+    glint(185, 18) +
+    glint(73, 57)
+  );
+}
+function dish() {
+  return (
+    island("lilac") +
+    path("blue", "M64 141L100 69L137 140Z") +
+    windowAt(100, 124, 0.7) +
+    at(
+      97,
+      69,
+      1,
+      path("lilac", "M-75-18A76 55 0 0 0 75-18Z") +
+        round("snow", 0, -18, 75, 13) +
+        line(edge, "M-51-18L0-60L51-18M0-19V-60", 3) +
+        round("gold", 0, -60, 7),
+      -27,
+    ) +
+    glint(64, 22)
+  );
+}
+function airship() {
+  return (
+    path("roof", "M45 66L16 41H2L17 81L2 122H22L56 94Z") +
+    line(edge, "M75 99L91 132H119L138 104", 4) +
+    box("wood", 71, 120, 70, 24, 7) +
+    paneRow(85, 133, 3, 19, 0.56) +
+    round("gold", 107, 73, 86, 46) +
+    path("roof", "M21 73C24 35 179 35 193 73Q180 95 93 105Q25 99 21 73Z", 2) +
+    path("snow", "M22 71C75 56 161 59 192 70C156 75 35 78 22 71Z", 1.2) +
+    round("blue", 115, 72, 22) +
+    goldStar(115, 71, 0.8) +
+    flag(86, 32, 0.8) +
+    glint(66, 45) +
+    glint(162, 82, 0.76)
+  );
+}
+function castle() {
+  const tower =
+    box("wood", -18, -4, 36, 70) +
+    path("roof", "M-25 0L0-43L25 0Z") +
+    box("gold", -23, -3, 46, 8) +
+    windowAt(0, 21, 0.86) +
+    flag(0, -43, 0.65);
+  return (
+    island("gold") +
+    pair(at(46, 80, 0.89, tower)) +
+    at(100, 60, 1, tower) +
+    box("wood", 46, 96, 109, 45) +
+    box("gold", 45, 89, 110, 11) +
+    door(100, 141, 1.04) +
+    pair(at(52, 110, 0.5, tower) + windowAt(74, 118, 0.67)) +
+    goldStar(100, 76, 0.7) +
+    glint(53, 43) +
+    glint(128, 105)
+  );
+}
+
+const makers = {
+  train,
+  tower,
+  beacon,
+  boat,
+  treehouse,
+  fungi,
+  stall,
+  balloon,
+  island: lagoon,
+  windmill,
+  wheel: wheelHouse,
+  chalet,
+  lift,
+  stage,
+  bridge,
+  pagoda,
+  dome,
+  dish,
+  airship,
+  castle,
+};
+const library = new Map();
+export function landmark(name) {
+  if (!library.has(name))
+    library.set(
+      name,
+      `<svg viewBox="0 0 200 170" class="lx-toy lx-${name}" aria-hidden="true" focusable="false"><g stroke-linejoin="round" stroke-linecap="round">${makers[name]()}</g></svg>`,
+    );
+  return library.get(name);
+}
+export function lantern(on = true) {
+  const body = on ? "light" : "#7b7398",
+    caseColor = on ? "gold" : "#494462";
+  const art =
+    (on ? round("glow", 22, 27, 24, 24, 0) : "") +
+    round("none", 22, 9, 6, 6, 2) +
+    box(body, 10, 15, 24, 23, 6) +
+    path(caseColor, "M6 17Q9 9 18 9V6H26V9Q36 10 38 17Z") +
+    box(caseColor, 7, 36, 30, 6, 2) +
+    (on
+      ? path("#ff9141", "M22 35Q13 34 19 23Q21 26 23 19Q33 34 22 35Z", 0) +
+        glint(23, 30, 0.43) +
+        glint(35, 14, 0.6)
+      : line("#b1a6c8", "M18 26H26", 3));
+  return `<svg class="lx-light" viewBox="0 0 44 45" aria-hidden="true" focusable="false"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
+}

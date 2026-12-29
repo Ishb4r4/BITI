@@ -1,4 +1,4 @@
-// Solve the first screen using only the two rows of *rendered* stickers.
+// Solve the quick mode using only the two rows of *rendered* stickers.
 // No tables of correct seats, answer imports, server, API or account required.
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -43,7 +43,7 @@ async function create(lang = "pt", size = [390, 844], motion = "reduce", context
   });
   return p;
 }
-async function enter(p, route = "") {
+async function enter(p, route = "#quick") {
   await p.goto(base + route);
   await visible(p);
   await p.evaluate(() => document.fonts.ready);
@@ -176,7 +176,7 @@ async function first(lang, dimensions, url) {
 }
 async function help() {
   const p = await create("pt", [360, 640]);
-  await enter(p, "?lang=pt#case-1");
+  await enter(p, "?lang=pt#quick");
   await btn(p, "hint").tap();
   await screen(p, "help", 0);
   const crossed = p.locator('.q-seat[data-result="same"]');
@@ -235,7 +235,7 @@ async function routes() {
     },
     { key: storyKey, progress },
   );
-  await enter(p, "?lang=pt#case-1");
+  await enter(p, "?lang=pt#quick");
   assert.match(await btn(p, "story").textContent(), /Continuar/);
   await btn(p, "seat-" + (await solve(p, 0))).tap();
   await screen(p, "hit", 0);
@@ -267,7 +267,7 @@ async function routes() {
     if (via === "button") await p.locator("#openingBack").tap();
     else await p.goBack();
     await screen(p, "ask", 1);
-    assert.equal(new URL(p.url()).hash, "#case-1");
+    assert.equal(new URL(p.url()).hash, "#quick");
     assert.deepEqual(await read(p), puzzle);
     assert.equal(await p.locator("dialog[open]").count(), 0);
     await fit(p);
@@ -345,6 +345,10 @@ async function resilience() {
   const c = await create("en", [375, 667]);
   await c.context().setOffline(true);
   await c.setContent(await readFile(file, "utf8"));
+  await c.evaluate(() => {
+    location.hash = "quick";
+  });
+  await btn(c, "seat-0").waitFor();
   for (let i = 0; i < 5; i++) {
     await screen(c, "ask", i);
     await c.keyboard.press(String(1 + (await solve(c, i))));
@@ -356,7 +360,7 @@ async function resilience() {
   const d = await create("en", [375, 667]);
   await d.context().setOffline(true);
   try {
-    await d.goto(file.href + "?lang=en#case-1");
+    await d.goto(file.href + "?lang=en#quick");
     await screen(d, "ask", 0);
     await d.keyboard.press(String(1 + (await solve(d, 0))));
     await screen(d, "hit", 0);
@@ -371,8 +375,8 @@ async function resilience() {
   }
 }
 try {
-  await first("pt", [320, 568], "");
-  await first("en", [1366, 768], "?lang=en#case-1");
+  await first("pt", [320, 568], "#quick");
+  await first("en", [1366, 768], "?lang=en#quick");
   await help();
   await routes();
   await resilience();

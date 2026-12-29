@@ -1,12 +1,24 @@
-# BITI · Who lied?
+# BITI · The 12 lanterns
 
 **[Play in English](https://ishb4r4.github.io/BITI/?lang=en)** · [Jogar em português](https://ishb4r4.github.io/BITI/?lang=pt) · [Leia em português](LEIA-ME.md) · [Download the offline game](https://ishb4r4.github.io/BITI/download.html?lang=en)
 
-**Tap the bag that doesn’t match its speech bubble.** That’s the whole rule.
+**The cake is missing. Tap the bag that doesn’t match its speech bubble.**
 
 [![Three passengers, three bags. Whose pictures don’t match?](assets/quick.jpg)](https://ishb4r4.github.io/BITI/?lang=en#case-1)
 
 On the train, Biti’s cake has gone missing. Look at the pictures above and below each face. Tap the bag, the face or the bubble. Two identical pictures? That passenger told the truth. Try another one. **Hint** shows a matching pair.
+
+## Follow Biti
+
+Solve the first puzzle and watch Biti walk to the next stop. On the [map](https://ishb4r4.github.io/BITI/?lang=en#map), tap the **gold spot** to continue. Every ten levels light a lantern and reveal more of the story. Solve all 120 to find out what happened to the cake.
+
+- On the train, check the bags and look for missing objects. At the harbor, match shadows. In the woods, spot patterns. Each place gives you a small first step before mixing in clues you know.
+- Read each question, look at the pictures and tap your answer. Missed one? Try again. **Hint** helps you start. Ask again to see where to tap. No timer or lives.
+- Stars are optional. Earn one by solving every clue in a level on your first try without help. Tap any solved spot for a fresh deal. After level 120, pick **Surprise puzzle** to keep playing.
+- Tap the lantern on the map to read earlier discoveries and visit other places. The game saves locally when your browser allows it. If you see **Not saved**, open the lantern and save a file before leaving. Under **Move the trail to another device**, choose **Save file**. On the other device, choose **Open file** and **Add progress**. You keep your furthest level and the best stars from both devices. The story passport is separate.
+- Use the **arrow keys** to focus a choice and **Enter** to select it. When counting or weighing, type the answer itself. For other puzzles, use **1–9** to choose by position. **Esc** opens the map and **M** toggles sound. The trail respects your device’s reduced motion setting.
+
+## [Quick play](https://ishb4r4.github.io/BITI/?lang=en#quick)
 
 Five stops, no countdown. The bags go from one picture to three. **Play again** deals a new trip. Get all five on your first try without hints to set a personal best. Only time spent looking for an answer counts. The game can remember the current trip in this tab and a best time on this device if storage is available. Use **1–3** for the seats, **Enter** after a correct guess and **M** for sound.
 
@@ -115,7 +127,9 @@ npm run cover
 node scripts/build.mjs --check
 ```
 
-In version 2.2, `npm run test:platform` solves the quick game from the pictures on screen. It checks taps, keyboard controls, saved rounds, recovery from mistakes, replay, offline play and switching to the campaign. The streaming test holds back the four illustration sheets until the first puzzle is solved.
+`npm run test:trail` covers 120 levels, the ending, replays, save transfers and interrupted sessions. A second solver reads on-screen pictures and controls to complete all 136 clues in English and Portuguese without importing answers from the game engine.
+
+`npm run test:platform` solves the quick game from the pictures on screen. It checks taps, keyboard controls, saved rounds, recovery from mistakes, replay, offline play and switching to the campaign. The streaming test holds back the four illustration sheets until the first puzzle is solved.
 
 The `npm run test:learn` walkthrough follows the on-screen prompts for three cases and the first letter, with sound off and no solution imports. Set `BROWSER_ENGINE=firefox` or `BROWSER_ENGINE=webkit` for the same learning, UI, social, encore, express and live checks. The matching executable variables are `FIREFOX_PATH` and `WEBKIT_PATH`. Tests use a local fixture or an ephemeral loopback server. To mix browsers for `npm run test:live`, set `BROWSER_PARTNER`. They send no messages and call no external APIs.
 

@@ -49,15 +49,17 @@ export async function makeGame(fonts = null) {
           "web/club.css",
           "web/school.css",
           "web/platform.css",
+          "web/atlas.css",
+          "web/trail.css",
         ].map(read),
       )
     ).join("\n"),
     { loader: "css", minify: true, charset: "utf8", target: ["chrome100", "safari16", "firefox104"] },
   );
 
-  const title = "BITI · Who lied?";
+  const title = "BITI · The 12 lanterns";
   const description =
-    "Spot the one passenger whose bag tells a different story. Five quick mysteries, then a whole train to explore. Play in English or Portuguese.";
+    "One missing cake. Follow Biti through 120 puzzles in 12 places, from a midnight train to Lantern Square. Play in English or Portuguese.";
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

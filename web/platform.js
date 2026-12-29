@@ -17,7 +17,8 @@ import {
 } from "../src/platform.mjs";
 import { passenger } from "../src/night-cases.mjs";
 import { portrait } from "./night-faces.js";
-import { icon, seal, scene, curtain, lamp } from "./night-art.js";
+import { icon, scene } from "./night-art.js";
+import { train, seats, markSeat, tosses } from "./carriage.js";
 import { stationArt } from "./journey.js";
 import { pins, pin } from "./luggage.js";
 
@@ -30,10 +31,6 @@ const lines = [
 ];
 const lineFor = (seed) => seed % lines.length;
 const button = (id, body, attr = "") => `<button type="button" data-quick="${id}" ${attr}>${body}</button>`;
-const tosses = Array.from(
-  { length: 18 },
-  (_, n) => `<i style="--turn:${n * 20}deg;--fly:${27 + ((n * 27) % 49)}px;--t:${(n % 4) * 26}ms"></i>`,
-).join("");
 const stories = [
   ["Meu bolo sumiu! Compare cada balão com a mala embaixo.", "My cake is gone! Check each bubble and bag."],
   ["Compare os desenhos de cima e de baixo.", "Compare the pictures above and below."],
@@ -92,7 +89,7 @@ const savedBest = () => {
   }
 };
 
-export function platform({ tr, audio, say, sound, muted, language, story, last }) {
+export function platform({ tr, audio, say, sound, muted, language, story, map, last }) {
   const el = document.createElement("main");
   el.id = "platform";
   el.setAttribute("aria-labelledby", "q-title");
@@ -100,7 +97,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
   const control = (id) => find(`[data-quick="${id}"]`);
   const name = (id) => passenger(id, tr);
   const word = (k) => tr(...things[k]);
-  const words = (list) => list.map(word).join(", ");
+  const seatHTML = seats(tr, (k, body, attr) => button("seat-" + k, body, attr));
   let ride,
     started = null,
     best = 0,
@@ -159,6 +156,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
     if (pending) document.addEventListener("DOMContentLoaded", storyLabel, { once: true });
   }
   function controls() {
+    control("map").innerHTML = icon("map") + "<b>" + tr("Mapa", "Map") + "</b>";
     const lang = control("language");
     lang.setAttribute("aria-label", tr("Play in English", "Jogar em português"));
     lang.textContent = tr("EN", "PT");
@@ -175,20 +173,6 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
       tr(`Rodada ${current + 1} de ${stops}`, `Round ${current + 1} of ${stops}`),
     );
   }
-  function illustration(items, cls) {
-    return `<span class="${cls}" aria-hidden="true"><span class="q-things">${items.map((k) => `<span class="q-item" data-pin="${k}">${pin(k)}</span>`).join("")}</span></span>`;
-  }
-  function seatHTML(p, k) {
-    const label = `${name(p.id)}. ${tr("Falou", "Said")} — ${words(p.said)}. ${tr("Na mala", "Packed")} — ${words(p.bag)}.`;
-    return button(
-      "seat-" + k,
-      `${illustration(p.said, "q-bubble")}
-    <span class="q-frame" aria-hidden="true"><span class="q-glass">${curtain}<span class="q-photo">${portrait(p.id)}</span></span>
-    <span class="q-name">${name(p.id)}</span></span>
-    ${illustration(p.bag, "q-bag")}<span class="q-mark" aria-hidden="true"></span>`,
-      `class="q-seat" aria-label="${label}" aria-keyshortcuts="${k + 1}"`,
-    );
-  }
   function sceneFor(index) {
     const route = lineFor(ride.seed);
     el.dataset.line = String(route);
@@ -203,7 +187,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
     el.innerHTML = `${pins}
   <div class="q-console">
     <div class="q-cap">
-      <span class="q-brand">${seal}<b>BITI</b></span>
+      ${button("map", "", 'class="q-brand q-back-to-map"')}
       <span class="q-rail" role="img"></span>
       <div class="q-controls">${button("sound", "")}${button("language", "")}</div>
     </div>
@@ -211,12 +195,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
       <h1 id="q-title" tabindex="-1"></h1>
       <p id="q-sub"></p>
     </div>
-    <section class="q-train" aria-describedby="q-sub">
-      <div class="q-sky" aria-hidden="true"></div>
-      <div class="q-coach" aria-hidden="true"><span class="q-roof"></span><span class="q-wainscot"></span></div>
-      <div class="q-seats"></div>
-      <div class="q-lamps" aria-hidden="true">${lamp}${lamp}</div>
-    </section>
+    ${train}
     <div class="q-dock">
       <div class="q-note"><span class="q-buddy"></span><span id="q-comment"></span></div>
       <div class="q-act"></div>
@@ -331,20 +310,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
       const b = control("seat-" + i);
       const ruled = tried.includes(i) || i === helped;
       const state = solved && i === answer ? "hit" : ruled ? "same" : solved ? "other" : "";
-      if (b.dataset.result === state) return;
-      b.dataset.result = state;
-      b.disabled = solved || ruled;
-      if (!state) return;
-      const mark = b.querySelector(".q-mark");
-      if (state === "hit") {
-        const index = different(p);
-        b.querySelectorAll(".q-things").forEach((node) => node.children[index].classList.add("q-found"));
-        mark.innerHTML = icon("check") + `<span class="q-burst">${tosses}</span>`;
-      } else if (state === "same") {
-        mark.innerHTML = "=";
-      }
-      if (state !== "other")
-        b.querySelector(".q-photo").innerHTML = portrait(p.id, state === "hit" ? "caught" : "happy");
+      markSeat(b, p, state);
     });
     // A one-shot finale belongs to the winning tap, never to a reload or a
     // language change. Keep the pictures still while the player is comparing.
@@ -436,6 +402,7 @@ export function platform({ tr, audio, say, sound, muted, language, story, last }
     if (id === "hint") hint();
     if (id === "next") more();
     if (id === "story") story();
+    if (id === "map") map();
   }
   el.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-quick]");
