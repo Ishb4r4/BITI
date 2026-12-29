@@ -69,17 +69,17 @@ footer a:hover,.switch:hover{background:#443357}
 </nav>
 <article class="ticket">
 <div class="top">
-<div class="stamp">${icon("moon")}<span lang="pt">O Vagão 13</span><span lang="en">Car 13</span></div>
+<div class="stamp">${icon("moon")}<span lang="pt">Quem mentiu?</span><span lang="en">Who lied?</span></div>
 <h1><span lang="pt">Leve o Biti com você</span><span lang="en">Take Biti with you</span></h1>
 ${portrait(9,"happy")}
 </div>
 <div class="stub">
-<p lang="pt" data-local>Você já tem o jogo. O Guia, os 12 casos, as 8 cartas e a música funcionam sem internet.</p>
-<p lang="en" data-local>You already have the game. Explore the Guide, 12 cases and 8 letters with music, even offline.</p>
+<p lang="pt" data-local>Você já tem o jogo. Toque na mala com um desenho trocado. A história também funciona offline.</p>
+<p lang="en" data-local>You already have the game. Tap the bag that doesn’t match its bubble. The story works offline too.</p>
 <a class="btn" data-local href="index.html?lang=pt" lang="pt">${icon("play")}Abrir o jogo</a>
 <a class="btn" data-local href="index.html?lang=en" lang="en">${icon("play")}Play offline</a>
-<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. O Guia, os 12 casos, as 8 cartas e a música vão com você.</p>
-<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take the Guide, 12 cases, 8 letters and the music with you.</p>
+<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. A partida rápida, os 12 casos, as 8 cartas, o Guia e a música vão com você.</p>
+<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take five quick puzzles, 12 cases, 8 letters, the Guide and the music with you.</p>
 <a data-remote class="btn" id="save" href="index.html?offline=1" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
 <div class="actions"><b data-remote>BITI.html</b><b data-local>index.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
 <p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Para levar seu progresso, salve o passaporte no Ateliê.</p>

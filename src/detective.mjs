@@ -10,7 +10,8 @@ export function toggle(items, id, limit) {
 export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10).replaceAll("-", "");
 export function readRoute(raw, book, last = 0) {
   const value = raw.replace(/^#/, "");
-  if (!value) return { mode: "story", index: valid(last, 11) ? last : 0 };
+  if (!value || value === "story") return { mode: "story", index: valid(last, 11) ? last : 0 };
+  if (value === "story-1") return { mode: "story", index: 0 };
   if (/^case-([1-9]|1[012])$/.test(value)) return { mode: "story", index: Number(value.slice(5)) - 1 };
   if (value === "today" || /^day-\d{8}$/.test(value)) {
     const day = value === "today" ? utcDay() : value.slice(4);

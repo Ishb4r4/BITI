@@ -1,8 +1,18 @@
-# BITI · Car 13
+# BITI · Who lied?
 
 **[Play in English](https://ishb4r4.github.io/BITI/?lang=en)** · [Jogar em português](https://ishb4r4.github.io/BITI/?lang=pt) · [Leia em português](LEIA-ME.md) · [Download the offline game](https://ishb4r4.github.io/BITI/download.html?lang=en)
 
-[![Rita, Nino and Olivia look out of a night train. Who ate the cake?](assets/cover.jpg)](https://ishb4r4.github.io/BITI/?lang=en#case-1)
+**Tap the bag that doesn’t match its speech bubble.** That’s the whole rule.
+
+[![Three passengers, three bags. Whose pictures don’t match?](assets/quick.jpg)](https://ishb4r4.github.io/BITI/?lang=en#case-1)
+
+On the train, Biti’s cake has gone missing. Look at the pictures above and below each face. Tap the bag, the face or the bubble. Two identical pictures? That passenger told the truth. Try another one. **Hint** shows a matching pair.
+
+Five stops, no countdown. The bags go from one picture to three. **Play again** deals a new trip. Get all five on your first try without hints to set a personal best. Only time spent looking for an answer counts. The game can remember the current trip in this tab and a best time on this device if storage is available. Use **1–3** for the seats, **Enter** after a correct guess and **M** for sound.
+
+## Story mode · Car 13
+
+Want to solve a different kind of mystery? [Start the story](https://ishb4r4.github.io/BITI/?lang=en#story-1) or [resume your case](https://ishb4r4.github.io/BITI/?lang=en#story). Your quick trip is separate. In the story you investigate what passengers **say**.
 
 Exactly one passenger is lying.
 
@@ -10,9 +20,9 @@ Exactly one passenger is lying.
 - Nino says “It was Rita.”
 - Olivia says “Nino is innocent.”
 
-[Try your hunch](https://ishb4r4.github.io/BITI/?lang=en#case-1). Tap a passenger and watch the statements change. You can switch suspects for free. Only a verdict counts as an attempt.
+[Try your hunch](https://ishb4r4.github.io/BITI/?lang=en#story-1). Tap a passenger and watch the statements change. You can switch suspects for free. Only a verdict counts as an attempt.
 
-## First trip
+### First story case
 
 1. Press **Play**. Take the magnifying glass. Biti brought cake for your first day as a detective. Check the clock, then see what’s left on the plate.
 2. Start in **Guided**. Biti marks the lies. In **Detective**, you mark them. In **Expert**, a miss clears your picks and hints are off. Tap the mode name to switch.
@@ -104,6 +114,8 @@ npm run check
 npm run cover
 node scripts/build.mjs --check
 ```
+
+In version 2.2, `npm run test:platform` solves the quick game from the pictures on screen. It checks taps, keyboard controls, saved rounds, recovery from mistakes, replay, offline play and switching to the campaign. The streaming test holds back the four illustration sheets until the first puzzle is solved.
 
 The `npm run test:learn` walkthrough follows the on-screen prompts for three cases and the first letter, with sound off and no solution imports. Set `BROWSER_ENGINE=firefox` or `BROWSER_ENGINE=webkit` for the same learning, UI, social, encore, express and live checks. The matching executable variables are `FIREFOX_PATH` and `WEBKIT_PATH`. Tests use a local fixture or an ephemeral loopback server. To mix browsers for `npm run test:live`, set `BROWSER_PARTNER`. They send no messages and call no external APIs.
 

@@ -8,6 +8,7 @@ const routes = new Map([
   ["/index.html", "index.html"],
   ["/download.html", "download.html"],
   ["/assets/cover.jpg", "assets/cover.jpg"],
+  ["/assets/quick.jpg", "assets/quick.jpg"],
 ]);
 const port = Number(process.env.PORT || 4400);
 const host = process.env.HOST || "127.0.0.1";

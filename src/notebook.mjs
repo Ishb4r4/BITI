@@ -260,9 +260,9 @@ export const lessons = {
   case1: [
     exercise(
       3,
-      "E se foi o Nino?|What if Nino did it?",
-      "Faça de conta que Nino comeu o bolo. Rita diz “Foi Nino”. Ela acertou!|Pretend Nino ate our cake. Rita says “It was Nino.” She’s right!",
-      "Se foi o Nino, quais duas falas são falsas?|If Nino did it, which two statements are false?",
+      "O palpite do Biti|Biti’s guess",
+      "Só uma pessoa mentiu. Biti acha que foi o Nino. Vamos testar esse palpite?|Only one person lied. Biti thinks Nino ate the cake. Let’s test that guess.",
+      "Se fosse o Nino, quais falas estariam erradas?|If it were Nino, which statements would be false?",
       [
         line(
           0,
@@ -273,7 +273,7 @@ export const lessons = {
         line(2, "Nino é inocente.|Nino is innocent."),
       ],
       [1, 2],
-      "Deu duas mentiras. Só pode ter uma! Então o Nino não comeu. Agora toque em outro rosto no caso.|That makes two lies. Only one is possible! Nino didn’t eat it. Now try another face in the case.",
+      "Duas mentiras! O palpite do Biti falhou. Tente outro rosto até sobrar uma só mentira.|Two lies! Biti guessed wrong. Try another face until just one statement is false.",
       {
         tip: "Inocente quer dizer que não comeu o bolo.|Innocent means they didn’t eat the cake.",
         layout: "rows",
@@ -281,7 +281,7 @@ export const lessons = {
         captions: true,
         explain: [
           null,
-          "Se foi o Nino, ele mentiu ao culpar a Rita. Falta outra mentira!|If it was Nino, he lied about Rita. Find one more lie!",
+          "Se fosse o Nino, ele estaria mentindo. Quem mais estaria errado?|If it were Nino, he would be lying. Who else would be wrong?",
           "Se Nino comeu, ele não é inocente. E quem culpou outra pessoa?|If Nino ate it, he isn’t innocent. Who blamed someone else?",
         ],
       },

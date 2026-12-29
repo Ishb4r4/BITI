@@ -32,7 +32,7 @@ async function fit(p, label) {
   });
   assert.deepEqual(result, { overflow: false, wide: [] }, label + " " + JSON.stringify(result));
 }
-async function page(lang, width, height, route = "case-1", blocked = false) {
+async function page(lang, width, height, route = "story-1", blocked = false) {
   const p = await browser.newPage({
     viewport: { width, height },
     hasTouch: true,
@@ -144,7 +144,7 @@ async function novice(lang, width, height) {
   console.log(prefix, "three lessons + first letter with examples, no sound or hints, full stars");
 }
 async function keys() {
-  const p = await page("en", 360, 640, "case-1", true);
+  const p = await page("en", 360, 640, "story-1", true);
   await p.locator("#openingLang").tap();
   await p.locator(".board-now").press("Enter");
   await skipLesson(p);

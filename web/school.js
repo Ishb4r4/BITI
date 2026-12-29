@@ -241,11 +241,7 @@ export function school(ctx) {
           : n && !source.away
             ? tr("Treino · Caso ", "Practice · Case ") + num(n)
             : tr("Treino livre", "Free practice");
-    const tally = story
-      ? `· ${part + 1}/4`
-      : path.length > 1 && !path.some((p) => p.id === "intro")
-        ? `· ${current + 1}/${path.length}`
-        : "";
+    const tally = path.length > 1 ? `· ${current + 1}/${path.length}` : "";
     const io = s.action ? "next" : state.right ? "" : "opt:1";
     const showPicture = !s.levels;
     const night = showPicture
@@ -264,7 +260,7 @@ export function school(ctx) {
     const dots = s.captions
       ? `<div class="scene-cast">${[0, 1, 2].map((j) => `<span>${passenger(j, tr)}</span>`).join("")}</div>`
       : story
-        ? dotbar(part, 4)
+        ? dotbar(current, path.length)
         : dotbar(part, lessons[k].length);
     const body = `<div class="lesson-paper">${heroCaption(tag, tally)}${text}
   <div class="practice-box">${activity(s)}</div>

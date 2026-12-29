@@ -51,7 +51,7 @@ const checkpoint=async(p,label)=>{
  assert.deepEqual(result,{horizontal:0,unnamed:0,fit:true},label+" "+JSON.stringify(result));
 };
 async function navChecks(){
- const a=await tab("?lang=en"),b=await tab("?lang=en#case-2");
+ const a=await tab("?lang=en#story"),b=await tab("?lang=en#case-2");
  assert.equal(await a.locator(".rider").count(),3);
  assert.ok((await action(a,"accuse").boundingBox()).y<596);
  assert.equal(await a.locator("h1").innerText(),"Who ate the cake?");
@@ -76,7 +76,7 @@ async function navChecks(){
  await a.locator(".navmap").focus();
  await a.keyboard.press("Enter");await a.keyboard.press("Escape");
  assert.equal(await a.evaluate(()=>document.activeElement.classList.contains("navmap")),true);
- await a.goto(origin+"?lang=pt#case-1");
+ await a.goto(origin+"?lang=pt#story-1");
  await tap(a,"seat-2");await tap(a,"hint");
  assert.match(await a.locator(".coach-panel").innerText(),/2 das 3 estrelas/);
  await tap(a,"takehint");const hint=await a.locator("#advice").innerText();await tap(a,"accuse");
@@ -88,7 +88,7 @@ async function navChecks(){
  await a.close();
 }
 async function audience(){
- const p=await tab("?lang=en#case-1");
+ const p=await tab("?lang=en#story-1");
  await tap(p,"bluff");
  const bluff=key=>p.locator('[data-bluff="'+key+'"]').tap();
  await bluff("count-2");await bluff("limit-3");await bluff("start");
@@ -131,7 +131,7 @@ async function audience(){
 async function recover(){
  const p=await context.newPage();
  await p.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw Error("disabled")}}));
- await p.goto(origin+"?lang=pt#case-1");
+ await p.goto(origin+"?lang=pt#story-1");
  await enter(p);await skipLesson(p);
  await p.keyboard.press("1");await p.keyboard.press("Enter");
  assert.equal(await p.locator("#reveal").innerText(),"Rita");
@@ -143,7 +143,7 @@ async function campaignChecks(){
  const tr=(a,b)=>language==="pt"?a:b;
  const story=campaign(tr,book);
  for(const level of [0,1,2]){
- const p=await tab("?lang="+language+"#case-1");
+ const p=await tab("?lang="+language+"#story-1");
  const width=language==="pt"?[360,390,320][level]:[1366,768,412][level];
  await p.setViewportSize({width,height:width===320?568:width===360?640:800});
  await tap(p,"level");await tap(p,"mode-"+level);

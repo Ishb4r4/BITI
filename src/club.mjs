@@ -45,7 +45,8 @@ export function calendar(now = new Date()) {
     end: utcDay(new Date((start + duration - 1) * MS)),
     active: ix >= start && ix < start + duration,
   };
-  return { day, week, month: day.slice(0, 6), monthIndex: now.getUTCMonth(), flash };
+  const yesterday = utcDay(new Date((ix - 1) * MS));
+  return { day, yesterday, week, month: day.slice(0, 6), monthIndex: now.getUTCMonth(), flash };
 }
 export function freshProfile() {
   return {
@@ -250,7 +251,11 @@ export function recordRun(p, cal, run, source = "local", second = false) {
   const rest = p.races.filter((x) => !same(x));
   if (rest.length + best.length > 180) rest.sort((a, b) => Number(a.day) - Number(b.day));
   p.races = [...rest.slice(best.length - 180), ...best];
-  if (run.day !== cal.day || source === "friend") return null;
+  // Active rooms keep their opening date for the board and expire within
+  // an hour. If play crosses UTC midnight, reward the day of completion
+  // once. Imported scores and old solo tickets remain ineligible.
+  const rollover = source === "room" && run.day === cal.yesterday;
+  if (source === "friend" || (run.day !== cal.day && !rollover)) return null;
   mark(p, cal, "race-" + run.mode);
   if (run.mode === "race") {
     if (run.misses === 0) mark(p, cal, "perfectrace");

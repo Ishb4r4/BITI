@@ -6,7 +6,6 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { gameServer } from "./serve.mjs";
 import { clockAnswer, circuit } from "../src/clockwork.mjs";
-import { utcDay } from "../src/detective.mjs";
 import { key } from "../src/club.mjs";
 const engine = process.env.BROWSER_ENGINE || "chromium";
 const second = process.env.BROWSER_PARTNER || engine;
@@ -59,8 +58,11 @@ const pick = async (p, n) => {
 };
 async function round(team) {
   const a = await tab(browser, "pt", "live");
-  const day = utcDay();
+  const created = a.waitForResponse(origin + "/api/room");
   await tap(a, team ? "host:team" : "host:race");
+  // Use the date chosen by the server, even if midnight fell during the tap.
+  const { day } = await (await created).json();
+  assert.match(day, /^\d{8}$/);
   await screen(a, "room");
   const code = await a.locator(".room-code").innerText();
   const url = await a.locator("#trip-url").inputValue();
@@ -95,6 +97,10 @@ async function round(team) {
   await b.keyboard.press("Escape");
   await screen(b, "clock");
   assert.equal(await b.locator(".stay-check").count(), 0);
+  if (process.env.BITI_ROLLOVER === "1") {
+    const started = Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6));
+    for (const page of [a, b]) await page.clock.setFixedTime(new Date(started + 86402000));
+  }
   const boards = circuit(day, "race");
   for (const [i, board] of boards.entries()) {
     const id = clockAnswer(board),
@@ -135,6 +141,7 @@ async function round(team) {
     assert.ok(profile.races.some((x) => x.source === "room"));
     assert.equal(profile.races.length, team ? 1 : 2);
     assert.ok(profile.xp > 0);
+    assert.ok(profile.races.every((x) => x.day === day));
     if (team) assert.ok((await p.locator(".together").innerText()).includes("pts"));
   }
   assert.equal(await a.locator(".score-table h3").innerText(), team ? "Em sintonia!" : "Faísca venceu!");
@@ -152,6 +159,12 @@ try {
   assert.deepEqual(
     Buffer.from(await offline.arrayBuffer()),
     await readFile(new URL("../index.html", import.meta.url)),
+  );
+  const preview = await fetch(origin + "/assets/quick.jpg");
+  assert.equal(preview.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual(
+    Buffer.from(await preview.arrayBuffer()),
+    await readFile(new URL("../assets/quick.jpg", import.meta.url)),
   );
   const play = await fetch(origin + "/index.html?lang=pt");
   assert.ok((await play.text()).includes('<meta name="biti-live" content="api/room">'));

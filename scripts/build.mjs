@@ -17,11 +17,18 @@ async function face(name, family) {
 const loadFonts = () => Promise.all([face("inter-tight", "Inter Tight"), face("fraunces", "Fraunces")]);
 export async function makeGame(fonts = null) {
   fonts ??= await loadFonts();
+  // Put the playable case before the four campaign-only illustrations. The
+  // browser can start on a partial response and the saved file stays portable.
+  const sheets = await Promise.all(
+    [1, 2, 3, 4].map(async (index) => {
+      const bytes = await readFile(join(root, "assets/story/part-" + index + ".webp"));
+      return `<script id="biti-sheet-${index - 1}" type="application/octet-stream">data:image/webp;base64,${bytes.toString("base64")}</script>`;
+    }),
+  );
   const js = await build({
     absWorkingDir: root,
     entryPoints: ["web/night.js"],
     bundle: true,
-    loader: { ".webp": "dataurl" },
     minify: true,
     write: false,
     format: "iife",
@@ -41,15 +48,16 @@ export async function makeGame(fonts = null) {
           "web/opening.css",
           "web/club.css",
           "web/school.css",
+          "web/platform.css",
         ].map(read),
       )
     ).join("\n"),
     { loader: "css", minify: true, charset: "utf8", target: ["chrome100", "safari16", "firefox104"] },
   );
 
-  const title = "BITI · Car 13";
+  const title = "BITI · Who lied?";
   const description =
-    "Three passengers. One missing slice of cake. Play a detective mystery in English or Portuguese, solo or with friends.";
+    "Spot the one passenger whose bag tells a different story. Five quick mysteries, then a whole train to explore. Play in English or Portuguese.";
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -58,8 +66,8 @@ export async function makeGame(fonts = null) {
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(seal)}">
 <meta property="og:type" content="website"><meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}"><meta property="og:url" content="${url}">
-<meta property="og:image" content="${url}assets/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Rita the fox, Nino the cat and Olivia the owl look out of a night train. Which one ate the cake?">
+<meta property="og:image" content="${url}assets/quick.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three passengers each have a speech bubble and a suitcase. Which one shows two different pictures?">
 <meta name="twitter:card" content="summary_large_image">
 <style>${fonts.join("\n")}\n${css.code}</style>
 </head><body>
@@ -71,6 +79,7 @@ export async function makeGame(fonts = null) {
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <noscript>Ative o JavaScript para jogar. Enable JavaScript to play.</noscript>
 <script>${js.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script")}</script>
+${sheets.join("\n")}
 </body></html>`;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

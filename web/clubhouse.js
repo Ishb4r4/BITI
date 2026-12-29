@@ -1089,6 +1089,9 @@ export function clubhouse(ctx, where, code = "") {
       return;
     }
     switch (a) {
+      case "platform":
+        location.hash = "quick";
+        return;
       case "notebook":
         ctx.guide.openLibrary(["intro", "modes"], el);
         return;

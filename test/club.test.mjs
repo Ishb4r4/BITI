@@ -588,3 +588,33 @@ test("Opening a friend's scorecard does not prevent a first passport. Local lead
     assert.equal(blankTicket(played, freshScore()), false);
   }
 });
+
+test("A live race across UTC midnight pays once on completion and keeps its original board date", () => {
+  for (const [from, to] of [
+    ["20261228", "2026-12-29"],
+    ["20261231", "2027-01-01"],
+    ["20280229", "2028-03-01"],
+  ]) {
+    const today = calendar(new Date(to + "T00:00:02Z"));
+    assert.equal(today.yesterday, from);
+    for (const mode of ["race", "pair"]) {
+      const player = freshProfile();
+      const run = lap({ day: from, mode });
+      // Different participants must keep separate rows on the daily podium.
+      for (const [name, source] of ["friend", "local"].entries())
+        assert.equal(recordRun(player, today, { ...run, name }, source), null);
+      assert.equal(recordRun(player, today, lap({ day: "20210101", mode }), "room"), null);
+      assert.equal(player.xp, 0);
+      assert.ok(recordRun(player, today, run, "room"));
+      assert.ok(player.xp > 0);
+      const xp = player.xp;
+      assert.equal(player.marks[today.day + ".pay-rank-" + mode], 1);
+      assert.equal(player.marks[from + ".pay-rank-" + mode], undefined);
+      assert.equal(recordRun(player, today, run, "room"), null);
+      assert.equal(recordRun(player, today, { ...run, day: today.day }, "local"), null);
+      assert.equal(player.xp, xp);
+      for (const source of ["friend", "local", "room"])
+        assert.ok(player.races.some((x) => x.day === from && x.source === source));
+    }
+  }
+});

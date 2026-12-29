@@ -1,8 +1,18 @@
-# BITI · O Vagão 13
+# BITI · Quem mentiu?
 
 **[Jogar agora](https://ishb4r4.github.io/BITI/?lang=pt)** · [Play in English](https://ishb4r4.github.io/BITI/?lang=en) · [Baixar o jogo offline](https://ishb4r4.github.io/BITI/download.html?lang=pt) · [English guide](README.md)
 
-[![Rita, Nino e Olívia nas janelas do trem. Quem comeu o bolo?](assets/cover.jpg)](https://ishb4r4.github.io/BITI/?lang=pt#case-1)
+**Toque na mala com um desenho trocado.** Essa é a única regra.
+
+[![Três passageiros e três malas. Quem mostra desenhos diferentes?](assets/quick.jpg)](https://ishb4r4.github.io/BITI/?lang=pt#case-1)
+
+O bolo do Biti sumiu no trem. Compare o balão de cada passageiro com a mala logo embaixo. Vale tocar na mala, no rosto ou no balão. Os desenhos são iguais? Esse passageiro falou a verdade. Tente outro. A **Dica** mostra um par igual.
+
+São cinco paradas, sem contagem regressiva. As malas passam de um desenho para três. **Jogar de novo** traz outra viagem. Acerte as cinco de primeira, sem dicas, para marcar seu melhor tempo. Só conta o tempo de procurar as respostas. Se o navegador permitir, o jogo guarda a viagem nesta aba e o recorde no aparelho. No teclado, use **1 a 3** para escolher, **Enter** depois do acerto e **M** para o som.
+
+## Modo história · O Vagão 13
+
+Quer outro tipo de mistério? [Comece a história](https://ishb4r4.github.io/BITI/?lang=pt#story-1) ou [retome seu caso](https://ishb4r4.github.io/BITI/?lang=pt#story). A partida rápida tem progresso separado. Na história, você investiga o que os passageiros **dizem**.
 
 Só uma das três falas é mentira.
 
@@ -10,9 +20,9 @@ Só uma das três falas é mentira.
 - Nino diz “Foi Rita.”
 - Olívia diz “Nino é inocente.”
 
-[Quem comeu o bolo?](https://ishb4r4.github.io/BITI/?lang=pt#case-1) Toque em um dos passageiros. Dá para trocar de ideia quantas vezes você quiser. Só vale a resposta que você confirmar.
+[Quem comeu o bolo?](https://ishb4r4.github.io/BITI/?lang=pt#story-1) Toque em um dos passageiros. Dá para trocar de ideia quantas vezes você quiser. Só vale a resposta que você confirmar.
 
-## Primeira viagem
+### Primeiro caso da história
 
 1. Toque em **Jogar** e pegue a lupa. O Biti trouxe uma fatia de bolo para comemorar seu primeiro dia de detetive. Olhe o relógio e descubra o que ficou no prato.
 2. Escolha **Guiado** para começar. O Biti marca as mentiras. Em **Detetive**, você marca. Em **Perito**, você investiga sem dicas e um erro limpa a seleção. Toque no nome do modo para trocar.
@@ -107,6 +117,8 @@ npm run check
 npm run cover
 node scripts/build.mjs --check
 ```
+
+Na versão 2.2, `npm run test:platform` resolve a partida pelas figuras na tela. Testa toque, teclado, retomada, erros, revanche, jogo offline e troca para a campanha. O teste de carregamento só entrega as quatro folhas de ilustrações depois do primeiro acerto.
 
 O teste `npm run test:learn` percorre os três primeiros casos e a primeira carta em silêncio, sem consultar o gabarito. Para repetir com Firefox ou WebKit, veja as variáveis no [guia técnico](README.md#build-and-test). O HTML inclui as licenças de Fraunces, Inter Tight e do gerador de QR de Kazuhiko Arase.
 

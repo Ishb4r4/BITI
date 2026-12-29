@@ -35,7 +35,10 @@ export function createPocket(score, refresh) {
       }
     return value;
   }
-  change((p) => migrate(p, score));
+  // The quick puzzle needs the mute preference but never awards campaign
+  // experience. Only reconcile old stars when someone opens the campaign.
+  read();
+  let entered = false;
   window.addEventListener("storage", (e) => {
     if (e.key === key && persistent) {
       read();
@@ -48,6 +51,11 @@ export function createPocket(score, refresh) {
     },
     get saved() {
       return persistent;
+    },
+    enterCampaign() {
+      if (entered) return;
+      change((p) => migrate(p, score));
+      entered = true;
     },
     change,
     exclusive(fn) {

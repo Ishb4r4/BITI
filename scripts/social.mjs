@@ -18,7 +18,7 @@ try{
  ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
  const p=await ctx.newPage();
  p.setDefaultTimeout(10000);
- await p.goto("https://game.test/?lang="+lang+"#case-1");
+ await p.goto("https://game.test/?lang="+lang+"#story-1");
  await enter(p);
  const tap=(id,page=p)=>page.locator('[data-act="'+id+'"]').last().tap();
  await tap("create");await tap("maker-ink");

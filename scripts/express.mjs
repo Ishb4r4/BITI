@@ -50,7 +50,7 @@ const widthTest = async (p, label) => {
 };
 async function tab({
   lang = "pt",
-  hash = "",
+  hash = "#story",
   size = [390, 844],
   seed,
   shared,
@@ -210,7 +210,7 @@ async function opening() {
   await act(p, "club-suggest").tap();
   assert.equal(await p.inputValue("#message"), "");
   await p.close();
-  const fallback = await tab({ blocked: true, hash: "#case-1" });
+  const fallback = await tab({ blocked: true, hash: "#story-1" });
   await fallback.locator(".board-now").tap();
   await skipLesson(fallback);
   await act(fallback, "club-travel").tap();
@@ -546,7 +546,7 @@ async function passport() {
   completed.end = "share";
   completed.repaired = [2, 7];
   completed.stars[2][11] = 3;
-  const a = await tab({ hash: "#case-1", seed: completed });
+  const a = await tab({ hash: "#story-1", seed: completed });
   await a.locator(".board-now").tap();
   await act(a, "seat-0").tap();
   await act(a, "accuse").tap();

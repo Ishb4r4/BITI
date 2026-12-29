@@ -1,11 +1,12 @@
-import station from "../assets/story/part-1.webp";
-import luggage from "../assets/story/part-2.webp";
-import sky from "../assets/story/part-3.webp";
-import midnight from "../assets/story/part-4.webp";
 import { esc } from "./club-art.js";
 // Artwork stays still. Steam, reflected light, radio waves, falling sand
 // and the hands of the station clock each have their own motion.
-const sheet = [station, luggage, sky, midnight];
+// Images sit after the playable game in the same HTML response. A lesson
+// opened while the file streams in is bound once the four sheets are complete.
+const sheets = [];
+function finishPictures() {
+  bindPictures(document);
+}
 const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
 const shine = (x, y, k = 1, j = 0) =>
   `<g transform="translate(${x} ${y}) scale(${k})"><path class="story-spark" style="--delay:${-j * 0.49}s" fill="#fff9ce" stroke="#fec36c" stroke-width="2" d="M0-29Q3-3 21 0Q2 2 0 29Q-2 3-21 0Q-2-3 0-29Z"/></g>`;
@@ -158,6 +159,13 @@ export function picture(id, { spot, action: label, alt, button = "", fresh = tru
  </div></div></div>`;
 }
 export function bindPictures(host) {
-  for (const img of host.querySelectorAll("img[data-sheet]:not([src])"))
-    img.src = sheet[Number(img.dataset.sheet)];
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", finishPictures, { once: true });
+    return;
+  }
+  for (const img of host.querySelectorAll("img[data-sheet]:not([src])")) {
+    const index = Number(img.dataset.sheet);
+    sheets[index] ??= document.getElementById("biti-sheet-" + index)?.textContent;
+    if (sheets[index]?.startsWith("data:image/webp;base64,")) img.src = sheets[index];
+  }
 }

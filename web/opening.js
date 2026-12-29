@@ -65,7 +65,7 @@ export function panorama() {
  ${many(17, (i) => `<path transform="translate(${i * 127 - 85} 266)" fill="#11112b" d="M0 154V0H127V154H113V75C113 0 14 0 14 75V154Z"/>`)}
  </svg>`;
 }
-export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, manual = false }) {
+export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, onBack, special, manual = false }) {
   const panel = document.createElement("dialog");
   panel.className = "departure";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,7 +74,7 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
   panel.innerHTML = `<div class="arrival-scene">
  <div class="constellation" aria-hidden="true">${many(58, (i) => `<i style="left:${(i * 47 + 8) % 100}%;top:${(i * i * 13 + i * 5) % 86}%;--s:${i % 7 ? (i % 3) + 1 : 6}px;--t:-${(i % 10) / 4}s"></i>`)}</div>
  ${panorama()}<div class="departure-fog"></div>
- <div class="departure-cap"><button id="firstSound" type="button" aria-pressed="${!mute}"></button><button type="button" id="openingLang"></button><button id="waitHere" type="button"></button></div>
+ <div class="departure-cap">${onBack ? '<button id="openingBack" type="button"></button>' : ""}<button id="firstSound" type="button" aria-pressed="${!mute}"></button><button type="button" id="openingLang"></button><button id="waitHere" type="button"></button></div>
  <div class="arrival-contents">
  <div class="departure-hero">${watchFace()}<div class="watch-actor">${portrait(9)}</div>
  <div class="watch-label"><span>23</span><i>∶</i><span>59</span></div>
@@ -137,6 +137,7 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
   };
   function words() {
     panel.setAttribute("aria-label", tr("Abertura de BITI", "BITI opening"));
+    if (onBack) find("#openingBack").innerHTML = icon("back") + tr("Voltar", "Back");
     const lang = find("#openingLang");
     lang.textContent = tr("EN", "PT");
     lang.setAttribute("aria-label", tr("Play in English", "Jogar em português"));
@@ -164,6 +165,7 @@ export function openCurtain({ tr, mute, setMute, onEnter, onLanguage, special, m
         : tr("Aprenda jogando. Sem pressa.", "Learn by playing. Take your time.");
   }
   words();
+  if (onBack) find("#openingBack").onclick = onBack;
   find("#openingLang").onclick = () => {
     onLanguage();
     words();

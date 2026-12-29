@@ -136,6 +136,18 @@ export function special(month, tr, flash = false) {
 }
 export const updates = [
   {
+    version: "2.2",
+    title: "Quem mentiu?|Who lied?",
+    cards: [
+      [
+        "train",
+        "Jogar uma partida rápida|Play a quick round",
+        "Compare cada balão com a mala embaixo. Só um passageiro trocou um desenho. Toque nele!|Compare each bubble with the bag underneath. Just one passenger changed a picture. Tap them!",
+        "platform",
+      ],
+    ],
+  },
+  {
     version: "2.1",
     title: "O Guia do Biti|Biti’s Guide",
     cards: [

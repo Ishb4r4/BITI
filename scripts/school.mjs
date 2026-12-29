@@ -22,7 +22,7 @@ async function start(
   lang = "pt",
   width = 390,
   height = 844,
-  route = "case-1",
+  route = "story-1",
   blocked = false,
   motion = "reduce",
 ) {
@@ -151,6 +151,9 @@ async function first(lang) {
   );
   await board();
   await lesson("intro");
+  const count = modal.locator(".book-kicker > span").first();
+  assert.match(await count.innerText(), /1\/6$/);
+  assert.equal(await modal.locator(".book-counter i").count(), 6);
   await go();
   await lesson("intro", 1);
   await go("back");
@@ -171,11 +174,14 @@ async function first(lang) {
   await opt(1);
   await go();
   await lesson("modes");
+  assert.match(await count.innerText(), /5\/6$/);
   assert.equal(await modal.locator(".study-choice").count(), 3);
   await go("level:2");
   await go("level:0");
   await go();
   await lesson("case1");
+  assert.match(await count.innerText(), /6\/6$/);
+  assert.match(await modal.locator("#learn-description").innerText(), /uma pessoa mentiu|one person lied/i);
   await opt(0);
   await go("coach");
   await opt(2);
@@ -371,10 +377,10 @@ async function returning() {
   await doLesson("manualNotes");
   await clear();
   assert.equal((await read(scoreKey)).level, 1);
-  await p.goto(host + "?lang=en#case-1");
+  await p.goto(host + "?lang=en#story-1");
   await lesson("intro");
   assert.ok(await p.locator(".school.book-still").count());
-  await p.goto(host + "?lang=pt#case-1");
+  await p.goto(host + "?lang=pt#story-1");
   await lesson("intro");
   await doLesson("intro");
   await doLesson("case1");

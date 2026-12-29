@@ -1,3 +1,4 @@
+import { platform } from "./platform.js";
 import { clubhouse } from "./clubhouse.js";
 import { narrator } from "./narrator.js";
 import { gifts, diamond, esc } from "./club-art.js";
@@ -115,7 +116,9 @@ const tagNames = () => ({
 const tag = (s) => `<span class="tag tag-${s}" role="img" aria-label="${tagNames()[s]}">${icon(s)}</span>`;
 const routeKey = () =>
   route.mode === "story"
-    ? "case-" + (route.index + 1)
+    ? route.index === 0
+      ? "story-1"
+      : "case-" + (route.index + 1)
     : route.mode === "day"
       ? "day-" + route.day
       : location.hash.slice(1);
@@ -193,6 +196,22 @@ const guide = school({
         ? tr("Chegou a meia-noite. Você ficou ao lado do Biti.", "Midnight arrived. You stayed with Biti.")
         : cases[11].next,
 });
+// The platform owns no campaign state. Opening the public link must never reset
+// the saved case, announce a difficulty, or award points in the older game.
+let viaStoryButton = false;
+const quick = platform({
+  tr,
+  audio,
+  say,
+  muted: () => explicitMute,
+  sound: audioSwitch,
+  language: swapLanguage,
+  story: () => {
+    viaStoryButton = true;
+    location.hash = score.last > 0 ? "story" : "story-1";
+  },
+  last: () => score.last,
+});
 const training = () => caseLessons(route, c, score.level);
 function welcome() {
   if (guess.solved || modal.open) return;
@@ -253,6 +272,7 @@ function restore(hash, initial = false) {
   else showDestination();
 }
 function go(hash) {
+  if (hash === "case-1") hash = "story-1";
   closePanel();
   const url = "#" + hash;
   if (location.hash === url) {
@@ -260,7 +280,8 @@ function go(hash) {
     return;
   }
   try {
-    if (!location.hash) history.replaceState({ biti: language }, "", "#" + routeKey());
+    if (!location.hash || location.hash === "#story")
+      history.replaceState({ biti: language }, "", "#" + routeKey());
     history.pushState({ biti: language }, "", url);
     restore(hash);
   } catch {
@@ -278,6 +299,10 @@ function swapLanguage() {
     history.replaceState({ biti: language }, "", url);
     locationSeen = location.href;
   } catch {}
+  if (quick.active) {
+    quick.translate();
+    return;
+  }
   translate();
   keepFocus(showPage);
 }
@@ -302,6 +327,7 @@ function audioSwitch(muted = !explicitMute) {
   stopSide.syncSound?.();
 }
 function topbar() {
+  if (quick.active) return;
   document.body.classList.toggle("music-on", audio.enabled);
   const total = totalStars(pocket.user, score);
   const p = pocket.user,
@@ -365,6 +391,7 @@ function showPage() {
  ${act("day", icon("calendar") + tr("Caso do dia", "Daily case"), "side")}
  ${act("help", icon("question") + tr("Como jogar", "How to play"), "side")}
  </nav>
+ <button type="button" class="q-home" data-act="home">${icon("train")}${tr("Voltar a Quem mentiu?", "Back to Who lied?")}</button>
  <div class="news-line">${act("club-mail", icon("bell") + tr("Novidades", "What’s new") + " · " + edition)}
  ${act("club-suggest", tr("Sugestões", "Feedback"))}</div>`;
 }
@@ -1400,6 +1427,9 @@ function command(action, opener) {
     case "audio":
       audioSwitch();
       break;
+    case "home":
+      location.hash = "quick";
+      break;
     case "lang":
       swapLanguage();
       break;
@@ -1557,6 +1587,10 @@ modal.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (guide.visible() || document.querySelector("dialog.departure[open]")) return;
+  if (quick.active) {
+    quick.key(e);
+    return;
+  }
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
   if (e.key.toLowerCase() === "m" && (!modal.open || view === "maker") && !e.target.closest("input"))
     return audioSwitch();
@@ -1572,33 +1606,81 @@ document.addEventListener("keydown", (e) => {
     else submit();
   }
 });
+let closeCurtain,
+  leaving = false;
+function arrive(initial = false) {
+  if (closeCurtain) {
+    leaving = true;
+    closeCurtain();
+    closeCurtain = null;
+    leaving = false;
+  }
+  afterBoarding = null;
+  if (["", "#case-1", "#quick"].includes(location.hash)) {
+    locationSeen = location.href;
+    silence();
+    // The sky uses SVG paint servers. Keep one set of IDs even after returning
+    // from a case, and release the old board before creating the three seats.
+    const sky = $("#scenery");
+    delete sky.dataset.place;
+    for (const node of [sky, $("#top"), board, $("#extras")]) node.replaceChildren();
+    document.body.classList.remove("closed", "first-steps", "dawn");
+    for (const key of ["place", "kind", "count"]) delete document.body.dataset[key];
+    quick.open(!initial);
+    return;
+  }
+  const fromGame = quick.active;
+  // Only pop a known entry that we just created. Restoring a bookmark must
+  // never send someone out of the game, or loop through the curtain twice.
+  const back =
+    fromGame && viaStoryButton && history.length > 1
+      ? () => history.back()
+      : fromGame
+        ? () => {
+            location.hash = "quick";
+          }
+        : null;
+  viaStoryButton = false;
+  quick.close();
+  pocket.enterCampaign();
+  if (fromGame) waitingToBoard = !pocket.user.intro;
+  restore(location.hash, initial);
+  if (waitingToBoard) depart(false, back);
+}
 function navigate() {
   if (locationSeen === location.href) return;
   guide.abort();
   closePanel();
   const requested = new URL(location.href).searchParams.get("lang") || history.state?.biti;
   if (["pt", "en"].includes(requested)) language = requested;
-  restore(location.hash);
+  arrive();
 }
 window.addEventListener("popstate", navigate);
 window.addEventListener("hashchange", navigate);
 window.addEventListener("storage", (e) => {
   if (e.key === storeKey && e.newValue) {
-    mergeWins(score, loadScore(e.newValue));
-    keepFocus(topbar);
+    const current = loadScore(e.newValue);
+    mergeWins(score, current);
+    if (quick.active) {
+      score.last = current.last;
+      quick.refreshStory();
+    } else keepFocus(topbar);
   }
 });
 
-function depart(manual = false) {
+function depart(manual = false, onBack = null) {
   const special = /^#(?:ink-|trap-|run-|room-|p1-|bluff|write|day-)/.test(location.hash);
-  openCurtain({
+  closeCurtain = openCurtain({
     tr,
     mute: explicitMute,
     setMute: audioSwitch,
     manual,
     special,
+    onBack,
     onLanguage: swapLanguage,
     onEnter(gesture) {
+      closeCurtain = null;
+      if (leaving) return;
       pocket.change((p) => (p.intro = true));
       if (gesture && !explicitMute) {
         enablePreview();
@@ -1620,7 +1702,7 @@ function firstSound(event) {
     explicitMute ||
     audio.enabled ||
     event.target.closest?.(
-      '.departure,[data-school="sound"],[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
+      '.departure,[data-quick="sound"],[data-quick="language"],[data-quick="story"],[data-school="sound"],[data-act="audio"],[data-bluff="sound"],[data-repair="sound"],[data-trip="sound"]',
     )
   )
     return;
@@ -1633,5 +1715,4 @@ function firstSound(event) {
 }
 document.addEventListener("click", firstSound, true);
 document.addEventListener("keydown", firstSound, true);
-restore(location.hash, true);
-if (waitingToBoard) depart();
+arrive(true);
