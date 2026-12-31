@@ -3,8 +3,7 @@
 // exposing hidden memory slots or a hidden solution to a screen reader.
 import { canTap, target, powered } from "../src/trail.mjs";
 import { passenger } from "../src/night-cases.mjs";
-import { different } from "../src/platform.mjs";
-import { nameOf, list, direction, spot, matchingPassenger } from "./clues.js";
+import { nameOf, list, direction, spot, matchingPassenger, markName } from "./clues.js";
 import { control } from "./atlas.js";
 import { icon } from "./night-art.js";
 import { pin } from "./luggage.js";
@@ -60,6 +59,91 @@ function button(p, s, k, tr, body, label, cls = "") {
   const shortcut = p.kind === "count" || p.kind === "scale" ? p.options[k] : k + 1;
   const attr = `data-result="${result}" ${canTap(p, s, k) ? "" : "disabled"} ${shortcut <= 9 ? 'aria-keyshortcuts="' + shortcut + '"' : ""}`;
   return control("pick-" + k, body + mark, "lx-choice " + cls, desc + label, attr);
+}
+// The postmark is a pinned fact, never another button. Both rows are
+// readable on a silent phone, with a keyboard or with a screen reader.
+export function postmark(value, tr) {
+  return `<span class="dt-seal" role="img" aria-label="${markName(value, tr)}">${typeof value === "number" ? "<b>" + value + "</b>" : pin(value)}</span>`;
+}
+function lineDrawing(p, s, tr, values, active) {
+  const guide = active && (s.solved || s.help);
+  switch (p.kind) {
+    case "shade":
+      return [
+        `<span class="dt-outline ${active && s.solved ? "open" : ""}">${pins(values)}</span>`,
+        active && s.solved ? list(values, tr) : shapes(values, tr),
+      ];
+    case "walk":
+      return [
+        join(values, (d) => `<b class="lx-direction" style="--turn:${(d - 1) * 90}deg">${icon("arrow")}</b>`),
+        values.map((d) => direction(d, tr)).join(", "),
+      ];
+    case "mirror":
+      return [
+        join(values, (x, i) => chip(x, "", guide ? "<i>" + (values.length - i) + "</i>" : "")),
+        list(values, tr),
+      ];
+    case "scale":
+      return [
+        join(values, (k) => chip(p.symbols[k], "", guide ? "<i>" + p.weights[k] + "</i>" : "")),
+        list(
+          values.map((k) => p.symbols[k]),
+          tr,
+        ),
+      ];
+    case "count":
+      return [
+        join(values, (k) =>
+          chip(k, s.solved || s.help ? (active && p.wanted.includes(k) ? "counted" : "faded") : ""),
+        ),
+        list(values, tr),
+      ];
+    case "lost":
+    case "pattern": {
+      const gap = tr("espaço vazio", "blank");
+      const shown =
+        active && s.solved ? (p.kind === "lost" ? p.before : values.map((v) => v || p.find)) : values;
+      return [
+        join(shown, (k, i) => {
+          if (!k) return chip(null, "lx-gap", hole);
+          if (p.kind === "lost")
+            return chip(
+              k,
+              s.solved && active && k === p.find
+                ? "recovered"
+                : guide && p.after.includes(k)
+                  ? "matched"
+                  : "",
+            );
+          return chip(
+            k,
+            guide && i === p.missing - p.period ? "lit" : active && i === p.missing ? "recovered" : "",
+          );
+        }),
+        shown.map((k) => (k ? nameOf(k, tr) : gap)).join(", "),
+      ];
+    }
+    default:
+      throw Error("No evidence row");
+  }
+}
+function ledger(p, s, tr) {
+  const bins = p.link.bins;
+  const rows = bins || p.link.rows;
+  const lesson = (p.id === 8 || p.id === 33) && !p.variant;
+  const guided = lesson || s.help || s.solved || s.misses.length > 0;
+  const size = Math.max(p.before?.length || 0, ...rows.map((x) => (x.line || x.items).length));
+  const emit = (mark, line, opening = false) => {
+    const active = mark === p.link.key;
+    const [data, label] = opening
+      ? [join(line, (v) => chip(v, s.help && p.after.includes(v) ? "matched" : "")), list(line, tr)]
+      : lineDrawing(p, s, tr, line, active);
+    const stamp = opening ? `<small>${tr("Antes", "Before")}</small>` : postmark(mark, tr);
+    const desc = opening ? tr("Antes. ", "Before. ") : tr("Selo ", "Stamp ") + markName(mark, tr) + ". ";
+    const focus = opening ? " prior" : guided ? (active ? " selected" : " excluded") : "";
+    return `<div class="dt-row${focus}" role="img" aria-label="${desc + label}"><span class="dt-label">${stamp}</span><span class="dt-print">${data}</span></div>`;
+  };
+  return `<div class="dt-ledger" style="--length:${size}">${p.before ? emit(null, p.before, true) : ""}${join(rows, (x) => emit(x.mark, x.line || x.items))}</div>`;
 }
 function missing(p, s, tr) {
   const lost = p.options[p.answers[0]];
@@ -148,7 +232,10 @@ function footprints(p, s, tr) {
       "lx-step",
     );
   });
-  return moves + bench(counters(p.n, buttons, tr("Comece no Biti", "Start at Biti"), "lx-land"));
+  return (
+    (p.link ? ledger(p, s, tr) : moves) +
+    bench(counters(p.n, buttons, tr("Comece no Biti", "Start at Biti"), "lx-land"))
+  );
 }
 // Two strokes give the wire a brass jacket and a glowing inner filament.
 // Each port ends at the cell boundary, so only matching ports really touch.
@@ -216,12 +303,11 @@ function suspects(p, s, tr) {
     const info = double
       ? tr("Falou ", "Said ") + list(item.said, tr) + tr(". Levou ", ". Packed ") + list(item.bag, tr)
       : list(item.items, tr);
-    const delta = double && found ? different(item) : -1;
     const truth = double && s.help === 1 && k === matchingPassenger(p, s);
     const line = (a) =>
       join(a, (x, i) => {
         const mark =
-          i === delta
+          double && found && item.said[i] !== item.bag[i]
             ? "recovered"
             : truth
               ? "truth"
@@ -246,6 +332,7 @@ function suspects(p, s, tr) {
 function blanks(p, s, tr) {
   const now = p.blanks[s.hits.length];
   const row = Math.floor(now / p.n);
+  const crossCheck = p.rank === 4 && s.hits.length === 0;
   const visible = p.grid.map((x, i) => x || p.options[s.hits[p.blanks.indexOf(i)]]);
   const label = visible
     .map(
@@ -257,18 +344,34 @@ function blanks(p, s, tr) {
   const line = join(visible, (x, i) =>
     chip(
       x,
-      i === now ? "lx-gap" : Math.floor(i / p.n) === row ? "active-row" : !p.grid[i] && x ? "recovered" : "",
+      i === now
+        ? "lx-gap"
+        : (crossCheck ? i % p.n === now % p.n : Math.floor(i / p.n) === row)
+          ? "active-row"
+          : !p.grid[i] && x
+            ? "recovered"
+            : "",
       !x && i === now ? hole : "",
     ),
   );
   return bench(counters(p.n, line, label, "lx-skygrid"));
 }
 function balance(p, s, tr) {
-  const weights = join(p.symbols, (x, i) => `<span>${chip(x)} = ${p.weights[i]}</span>`);
+  const weights = join(p.symbols, (x, i) =>
+    i === 1 && p.pair
+      ? `<span>${chip(p.symbols[0])} + ${chip(x)} = ${p.weights[0] + p.weights[1]}</span>`
+      : `<span>${chip(x)} = ${p.weights[i]}</span>`,
+  );
   const objects = join(p.basket, (i) =>
     chip(p.symbols[i], "", s.help || s.solved ? `<i>${p.weights[i]}</i>` : ""),
   );
-  const numbers = p.symbols.map((x, i) => nameOf(x, tr) + " = " + p.weights[i]).join(". ");
+  const numbers = p.symbols
+    .map((x, i) =>
+      i === 1 && p.pair
+        ? nameOf(p.symbols[0], tr) + " + " + nameOf(x, tr) + " = " + (p.weights[0] + p.weights[1])
+        : nameOf(x, tr) + " = " + p.weights[i],
+    )
+    .join(". ");
   const legend = rack(weights, numbers, "lx-values");
   const tray = rack(
     `<div class="lx-pan">${objects}</div><b>${s.solved ? p.options[p.answers[0]] : "?"}</b>`,
@@ -279,7 +382,7 @@ function balance(p, s, tr) {
       ),
     "lx-scale",
   );
-  return legend + tray;
+  return legend + (p.link ? ledger(p, s, tr) : tray);
 }
 function options(p, s, tr) {
   const reverse = p.kind === "mirror",
@@ -298,6 +401,7 @@ function options(p, s, tr) {
   return `<div class="lx-options ${rows ? "rows" : ""} ${stretch ? "long" : ""} ${shade && s.help && !s.solved ? "shadows" : ""}" style="--size:${n};--items:${rows ? p.options[0].length : 1}" data-count="${n}">${bodies}</div>`;
 }
 export function evidence(p, s, tr) {
+  if (p.link && !["walk", "scale", "alibi"].includes(p.kind)) return ledger(p, s, tr) + options(p, s, tr);
   let clue = "";
   switch (p.kind) {
     case "lost":

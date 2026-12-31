@@ -916,7 +916,16 @@
   background: #ffe567;
   color: #662043;
 }
-#platform .lx-choice:focus-visible,
+/* A broken white ring is keyboard focus. A solid mint edge is evidence. */
+#platform.lx .lx-choice:focus-visible {
+  outline: 3px dashed #ffffff;
+  outline-offset: 2px;
+  z-index: 5;
+}
+#platform.lx .q-next:focus-visible {
+  outline: 3px dashed #3c2142;
+  outline-offset: -6px;
+}
 #platform .lx-stop:focus-visible {
   outline: 3px solid #50fceb;
   outline-offset: 5px;
@@ -1484,7 +1493,7 @@
     width: min(15svh, calc((46vw - 61px) / var(--cells, 6)));
   }
   .lx-repeat > div {
-    --bead: min(15svh, calc((52vw - 46px) / var(--steps)), 96px);
+    --bead: min(15svh, calc((var(--right) - 54px) / var(--steps)), 96px);
   }
   .lx-wanted,
   .lx-route,

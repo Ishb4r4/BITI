@@ -71,11 +71,13 @@ function playFromClues({ limit, rematches }) {
       const slots = all(".lx-skygrid .lx-chip"),
         k = slots.indexOf(one(".lx-skygrid .lx-gap"));
       const offset = Math.floor(k / n) * n;
-      const present = slots.slice(offset, offset + n).map(item);
+      const present = [...slots.slice(offset, offset + n), ...slots.filter((_, j) => j % n === k % n)].map(
+        item,
+      );
       pick(
         exact(
           numbers(options()).filter((j) => !present.includes(item(options()[j]))),
-          "absent in row",
+          "absent in row and column",
         ),
       );
     }
@@ -126,7 +128,30 @@ function playFromClues({ limit, rematches }) {
     exact(solutions, "connected wire configuration").forEach(pick);
     check(one(".i-light", one(".lx-panel")).closest(".lit"), "dark bulb after repair");
   }
+  // Compare the visible stamped circles. No access to the game's choice
+  // of active row, part number, puzzle metadata or answer fields.
+  function readEnvelope() {
+    if (!one(".dt-ledger")) return null;
+    const readMark = (el) => {
+      const box = el?.getBoundingClientRect();
+      check(box && box.width >= 18 && box.height >= 18, "stamp unreadable");
+      const pic = stickers(el);
+      return pic.length ? exact(pic, "postmark") : el.textContent.trim();
+    };
+    const key = readMark(one(".dt-order>.dt-seal"));
+    const selected = all(".dt-row:not(.prior)").filter(
+      (row) => readMark(one(".dt-label .dt-seal", row)) === key,
+    );
+    const rows = selected.map((row) => one(".dt-print", row));
+    if (one(".dt-product>.dt-seal")) {
+      check(rows.length === 2, "expected two deliveries with same mark");
+      return { count: rows.flatMap(stickers).filter((x) => x === item(one(".dt-product"))).length };
+    }
+    return { strip: exact(rows, "letter with our postmark") };
+  }
   function solve() {
+    const receipt = readEnvelope();
+    const strip = receipt?.strip;
     if (one(".q-seat") || one(".lx-said")) {
       const duo = !!one(".lx-said");
       const rows = all(duo ? ".lx-person" : ".q-seat");
@@ -139,8 +164,10 @@ function playFromClues({ limit, rematches }) {
       );
       check(caught.length === (duo ? 2 : 1), "inconsistent passengers");
       caught.forEach(pick);
-    } else if (one(".lx-strip")) {
-      const [before, after] = all(".lx-strip").map(stickers);
+    } else if (one(".lx-strip") || one(".dt-row.prior")) {
+      const [before, after] = strip
+        ? [stickers(one(".dt-row.prior .dt-print")), stickers(strip)]
+        : all(".lx-strip").map(stickers);
       pick(
         match([
           exact(
@@ -149,9 +176,9 @@ function playFromClues({ limit, rematches }) {
           ),
         ]),
       );
-    } else if (one(".lx-shadow")) pick(match(stickers(one(".lx-shadow"))));
-    else if (one(".lx-repeat")) {
-      const row = all(".lx-repeat .lx-chip").map(item);
+    } else if (one(".lx-shadow") || one(".dt-outline")) pick(match(stickers(strip || one(".lx-shadow"))));
+    else if (one(".lx-repeat") || (strip && one(".lx-gap", strip))) {
+      const row = all(".lx-chip", strip || one(".lx-repeat")).map(item);
       check(row.filter((x) => !x).length === 1, "one empty spot");
       const period = numbers(row).filter((n) => n > 0 && n * 2 <= row.length);
       const valid = numbers(options()).filter((k) => {
@@ -160,13 +187,14 @@ function playFromClues({ limit, rematches }) {
         return period.some((n) => line.slice(n).every((x, j) => x === line[j]));
       });
       pick(exact(valid, "repeated sequence"));
-    } else if (one(".lx-box")) {
+    } else if (receipt?.count != null) pick(numeral(receipt.count));
+    else if (one(".lx-box")) {
       const wanted = stickers(one(".lx-wanted"));
       pick(numeral(stickers(one(".lx-box")).filter((x) => wanted.includes(x)).length));
     } else if (one(".lx-land")) {
       const n = numberOf(".lx-land");
       let k = [...one(".lx-land").children].indexOf(one(".lx-origin"));
-      for (const arrow of all(".lx-direction")) {
+      for (const arrow of all(".lx-direction", strip || root)) {
         const angle = parseInt(arrow.style.getPropertyValue("--turn"));
         k += [-n, 1, n, -1][1 + angle / 90];
       }
@@ -192,9 +220,19 @@ function playFromClues({ limit, rematches }) {
       );
     } else if (one(".lx-mirror")) pick(match(stickers(one(".lx-mirror")).reverse()));
     else if (one(".lx-skygrid")) blanks();
-    else if (one(".lx-scale")) {
-      const weights = new Map(all(".lx-values>span").map((el) => [item(el), +el.textContent.split("=")[1]]));
-      pick(numeral(stickers(one(".lx-pan")).reduce((sum, k) => sum + weights.get(k), 0)));
+    else if (one(".lx-values")) {
+      const weights = new Map();
+      for (const eq of all(".lx-values>span")) {
+        const known = stickers(eq);
+        const x = known.pop();
+        const value = +eq.textContent.split("=")[1] - known.reduce((sum, y) => sum + weights.get(y), 0);
+        check(Number.isInteger(value) && value > 0, "illegible legend");
+        weights.set(x, value);
+      }
+      pick(numeral(stickers(strip || one(".lx-pan")).reduce((sum, k) => sum + weights.get(k), 0)));
+    } else if (strip) {
+      check(stickers(strip).length > 1, "missing mirror row");
+      pick(match(stickers(strip).reverse()));
     } else throw Error("No visible clues on " + label());
     check(ctrl("next"), "verdict was incorrect");
   }
@@ -205,7 +243,7 @@ function playFromClues({ limit, rematches }) {
       while (true) {
         solve();
         solved++;
-        if (one(".q-rail small:not(.lx-landname)") && !one(".q-rail small").textContent.match(/(\d+)\/\1$/)) {
+        if (!/Outro|Another/.test(ctrl("next").textContent)) {
           tap("next");
           continue;
         }
@@ -242,16 +280,16 @@ try {
     await p.goto("https://game.test/BITI/?lang=" + lang + "#case-1");
     await p.evaluate(() => document.fonts.ready);
     let count = 0;
-    for (let i = 0; i < 17; i++) {
+    for (let i = 0; i < 39; i++) {
       const result = await p.evaluate(playFromClues, { limit: 8 });
       count += result.picks;
-      assert.equal(result.finished, i === 16);
+      assert.equal(result.finished, i === 38);
     }
     assert.equal(
       await p.locator(".lx-ending strong").textContent(),
       lang === "pt" ? "120 fases · 12 luzes · 120 ★" : "120 levels · 12 lights · 120 ★",
     );
-    console.log(engine, lang, "136 puzzles solved from displayed evidence with " + count + " answers only");
+    console.log(engine, lang, "312 puzzles solved from displayed evidence with " + count + " answers only");
     const more = await p.evaluate(playFromClues, { limit: 16, rematches: true });
     console.log("16 extra rounds from artwork", more.solved, "solved");
     await p.context().close();

@@ -1,8 +1,12 @@
 // The route has no wallet and never touches the train, club or sprint saves.
 // Each character is a solved stage. 1 means solved, 2 a clean investigation.
-import { total, isLevel, levels, puzzle, move, initial, turn } from "./trail.mjs";
-export const trailKey = "biti.lights.1";
-export const tripKey = "biti.lights.session.1";
+import { total, perWorld, isLevel, levels, puzzle, move, initial, turn } from "./trail.mjs";
+// Separate namespaces keep an open 2.3 tab from writing its old part
+// index over a different case. We keep the earlier book, read only.
+export const oldTrailKey = "biti.lights.1";
+export const trailKey = "biti.lights.2";
+export const tripKey = "biti.lights.session.2";
+const format = "BITI-LIGHTS-2";
 export const empty = () => ({ marks: "", step: 0, helped: false });
 export const nextStop = (book) => Math.min(book.marks.length + 1, total);
 export const cleanStops = (book) => book.marks.split("2").length - 1;
@@ -19,12 +23,20 @@ export function validBook(x) {
     (!x.helped || x.step > 0)
   );
 }
-export function readBook(raw) {
+export function readBook(raw, legacy = false) {
   if (typeof raw !== "string" || raw.length > 320) return null;
   try {
     const x = JSON.parse(raw);
     if (!validBook(x)) return null;
     const { marks, step, helped } = x;
+    if (legacy || x.format === "BITI-LIGHTS-1") {
+      // A solved level is permanent. A partly solved old gate now starts
+      // at clue one: old actions would select unrelated evidence.
+      const id = marks.length + 1;
+      const parts = id === 120 ? 4 : id >= 90 && id % 10 === 0 ? 3 : id >= 20 && id % 10 === 0 ? 2 : 1;
+      if (step >= parts) return null;
+      return { marks, step: 0, helped: false };
+    }
     return { marks, step, helped };
   } catch {
     return null;
@@ -58,17 +70,35 @@ export function collect(book, id, part, clean) {
 export function exportTrail(book) {
   if (!validBook(book)) throw Error("Invalid travel book");
   const { marks, step, helped } = book;
-  return JSON.stringify({ format: "BITI-LIGHTS-1", marks, step, helped });
+  return JSON.stringify({ format, marks, step, helped });
 }
 export function importTrail(raw) {
   const x = readBook(raw);
   if (!x || (!x.marks.length && !x.step)) return null;
   const unpacked = JSON.parse(raw);
-  if (unpacked.format !== "BITI-LIGHTS-1" || Object.keys(unpacked).length !== 4) return null;
+  if (![format, "BITI-LIGHTS-1"].includes(unpacked.format) || Object.keys(unpacked).length !== 4) return null;
   return x;
 }
+// After one lantern, revisit only completed stages. A deck empties before
+// repeating; prefer missed stars and a different opening action when possible.
+export function canRemix(book, id = 1) {
+  return book.marks.length >= perWorld && isLevel(id) && id <= book.marks.length;
+}
+export function remix(book, cards, previous, sample = Math.random()) {
+  if (!canRemix(book)) return null;
+  let deck = cards.filter((id) => canRemix(book, id));
+  if (!deck.length) deck = Array.from({ length: book.marks.length }, (_, i) => i + 1);
+  const other = deck.filter((id) => id !== previous?.id);
+  const possible = other.length ? other : deck;
+  const stars = possible.filter((id) => book.marks[id - 1] === "1");
+  const pool = stars.length ? stars : possible;
+  const different = pool.filter((id) => levels[id - 1][0].kind !== previous?.kind);
+  const options = different.length ? different : pool;
+  const id = options[Math.floor(sample * options.length)];
+  return { id, remaining: deck.filter((k) => k !== id) };
+}
 export function stageRun(book, id = nextStop(book), variant = 0, bonus = false) {
-  if (bonus && book.marks.length !== total) throw RangeError("Complete the trail first");
+  if (bonus && !canRemix(book, id)) throw RangeError("Solve one place and choose a completed level");
   if (!isLevel(id) || id > nextStop(book)) throw RangeError("Stop not unlocked");
   const frontier = id === book.marks.length + 1;
   const p = puzzle(id, frontier ? book.step : 0, frontier ? 0 : variant);
@@ -126,7 +156,7 @@ export function resume(book, raw) {
       !Number.isInteger(variant) ||
       !Number.isInteger(part) ||
       typeof bonus !== "boolean" ||
-      (bonus && book.marks.length !== total)
+      (bonus && !canRemix(book, id))
     )
       return null;
     if (

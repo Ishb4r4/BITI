@@ -1,21 +1,22 @@
-// BITI · The Lantern Trail. The order is authored. Each letter introduces
-// a family of puzzles, the number selects its difficulty within that family.
-// A gate can join several short clues. Nothing is timed or paid.
+// BITI · Each row is one place. The number is the challenge within a
+// family. A "+" changes tools, ">" means the previous answer chooses
+// the evidence to read next. The route is fixed even on an offline replay.
 import { things, deal } from "./platform.mjs";
+import { connect, souvenir, distinguish, reserveFor } from "./trail-links.mjs";
 
 const lessons = [
-  "b1 b1 b1 b2 b2 l1 l1 b2 l2 b3",
-  "s1 s1 l2 s2 b2 s2 l2 s2 b3 l2+s2",
-  "p1 p1 s2 p2 b3 p2 l3 p2 s3 p2+l3",
-  "c1 c1 p2 c2 s3 c2 b3 p3 l3 c3+p2",
-  "w1 w1 c2 w2 p3 w2 l3 w3 s3 w3+c3",
-  "r1 r1 w2 r2 c3 r2 s3 r3 p3 r3+w3",
-  "e1 e1 p3 e2 w3 e3 c3 e3 r3 e3+r3",
-  "a1 a1 e3 a2 l4 a3 w3 a3 s4 a3+e3",
-  "m1 m1 a3 m2 w4 m3 p4 m3 r4 m3+a4+e4",
-  "g1 g1 c4 g2 s4 g3 m3 g3 l4 g3+w4+r4",
-  "k1 k1 g3 k2 e4 k3 a4 k4 m4 k4+g3+p4",
-  "d1 d1 r4 d2 e4 d3 w4 d4 k4 a4+g4+r5+d4",
+  "b1 b1 b1 b2 b2 l1 l2 b2>l2 b3 b3>l3",
+  "s1 s2 l2>s1 s3 b2>s2 s3 s2>l3 b3>l2>s3 s3>l2 l3+b3>s3",
+  "p1 p2 s1>p1 p3>l2 b2>l3+p2 p3 l3>p2 p3+l3>s3 p2>s2 b3>l3+s3>p3",
+  "c1 c2 p2>c1 c3>s2 s1+p3>c2 p3>c2 b3+s2>c3 l3>p3>c3 c2>s3 b3>l4+p3>c3",
+  "w1 w2 c2>w1 s2>l3+w2 p3+s2>w2 w2>p3 c2+w3>s3 w3>l3+p3>c3 s3>w2 b3>s3+c3>w3",
+  "r1 r2 r2>w2 r3+s3>l3 c3>p2+r3 r2>s3 p3+r3>w3 r3>l3+w3>p3 r3>c2 w3>p3+s3>c3+r4",
+  "e1 e2 e2>l3 e2+p3>w3 e2>c3+r3>s3 e3 e3>w2 s3>p3+e3>c3 r3+e3>l3 p3>s3+r3>c3+e4",
+  "a1 a2 e2>a2 a2+l3>s3 p3>c3+e2>a2 a3 s3>a3+w3 r3>w3+e3>a3 s3+l4>a3 p4>l3+w3>c3+e3>a4",
+  "m1 m2 a3>m1 m2+s3>p3 w3>a3+e3>m2 m3>l3 c3+w4>m3 e3>a4+l4>s3+m3 r4>p3+m3 b3>m3+e4>s4+w4>a4",
+  "g1 g2 c4>s3 g3+l3>m2 a3>p4+g3>w3 g4>s2 g4>m3+r3>a3 w4>s3+g4>c3+e4 p4+g3>l4 r4>p4+g4>m3+w4>a4+e4",
+  "k1 k2 g2>k2 k3+a3>m3 e4>k3+w4>p3 k4>l2 r4>k3+g4>a3 m4>w3+e3>a4+k4 s4+g4>k3 a4>p4+g4>c4+r5>m4+e4>k4",
+  "d1 d2 r4>s3 d2+e3>a4 e4>m4+d2>w4 d3>l3 d3>p4+w4>k4 e4>a4+r5>s3+g4+d4 k4>w3+d3 b3>s3+p4>c3+w4+r4+e4>a4+m4+g4>k4+d4",
 ];
 const families = {
   b: "bag",
@@ -33,9 +34,13 @@ const families = {
   d: "double",
 };
 export const levels = lessons.flatMap((row) =>
-  row
-    .split(" ")
-    .map((stage) => stage.split("+").map((code) => ({ kind: families[code[0]], rank: Number(code[1]) }))),
+  row.split(" ").map((stage) =>
+    Array.from(stage.matchAll(/([+>]?)([a-z])([1-5])/g), ([, join, family, rank]) => ({
+      kind: families[family],
+      rank: Number(rank),
+      linked: join === ">",
+    })),
+  ),
 );
 export const perWorld = 10;
 export const total = levels.length;
@@ -120,7 +125,7 @@ function circuit(rank, draw, mix) {
     .sort((a, b) => a - b);
   const initial = fixed.slice();
   for (const cell of editable) {
-    const ticks = rank === 1 ? 3 : 1 + draw(3);
+    const ticks = rank === 1 ? 3 : rank === 2 ? 2 : 1 + draw(3);
     for (let i = 0; i < ticks; i++) initial[cell] = turn(initial[cell]);
     if (initial[cell] === fixed[cell]) initial[cell] = turn(initial[cell]);
   }
@@ -194,7 +199,12 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
       const rows = array(count, (i) => {
         const said = deck.slice(i * size, i * size + size),
           bag = said.slice();
-        if (answers.includes(i)) bag[draw(size)] = deck[count * size + answers.indexOf(i)];
+        if (answers.includes(i)) {
+          if (kind === "double" && rank >= 3 && (rank === 4 || answers[0] === i)) {
+            const j = draw(size - 1);
+            [bag[j], bag[j + 1]] = [bag[j + 1], bag[j]];
+          } else bag[draw(size)] = deck[count * size + answers.indexOf(i)];
+        }
         return { id: animals[i], said, bag };
       });
       return { rows, answers };
@@ -268,7 +278,9 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
     case "echo": {
       const options = deck.slice(0, rank < 3 ? 3 : 4);
       const first = mix(digits(0, options.length - 1));
-      const answers = [...first, ...mix(first)].slice(0, rank + 1);
+      // Let the first memory test hide just three objects, with a voluntary reveal.
+      if (rank > 1 && first.every((v, i) => v === i)) first.push(first.shift());
+      const answers = [...first, ...mix(first)].slice(0, id === 66 ? 3 : rank + 1);
       if (rank === 4 && answers[4] === answers[3]) answers[4] = answers[1];
       return { options, answers };
     }
@@ -324,11 +336,19 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
       const rows = mix(digits(0, n - 1)),
         columns = mix(digits(0, n - 1));
       const solution = rows.flatMap((y) => columns.map((x) => (x + y) % n));
-      // One blank per row ensures a unique deduction on every turn, including
-      // the final four-symbol board. It does not rely on an arbitrary ordering.
-      const blanks = mix(digits(0, n - 1))
-        .slice(0, rank === 3 ? 2 : rank)
-        .map((row) => row * n + draw(n));
+      // A marked square can always be inferred from visible cells. In
+      // the last tier two holes share a row. Read the column first.
+      const blanks =
+        rank === 4
+          ? [
+              rows[0] * n + columns[0],
+              rows[0] * n + columns[1],
+              rows[1] * n + columns[2],
+              rows[2] * n + columns[1],
+            ]
+          : mix(digits(0, n - 1))
+              .slice(0, rank === 3 ? 2 : rank)
+              .map((row) => row * n + draw(n));
       const grid = solution.map((v, i) => (blanks.includes(i) ? null : options[v]));
       return { n, options, grid, blanks, answers: blanks.map((i) => solution[i]) };
     }
@@ -336,15 +356,14 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
       const symbols = deck.slice(0, rank < 3 ? 1 : 2);
       const weights = [1 + draw(3)];
       if (symbols.length > 1) weights.push((weights[0] % 3) + 1);
-      const basket =
-        rank === 1 ? [0, 0] : rank === 2 ? [0, 0, 0] : rank === 3 ? [0, 1] : mix([0, 1, draw(2)]);
+      const basket = rank === 1 ? [0, 0] : rank === 2 ? [0, 0, 0] : rank === 3 ? [0, 1] : mix([0, 1, 1]);
       const value = basket.reduce((v, i) => v + weights[i], 0);
       const low = Math.max(1, value - 1 - draw(2));
       const options = mix([
         value,
         ...mix(digits(low, low + 3).filter((v) => v !== value)).slice(0, rank < 3 ? 2 : 3),
       ]);
-      return { symbols, weights, basket, ...asSingle(options, value) };
+      return { symbols, weights, basket, pair: rank === 4, ...asSingle(options, value) };
     }
     default:
       throw RangeError("Unknown puzzle");
@@ -360,12 +379,24 @@ export function puzzle(id, part = 0, variant = 0) {
     variant > 0xffffffff
   )
     throw RangeError("Unknown stop");
-  const { rank, kind } = levels[id - 1][part];
-  const { mix, draw } = cards(
-    (Math.imul(id, 0x8323d7b) ^ Math.imul(variant, 0x69369a5) ^ Math.imul(part + 1, 0x619a1)) >>> 0,
-  );
-  const data = buildEvidence(id, kind, rank, draw, mix, variant);
-  return { id, world: getWorld(id), part, variant, kind, rank, ...data };
+  const plan = levels[id - 1];
+  let prev, older;
+  for (let i = 0; i <= part; i++) {
+    const { rank, kind, linked } = plan[i];
+    const seed = (Math.imul(id, 0x8323d7b) ^ Math.imul(variant, 0x69369a5) ^ Math.imul(i + 1, 0x619a1)) >>> 0;
+    const { mix, draw } = cards(seed);
+    const data = buildEvidence(id, kind, rank, draw, mix, variant);
+    const p = { id, world: getWorld(id), part: i, variant, kind, rank, ...data };
+    connect(p, linked, prev, older, cards(seed ^ 0xb173c3), silhouettes);
+    p.find = souvenir(p);
+    distinguish(p, prev, plan[i + 1], mix, silhouettes);
+    const save = reserveFor(p, plan[i + 2]);
+    if (save) p.save = save;
+    if (prev?.save) p.kept = prev.find;
+    older = prev;
+    prev = p;
+  }
+  return prev;
 }
 export const span = (p) =>
   p.kind === "walk" ? p.n ** 2 : p.kind === "wire" ? p.n ** 2 : (p.rows || p.options).length;

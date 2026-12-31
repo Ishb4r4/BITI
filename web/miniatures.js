@@ -44,9 +44,13 @@ const windowAt = (x, y, k = 1) =>
     x,
     y,
     k,
-    round("glow", 0, 0, 20, 20, 0) +
+    '<g class="dt-window">' +
+      round("glow", 0, 0, 20, 20, 0) +
+      "</g>" +
       box("ink", -9, -14, 18, 26, 8) +
+      '<g class="dt-glass">' +
       box("light", -6, -11, 12, 20, 5, 0) +
+      "</g>" +
       line("#803857", "M0-10V9M-6-1H6", 1.6),
   );
 const paneRow = (x, y, n, dx = 24, k = 1) => rep(n, (i) => windowAt(x + i * dx, y, k));
@@ -114,8 +118,11 @@ function train() {
     line("#ffedac", "M102 82H113M133 82H141", 2.6) +
     round("ink", 166, 98, 11, 22) +
     round("gold", 170, 98, 9, 15) +
+    '<g class="dt-payoff">' +
     round("glow", 176, 97, 24, 23, 0) +
     round("light", 173, 97, 6, 10, 1.1) +
+    path("#fff5a8aa", "M178 90L256 66V123L178 105Z", 0) +
+    "</g>" +
     box("ink", 11, 112, 171, 13, 5) +
     box("gold", 19, 110, 156, 5) +
     path("roof", "M163 123H178L192 141H162Z") +
@@ -153,14 +160,18 @@ function beacon() {
     path("roof", "M74 103L78 81L123 69L127 91ZM69 135L72 116L127 102L131 123Z", 1.25) +
     box("ink", 74, 56, 54, 8) +
     box("gold", 81, 29, 40, 29, 2) +
-    box("light", 87, 32, 28, 23, 5) +
+    box("ink", 87, 32, 28, 23, 5) +
+    line("#ba9bdd", "M91 44l6-7M91 50l10-11", 2.5) +
     path("roof", "M75 31L100 11L127 31Z") +
     round("gold", 100, 10, 5) +
     door(101, 141, 0.73) +
     windowAt(101, 87, 0.55) +
+    '<g class="dt-payoff">' +
+    box("light", 87, 32, 28, 23, 5) +
     `<g class="lx-beam">${path("#fff6a3", "M94 39L-22 10L-16 65L94 49", 0) + path("#fff4ae", "M110 39L220 4V70L110 49", 0)}</g>` +
     round("glow", 101, 44, 34, 34, 0) +
     glint(100, 42, 1.2) +
+    "</g>" +
     path("wood", "M131 134V107H172V134Z") +
     path("roof", "M123 107L147 84L180 107Z") +
     windowAt(151, 122, 0.62)
@@ -371,6 +382,15 @@ function stage() {
   return (
     island("pink") +
     box("ink", 26, 66, 148, 74, 4) +
+    box("jade", 44, 80, 112, 60, 3, 0) +
+    round("light", 106, 97, 14, 14, 0) +
+    path("leaf", "M47 140V120Q62 91 84 121Q88 103 114 119Q132 94 151 115V140Z", 0) +
+    line("#fdefae", "M91 139Q126 129 95 124Q93 120 108 117", 5) +
+    '<g class="dt-drape">' +
+    box("roof", 41, 68, 118, 72, 3, 0) +
+    rep(6, (i) => line("#ab1f54", "M" + (57 + i * 17) + " 79v56", 6)) +
+    line("#ffb05d", "M42 136H157", 4) +
+    "</g>" +
     path("roof", "M21 68Q100-25 179 68Z") +
     pair(
       path("roof", "M39 73H98Q101 102 55 111L72 141H37Z") +
@@ -445,6 +465,10 @@ function dome() {
         box("blue", 10, -15, 76, 30, 3) +
         box("gold", 74, -20, 18, 40, 5) +
         round("glass", 92, 0, 7, 17) +
+        '<g class="dt-payoff">' +
+        round("glow", 99, 0, 38, 38, 0) +
+        glint(95, 0, 1.8) +
+        "</g>" +
         box("gold", 17, -18, 7, 36),
       -31,
     ) +
@@ -531,7 +555,315 @@ const makers = {
   airship,
   castle,
 };
+// Small, distinct landmarks off the path. Props live in a 130 × 104
+// landscape frame, using the same hand-drawn enamel pieces as the main set.
+// They are purely scenery, never clickable or a source of puzzle answers.
+const pool = (fill) =>
+  round("ink", 0, 26, 57, 14, 1.4) +
+  round(fill, 0, 21, 58, 14, 1.9) +
+  line("#fff8ba", "M-47 25Q-20 35 17 30M31 29L42 26", 2);
+const lamp = (x, y, k = 0.8) =>
+  at(
+    x,
+    y,
+    k,
+    line(edge, "M0 7V31", 6) +
+      line("#ffc681", "M0 8V29", 2) +
+      round("glow", 0, 1, 30, 27, 0) +
+      box("gold", -11, -9, 22, 23, 6) +
+      box("light", -7, -7, 14, 18, 5, 0) +
+      path("ink", "M-14-8Q-12-17 0-19Q12-17 14-8Z") +
+      glint(1, 3, 0.78),
+    0,
+    "dt-lamplit",
+  );
+const reeds = (x, y, k = 1) =>
+  at(x, y, k, path("jade", "M-2 0Q-8-5-18-10Q-9-13-5-7Q-6-20 0-23Q3-17 2-10Q5-18 15-13Q5-10 4 0Z", 1.6));
+const icePine = (x, y, k = 1, snow = false) =>
+  at(
+    x,
+    y,
+    k,
+    box("wood", -4, -15, 8, 15) +
+      rep(3, (i) => {
+        const r = 21 - i * 4,
+          m = -10 - i * 13;
+        const pine =
+          "M-" +
+          r +
+          " " +
+          m +
+          "Q-10 " +
+          (m - 10) +
+          " 0 " +
+          (m - 28) +
+          "Q11 " +
+          (m - 8) +
+          " " +
+          r +
+          " " +
+          m +
+          "Q0 " +
+          (m + 7) +
+          " -" +
+          r +
+          " " +
+          m +
+          "Z";
+        return (
+          path(i === 2 ? "leaf" : "jade", pine, 1.7) +
+          (snow
+            ? path(
+                "snow",
+                "M-" +
+                  (r - 2) +
+                  " " +
+                  m +
+                  "q6-7 " +
+                  (r - 2) +
+                  " -" +
+                  (19 - i) +
+                  "q5 9 " +
+                  (r - 2) +
+                  " " +
+                  (19 - i) +
+                  "q-6 4 -" +
+                  (r - 2) +
+                  " -2q-6 5 -" +
+                  (r - 2) +
+                  " 2Z",
+                0.6,
+              )
+            : "")
+        );
+      }),
+  );
+const splash = (x, y, k = 1) =>
+  at(
+    x,
+    y,
+    k,
+    line("#fff1bd", "M-53 18Q-44 16-29 19M-34 28Q-10 31 12 28M26 21Q34 23 48 20", 2.7) +
+      line("#bbffff", "M-56 11Q-30 7-11 10M18 11Q26 8 39 9", 2),
+  );
+const chalice = (color, k = 1) =>
+  at(
+    0,
+    0,
+    k,
+    round(color, 0, 1, 15, 18, 1.9) +
+      round("glow", 0, 1, 18, 18, 0) +
+      line("#fff5bc", "M-6-12C-11-5-11 4-6 13M6-12C11-5 11 5 6 13", 1.4) +
+      box("ink", -8, -19, 16, 6, 1, 1.3) +
+      box("gold", -8, 15, 16, 5, 2, 1.2) +
+      line("#e75b49", "M0 20v8", 3),
+  );
+function bunting(fair) {
+  const rope = "M-55-34Q-9 4 55-34";
+  return (
+    line("#411d47", rope, 3.5) +
+    line("#feb15d", rope, 1.6) +
+    rep(5, (k) => {
+      const x = (k - 2) * 20,
+        y = -14 - (k - 2) ** 2 * 2.8;
+      return at(
+        x,
+        y,
+        0.9,
+        fair
+          ? chalice(["roof", "gold", "pink"][k % 3], 0.61)
+          : path(["roof", "blue", "gold", "jade"][k % 4], "M-9 0H8L3 21Z", 1.6),
+        fair ? 0 : (2 - k) * 9,
+      );
+    })
+  );
+}
+const cargo = (x, y, k, color, tilt = 0) =>
+  at(
+    x,
+    y,
+    k,
+    box(color, -18, -24, 36, 28, 4) +
+      box(color, -20, -28, 40, 10, 3) +
+      box("gold", -4, -27, 8, 31, 2, 1.3) +
+      path("gold", "M-1-27C-30-28-12-52 0-29C7-51 27-30 1-27Z", 1.9) +
+      line("#fffcc8", "M-1-23V-12", 2),
+    tilt,
+  );
+const buoy = (sea) =>
+  splash(0, 3, 1.05) +
+  path("ink", "M-31 12Q-31 33 23 21L32 10Z", 2) +
+  round(sea ? "roof" : "gold", 0, 10, 32, 9) +
+  round("snow", 0, 9, 28, 6, 1) +
+  path(sea ? "roof" : "blue", "M-16 10L-9-23H9L15 10Q0 17-16 10Z") +
+  path("snow", "M-14 2L-12-9L12-9L14 2Q0 8-14 2Z", 1) +
+  box("ink", -12, -25, 24, 6, 2) +
+  round("light", 0, -31, 8, 8) +
+  round("glow", 0, -30, 17, 17, 0) +
+  glint(1, -32, 0.6);
+const pinwheel = (x, y, k) =>
+  at(
+    x,
+    y,
+    k,
+    box("wood", -4, -48, 8, 51, 2) +
+      '<g transform="translate(0,-42)"><g class="lx-spin">' +
+      rep(4, (n) => at(0, 0, 1, path(n % 2 ? "snow" : "roof", "M0 0L-8-25Q1-32 11-33L8-6Z", 1.7), n * 90)) +
+      round("gold", 0, 0, 7) +
+      "</g></g>",
+  );
+const stone = (x, y, k) =>
+  at(x, y, k, path("lilac", "M-14 0L-7-13L5-16L15-2Q11 5-14 0Z", 1.6) + line("#fff4c9", "M-6-11L4-14", 1.9));
+const plant = (x, y, k, fill) =>
+  at(
+    x,
+    y,
+    k,
+    round("jade", 0, 5, 26, 9, 1.2) +
+      rep(5, (i) => at(0, 0, 1, round(fill, 0, -6, 5, 10, 1.1), i * 72)) +
+      round("gold", 0, 0, 4, 4, 1) +
+      glint(6, -9, 0.52),
+  );
+const triptych = [
+  // A switchman's post and two lost parcels.
+  () =>
+    pool("blue") +
+    line(edge, "M-23 21V-34M-44-29L-4-10M-44-10L-4-29", 9) +
+    line("#ffdc80", "M-23 21V-34", 3.5) +
+    line("#fff1cf", "M-44-29L-4-10M-44-10L-4-29", 5) +
+    round("roof", -23, -19, 7, 7) +
+    lamp(-23, -34, 0.55) +
+    cargo(20, 19, 1.08, "wood", 5) +
+    cargo(0, 24, 0.65, "roof", -7),
+  () => buoy(true),
+  () =>
+    pool("leaf") +
+    icePine(-14, 12, 0.98) +
+    icePine(28, 18, 0.73) +
+    at(-30, 15, 0.5, cap(0, 0, 1, "roof")) +
+    lamp(7, 2, 0.62) +
+    reeds(16, 25, 0.6),
+  () =>
+    pool("wood") +
+    box("ink", -42, 3, 80, 22, 4) +
+    rep(7, (k) => round(["roof", "leaf", "gold"][k % 3], -33 + k * 11, 6 - (k % 2) * 7, 9, 10, 1.4)) +
+    box("wood", -44, 7, 88, 13, 4) +
+    line("#ffddb1", "M-36 11H35", 2) +
+    bunting(false),
+  () =>
+    splash(0, 8) +
+    pool("gold") +
+    at(-17, 24, 0.5, palm(0, 0, 1, -10)) +
+    stone(34, 21, 1.13) +
+    reeds(16, 22, 1) +
+    line("#a74951", "M-5 16L8 21M-4 21L5 15", 3),
+  () =>
+    pool("leaf") + pinwheel(-16, 20, 0.86) + pinwheel(19, 16, 0.58) + reeds(7, 22, 0.7) + stone(40, 20, 0.66),
+  () =>
+    pool("snow") +
+    icePine(-21, 21, 1.13, true) +
+    icePine(12, 17, 0.72, true) +
+    stone(29, 18, 0.79) +
+    lamp(30, -5, 0.73),
+  () =>
+    pool("lilac") +
+    box("ink", -43, 4, 86, 14, 5) +
+    rep(4, (k) => box("roof", -42 + k * 21, 0, 20, 21, 5, 1.3)) +
+    rep(3, (k) => box("roof", -34 + k * 23, 12, 23, 16, 6, 1.4)) +
+    bunting(false) +
+    goldStar(-2, -20, 0.76),
+  () =>
+    splash(0, 6) +
+    plant(-22, 9, 1.05, "pink") +
+    plant(17, -4, 0.88, "snow") +
+    plant(34, 17, 0.6, "pink") +
+    reeds(-44, 11, 0.9),
+  () =>
+    at(
+      0,
+      -2,
+      1,
+      round("lilac", 0, 0, 26) +
+        path("pink", "M-25-5Q-11 3 25-3L24 9Q-6 18-24 8Z", 0) +
+        line("#ffc465", "M-26-5C-116 19 115 19 27-5", 6) +
+        glint(-35, -25, 1) +
+        glint(34, 22, 0.83) +
+        glint(42, -18, 0.48),
+      -20,
+    ),
+  () =>
+    path("cloud", "M-47 25C-66 22-59 4-36 6Q-31-10-10 2C11-14 26-13 31 4C61-4 62 22 43 24Q5 30-47 25Z", 1.7) +
+    cargo(-8, 9, 1.05, "roof", -6) +
+    cargo(14, 13, 0.64, "blue", 8) +
+    glint(-36, 6, 0.7),
+  () => pool("gold") + bunting(true) + cargo(-12, 26, 0.79, "blue", -10) + cargo(15, 23, 0.67, "roof", 6),
+];
+
+const minor = [
+  () => lamp(-15, -13, 1.2) + cargo(13, 21, 0.75, "roof"),
+  () =>
+    splash(0, 6, 1) +
+    at(
+      3,
+      5,
+      1,
+      path("gold", "M-41-14L-16-5Q3-32 35 0Q11 31-15 4L-41 16Q-34 0-41-14Z") +
+        round("ink", 17, -3, 3, 3, 0) +
+        line("#fff6b0", "M-6-7q8-7 14-4", 3),
+      -11,
+    ),
+  () => reeds(19, 22, 0.86) + cap(-15, 1, 0.78, "roof") + cap(18, 13, 0.44, "lilac"),
+  () => lamp(0, -5, 1.15) + reeds(21, 21, 0.92) + cargo(-18, 20, 0.72, "jade"),
+  () =>
+    splash(1, 7) +
+    at(
+      -6,
+      -1,
+      1.2,
+      path("pink", "M-7-6L1-27L9-6L31-6L13 8L18 28L0 16L-19 27L-13 6L-31-7Z") +
+        round("#ffe4a2", 1, -1, 5, 5, 0),
+      24,
+    ),
+  () => reeds(12, 27, 1) + stone(-30, 15, 0.85) + lamp(-9, -8, 1.1),
+  () => icePine(-9, 23, 1.1, true) + stone(16, 21, 0.74),
+  () => goldStar(4, 4, 1.34) + glint(-25, -21, 0.75) + glint(32, -1, 0.82),
+  () => plant(-5, 4, 1.27, "pink") + plant(24, 20, 0.72, "gold"),
+  () =>
+    line("#fff3bc", "M-36 12L-13-24L6 4L39-17", 2) +
+    glint(-36, 12, 1.2) +
+    glint(-13, -24, 0.86) +
+    glint(6, 4, 1.7) +
+    glint(39, -17, 0.9),
+  () => cargo(-10, 14, 1.1, "blue", -10) + glint(26, 1, 1.1),
+  () => chalice("roof", 1.35) + glint(-25, -14, 0.7) + glint(26, 12, 0.97),
+];
 const library = new Map();
+export function vignette(world, index) {
+  const key = "habitat-" + world + "-" + index;
+  if (!library.has(key)) {
+    const kind =
+      index === 0
+        ? triptych[world]()
+        : index === 1
+          ? minor[world]()
+          : world === 1 || world === 4
+            ? splash(-6, 0) + glint(7, 6, 1.1) + glint(-22, -7, 0.65) + glint(19, -20, 0.63)
+            : world === 9 || world === 10
+              ? glint(-21, 4, 1.5) + glint(5, -17, 0.9) + glint(28, 12, 0.74)
+              : world === 2 || world === 6
+                ? icePine(0, 20, 0.9, world === 6) + stone(-18, 23, 0.62)
+                : world === 8
+                  ? plant(0, 0, 1.25, "snow")
+                  : lamp(0, -8, 1.25) + glint(-27, 2, 0.8) + glint(22, -18, 0.57);
+    library.set(
+      key,
+      '<svg viewBox="-65 -52 130 104" aria-hidden="true" focusable="false"><g stroke-linecap="round" stroke-linejoin="round">' +
+        kind +
+        "</g></svg>",
+    );
+  }
+  return library.get(key);
+}
 export function landmark(name) {
   if (!library.has(name))
     library.set(

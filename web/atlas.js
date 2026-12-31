@@ -1,6 +1,7 @@
+import { furnish } from "./habitats.js";
 import { track } from "../src/paths.mjs";
 import { getWorld, perWorld, total } from "../src/trail.mjs";
-import { nextStop, cleanStops } from "../src/fieldbook.mjs";
+import { nextStop, cleanStops, canRemix } from "../src/fieldbook.mjs";
 import { places, colors } from "../src/lanterns.mjs";
 import { sceneText } from "../src/mystery.mjs";
 import { icon } from "./night-art.js";
@@ -72,9 +73,9 @@ function buttons(book, world, tr) {
             : "";
     return control(
       "level-" + k,
-      `<span>${k}</span>${symbol ? `<i>${symbol}</i>` : ""}`,
+      `<span>${k}</span>${symbol ? `<i>${symbol}</i>` : ""}${k % perWorld === 0 ? `<b class="dt-goal">${lantern(k <= book.marks.length)}</b>` : ""}`,
       "lx-stop " + status,
-      labelOf(k, book, tr),
+      labelOf(k, book, tr) + (k % perWorld === 0 ? tr(". Fase da lanterna", ". Lantern level") : ""),
       status === "locked"
         ? 'aria-disabled="true" tabindex="-1"'
         : status === "ready"
@@ -88,6 +89,8 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
     end = book.marks.length === total,
     visiting = world !== getWorld(current);
   const arrived = report && report.id % perWorld === 0;
+  const complete = book.marks.length >= (world + 1) * perWorld;
+  const amount = Math.max(0, Math.min(perWorld, book.marks.length - world * perWorld));
   const text =
     unavailable && book.marks.length
       ? tr(
@@ -95,14 +98,19 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
           "Not saved here. Tap the lantern to save a file.",
         )
       : visiting
-        ? tr(...places[world].lead)
+        ? tr(...(complete ? places[world].clue : places[world].lead))
         : report
           ? report.note
           : end
             ? tr("Você acendeu as 12 lanternas!", "All 12 lanterns are lit!")
-            : book.marks.length
-              ? sceneText(book.marks.length, tr)
-              : tr(...places[world].lead);
+            : book.step
+              ? tr(
+                  "Guardei sua pista. Vamos continuar na parte " + (book.step + 1) + "?",
+                  "I kept your clue. Ready for part " + (book.step + 1) + "?",
+                )
+              : amount
+                ? sceneText(book.marks.length, tr)
+                : tr(...places[world].lead);
   const badge =
     arrived && !visiting
       ? lantern(true)
@@ -114,8 +122,8 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
     : end
       ? tr("Ver a festa", "See the party")
       : levelWord(current, tr);
-  return `<div class="lx-map">
-  ${panorama(world)}
+  return `<div class="lx-map" data-lamp="${complete ? "lit" : "off"}" data-breeze="${amount > 1 ? "on" : "off"}" data-place="${world}" style="--sunrise:${amount / 10}">
+  ${panorama(world, true)}
   <div class="lx-crown">
    ${control("album", lantern(true) + `<span>${countLamps(book)}/12</span>`, "lx-album-btn", tr("Álbum das lanternas", "Lantern album"))}
    <div class="lx-destination">
@@ -126,6 +134,7 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
    ${control(inside ? "resume" : "sound", icon(inside ? "x" : "sound"), "lx-x", inside ? tr("Retomar enigma", "Resume puzzle") : tr("Desligar som", "Mute sound"))}
   </div>
   <div class="lx-terrain" role="group" aria-label="${place(world, tr)}">
+    <div class="dt-scenery" aria-hidden="true"></div>
     <div class="lx-toys" aria-hidden="true">${landmark(places[world].mark)}${landmark(places[world].extra)}</div>
     <svg class="lx-road" aria-hidden="true"></svg>
     ${buttons(book, world, tr)}
@@ -160,6 +169,7 @@ export function layAtlas(root, world, book, travel = false) {
     layer.dataset.mirror = String(flip);
     layer.style.setProperty("--pad", d + "px");
     const segments = bends([start, ...path]);
+    furnish(layer, world, segments, path, d, w, h);
     const drawRoute = (d, color, width, style = "") =>
       `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${style}/>`;
     const route = segments.map((s) => s.path).join(" ");
@@ -201,12 +211,16 @@ export function layAtlas(root, world, book, travel = false) {
     token.style.transform = point(x, y);
     if (walking) {
       const segment = segments[here];
-      const frames = Array.from({ length: 33 }, (_, i) => {
-        const [u, v] = segment.at(i / 32);
-        return { transform: point(u, v - Math.abs(Math.sin((i * Math.PI) / 8)) * d * 0.16) };
+      // Keep the shadow on the track. Four equal beats give the feet
+      // distinct landings and the magnifier a short, delayed swing.
+      const frames = Array.from({ length: 41 }, (_, i) => {
+        const t = i / 40;
+        const [u, v] = segment.at(t * t * (3 - 2 * t));
+        return { transform: point(u, v) };
       });
+      const timing = { duration: here === 0 ? 1020 : 790, easing: "linear" };
+      token.style.setProperty("--step", timing.duration / 4 + "ms");
       token.classList.add("walking");
-      const timing = { duration: here === 0 ? 1020 : 790, easing: "cubic-bezier(.35,.04,.23,.97)" };
       flight = token.animate(frames, timing);
       road
         .querySelector(".lx-sweep")
@@ -271,7 +285,7 @@ function stamps(book, tr) {
       const note = `<span class="lx-tag">${lit ? lantern(true) : ""}${count}/10</span>`;
       return control(
         "place-" + i,
-        `<span class="lx-thumbnail" style="--tint:${colors[i][0]};--sky:${colors[i][1]}">${landmark(site.mark)}${note}</span>
+        `<span class="lx-thumbnail" data-lamp="${lit ? "lit" : "off"}" data-breeze="${count > 1 ? "on" : "off"}" style="--tint:${colors[i][0]};--sky:${colors[i][1]}">${landmark(site.mark)}${note}</span>
      <span class="lx-inscription">${place(i, tr)}</span>`,
         "lx-post " + (lit ? "lit" : ""),
         place(i, tr) + ". " + count + " / 10. " + words,
@@ -297,16 +311,32 @@ function notebook(book, tr) {
   })}</details>`;
 }
 export function album({ book, tr, status = "", pending = null, saved = true }) {
-  const finished = book.marks.length === total;
+  const missing = book.marks.includes("1");
+  const practice =
+    canRemix(book) && !pending
+      ? '<section class="dt-remix">' +
+        control("bonus", icon("spark") + tr("Enigma surpresa", "Surprise puzzle"), "lx-border") +
+        "<p>" +
+        (missing
+          ? tr(
+              "Busque uma estrela que faltou. As melhores ficam com você.",
+              "Try for a missing star. Keep your best score.",
+            )
+          : tr(
+              "Jogue uma fase resolvida com outras pistas. Sua viagem fica salva.",
+              "Try a solved level with new clues. Your trip stays saved.",
+            )) +
+        "</p></section>"
+      : "";
   return `<div class="lx-collection">
    <div class="lx-page">
    <div class="lx-bar">${control("unfold", icon("back") + tr("Mapa", "Map"), "lx-leave")}<span>${cleanStops(book)} ${icon("star")}</span><div class="q-controls">${control("sound", "")}${control("language", tr("EN", "PT"), "", tr("Play in English", "Jogar em português"))}</div></div>
    <h1 tabindex="-1">${tr("As 12 lanternas", "The 12 lanterns")}</h1>
    <p>${book.marks.length}/${total} ${tr("fases resolvidas", "levels solved")}. ${tr("Acenda uma luz a cada 10 fases.", "Light a lantern every 10 levels.")}</p>
    <p class="lx-guide">${tr("Toque num lugar para ver o mapa. Acerte sem erro ou dica para ganhar uma estrela.", "Pick a place to see its map. Earn a star by solving without mistakes or hints.")}</p>
+   ${practice}
    ${notebook(book, tr)}
    <div class="lx-stamps">${stamps(book, tr)}</div>
-   ${finished ? control("bonus", icon("spark") + tr("Enigma surpresa", "Surprise puzzle"), "lx-go") : ""}
    <details class="lx-backup" ${pending || status || !saved ? "open" : ""}>
     <summary>${icon("download")} ${tr("Levar a trilha para outro aparelho", "Move the trail to another device")}</summary>
     <p>${saved ? tr("O jogo salva aqui. Guarde as fases e estrelas num arquivo para jogar em outro lugar.", "Your progress is kept here. Save your levels and stars to a file to play elsewhere.") : tr("Neste navegador, guarde o arquivo antes de sair para não perder as fases.", "Save this file before you leave. This browser cannot keep progress.")}</p>

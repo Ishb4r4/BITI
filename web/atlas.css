@@ -972,15 +972,6 @@
   .lx-traveller .lx-bounce {
     animation: lxWatch 2.5s ease-in-out infinite;
   }
-  .lx-traveller.walking .lx-bounce {
-    animation: lxWalk 0.38s ease-in-out infinite;
-  }
-  .lx-traveller.walking .lx-boot {
-    animation: lxStep 0.28s ease-in-out infinite alternate;
-  }
-  .lx-traveller.walking .lx-boot:nth-child(2) {
-    animation-delay: -0.28s;
-  }
   .lx-stop.ready:before {
     animation: lxSpin 24s linear infinite;
   }
@@ -1016,23 +1007,6 @@
   100% {
     transform: translate(-16px, -13px) scale(1.33);
     opacity: 0;
-  }
-}
-@keyframes lxWalk {
-  0%,
-  100% {
-    transform: rotate(-10deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes lxStep {
-  from {
-    transform: translateY(21%);
-  }
-  to {
-    transform: translateY(-19%);
   }
 }
 @keyframes lxWatch {

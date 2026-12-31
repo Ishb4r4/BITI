@@ -6,6 +6,7 @@ import { sceneText } from "../src/mystery.mjs";
 import { target, levels, total } from "../src/trail.mjs";
 
 export const nameOf = (item, tr) => tr(...things[item]);
+export const markName = (value, tr) => (typeof value === "number" ? String(value) : nameOf(value, tr));
 export const list = (items, tr) => items.map((k) => nameOf(k, tr)).join(", ");
 export const direction = (d, tr) =>
   tr(["cima", "direita", "baixo", "esquerda"][d], ["up", "right", "down", "left"][d]);
@@ -32,7 +33,125 @@ const levelOne = [
   ["Agora são dois desenhos. Olhe um de cada vez.", "Two pictures now. Check one at a time."],
   ["Em uma mala, um dos desenhos foi trocado.", "Just one picture in a bag has changed."],
 ];
+// Keep the noun next to its picture, including irregular plurals.
+const quantities = {
+  cake: ["os bolos", "cakes"],
+  apple: ["as maçãs", "apples"],
+  ice: ["os sorvetes", "ice creams"],
+  fish: ["os peixes", "fish"],
+  banana: ["as bananas", "bananas"],
+  donut: ["as rosquinhas", "doughnuts"],
+  key: ["as chaves", "keys"],
+  bell: ["os sinos", "bells"],
+  flower: ["as flores", "flowers"],
+  duck: ["os patos", "ducks"],
+  rocket: ["os foguetes", "rockets"],
+  star: ["as estrelas", "stars"],
+  melon: ["as melancias", "watermelons"],
+  mug: ["as canecas", "mugs"],
+  bow: ["os laços", "bows"],
+  gem: ["os diamantes", "diamonds"],
+  ball: ["as bolas", "balls"],
+  gift: ["os presentes", "gifts"],
+};
 function question(p, s, tr) {
+  if (p.link && p.kind !== "alibi") {
+    const mark = markName(p.link.key, tr);
+    const instruction = tr("Use a fila com “" + mark + "”.", "Use the “" + mark + "” row.");
+    const title = tr("Siga o selo", "Follow the stamp");
+    const focus = tr("Separei a fila com seu selo.", "I marked the row with your stamp.");
+    switch (p.kind) {
+      case "lost":
+        return [
+          tr("O que sumiu?", "What’s missing?"),
+          tr("Compare Antes com a fila do selo.", "Compare Before with the stamped row."),
+          p.id === 8
+            ? tr("Achamos este selo na mala. Veja a fila marcada!", "The bag gave us a stamp. Check its row!")
+            : tr(
+                "Falta um desenho na fila com “" + mark + "”.",
+                "One picture is missing from the " + mark + " row.",
+              ),
+          tr("Um desenho de cima ficou sem par.", "One picture above has no match."),
+        ];
+      case "pattern":
+        return [
+          tr("Qual falta?", "What fits?"),
+          tr("Complete a fila do selo.", "Complete the stamped pattern."),
+          instruction + " " + tr("O grupo se repete.", "Watch the group repeat."),
+          tr("Volte " + p.period + " casas a partir do ?.", "Go back " + p.period + " spots from the ?."),
+        ];
+      case "walk":
+        return [
+          tr("Aonde vou?", "Where to?"),
+          tr("Siga as setas do selo. Toque no fim.", "Follow the stamped arrows. Tap the end."),
+          instruction + " " + tr("Comece no Biti.", "Start at Biti."),
+          tr("A última seta aponta para ", "The last arrow points ") + direction(p.moves.at(-1), tr) + ".",
+        ];
+      case "shade":
+        return [
+          title,
+          tr("Ache as sombras da fila do selo.", "Match the stamped silhouettes."),
+          instruction + " " + tr("Compare a ordem.", "Check the order."),
+          focus,
+        ];
+      case "mirror":
+        return [
+          tr("De trás pra frente", "In reverse"),
+          tr("Inverta a fila do selo.", "Reverse the stamped row."),
+          instruction + " " + tr("Comece no fim.", "Read from the end."),
+          tr("Leia os números em ordem.", "Follow the little numbers."),
+        ];
+      case "count": {
+        const [pt, en] = quantities[p.wanted[0]];
+        return [
+          tr("Conte " + pt, "Count the " + en),
+          tr("Só nas caixas com este selo.", "Only boxes with this stamp."),
+          p.id === 33
+            ? tr(
+                "O selo fica à esquerda. Some as duas caixas marcadas.",
+                "Stamps are on the left. Add the two marked boxes.",
+              )
+            : tr(
+                "Veja o selo à esquerda. Use as duas caixas com “" + mark + "”.",
+                "Look left. Use both boxes with the “" + mark + "” stamp.",
+              ),
+          tr("Some os desenhos que marquei.", "Add up the marked pictures."),
+        ];
+      }
+      case "scale":
+        return [
+          tr("Quanto pesa?", "How heavy?"),
+          tr("Some só a fila do selo.", "Weigh only the stamped row."),
+          p.pair
+            ? tr(
+                "O segundo peso é o do par. Tire o primeiro para achar o outro.",
+                "The pair is weighed together. Subtract the first weight.",
+              )
+            : instruction + " " + tr("Some os pesos.", "Add the weights."),
+          tr("Some ", "Add ") + p.basket.map((k) => p.weights[k]).join(" + ") + ".",
+        ];
+    }
+  }
+  if (p.id === 35 && p.part === 0)
+    return [
+      tr("Qual é a barraca?", "Which stall?"),
+      tr("Ache o selo pela sombra.", "Match the stamp to its shadow."),
+      tr(
+        "A receita rasgou! Só sobrou o contorno do selo.",
+        "The recipe tore! Only the stamp’s outline is left.",
+      ),
+      tr("Compare os contornos.", "Compare the outlines."),
+    ];
+  if (p.id === 35 && p.part === 1)
+    return [
+      tr("Qual ingrediente?", "Which ingredient?"),
+      tr("Complete a receita que se repete.", "Fill the gap in the repeating recipe."),
+      tr(
+        "A receita repete um trio. Qual é o desenho que falta?",
+        "Three pictures repeat. Which went missing?",
+      ),
+      tr("Conte três casas para trás.", "Count back three places."),
+    ];
   const first = p.rank === 1;
   const seq = p.answers?.length,
     step = s.hits.length;
@@ -201,6 +320,16 @@ function question(p, s, tr) {
         tr("Leia a fila de cima começando pela direita.", "Read the top row starting from the right."),
       ];
     case "grid":
+      if (p.rank === 4 && !step)
+        return [
+          tr("Olhe a coluna", "Look down"),
+          tr("Qual falta de cima para baixo?", "Which picture is missing in the column?"),
+          tr(
+            "Faltam dois na fila. Olhe só a coluna marcada.",
+            "Two gaps in the row! Read the marked column.",
+          ),
+          tr("Risquei os que já estão nessa coluna.", "I crossed out the ones in the column."),
+        ];
       return [
         tr("O mapa do céu", "The star chart"),
         tr("Complete a fila do ? sem repetir desenhos.", "Fill the ? row without repeating a picture."),
@@ -213,6 +342,20 @@ function question(p, s, tr) {
         tr("Risquei as opções que já estão nessa fila.", "I crossed out the choices already in this row."),
       ];
     case "scale":
+      if (p.pair)
+        return [
+          tr("Pese o par", "Weigh the pair"),
+          tr("Ache o peso de cada um e some.", "Find each weight, then add."),
+          tr(
+            "O par pesa " +
+              (p.weights[0] + p.weights[1]) +
+              ". Tire " +
+              p.weights[0] +
+              " para achar o outro peso.",
+            "Subtract the known weight from the pair.",
+          ),
+          tr("Some ", "Add ") + p.basket.map((k) => p.weights[k]).join(" + ") + ".",
+        ];
       return [
         tr("Quanto pesa?", "How heavy?"),
         tr("Some os pesos dos objetos na balança.", "Add up the weights on the scale."),
@@ -230,13 +373,20 @@ function question(p, s, tr) {
     case "double":
       return [
         step ? tr("Falta mais um!", "One more!") : tr("Quem mentiu?", "Who lied?"),
-        tr("Toque nas duas malas com desenhos trocados.", "Tap the two bags with mismatched pictures."),
+        p.rank >= 3
+          ? tr("A ordem conta! Toque nas duas malas.", "Order matters! Tap both wrong bags.")
+          : tr("Toque nas duas malas com desenhos trocados.", "Tap the two bags with mismatched pictures."),
         step
           ? tr("Você já achou um. Procure a outra troca.", "You found one. Find the other swap.")
-          : tr(
-              "Desta vez dois mentiram! Compare o balão e a mala de cada um.",
-              "Two liars this time! Compare each bubble to its bag.",
-            ),
+          : p.rank >= 3
+            ? tr(
+                "Procure um desenho novo ou dois que trocaram de lugar.",
+                "Look for a new picture or two that swapped places.",
+              )
+            : tr(
+                "Desta vez dois mentiram! Compare o balão e a mala de cada um.",
+                "Two liars this time! Compare each bubble to its bag.",
+              ),
         matchingPassenger(p, s) < 0
           ? tr("Quem sobrou trocou um desenho.", "Everyone left switched a picture.")
           : passenger(p.rows[matchingPassenger(p, s)].id, tr) +
@@ -258,7 +408,11 @@ function explanation(p, s, tr) {
     case "shade":
       return [
         tr("É essa!", "That’s it!"),
-        tr("A sombra combina com ", "The shadow matches ") + list(p.wanted, tr) + ".",
+        (p.wanted.length === 1
+          ? tr("A sombra combina com ", "The shadow matches ")
+          : tr("Você alinhou ", "You matched ")) +
+          list(p.wanted, tr) +
+          ".",
       ];
     case "pattern":
       return [
@@ -268,11 +422,17 @@ function explanation(p, s, tr) {
           "The pattern repeats every " + p.period + " pictures.",
         ),
       ];
-    case "count":
-      return [
-        tr("Boa conta!", "Good count!"),
-        tr("Você achou ", "You found ") + answer + tr(" na caixa!", " in the box!"),
-      ];
+    case "count": {
+      const heading = tr("Boa conta!", "Good count!");
+      if (p.link?.bins) {
+        const terms = p.link.bins
+          .filter((row) => row.mark === p.link.key)
+          .map((row) => row.items.filter((item) => item === p.wanted[0]).length);
+        const name = tr(...quantities[p.wanted[0]]).replace(/^[oa]s /, "");
+        return [heading, terms.join(" + ") + " = " + answer + " " + name + "."];
+      }
+      return [heading, tr("Você achou ", "You found ") + answer + tr(" na caixa!", " in the box!")];
+    }
     case "walk":
       return [
         tr("Cheguei!", "I made it!"),
@@ -295,7 +455,9 @@ function explanation(p, s, tr) {
     case "grid":
       return [
         tr("Céu completo!", "Sky complete!"),
-        tr("Nenhuma figura se repete na mesma fila.", "Each picture appears only once per row."),
+        p.rank === 4
+          ? tr("Sem repetir nas filas nem nas colunas!", "No repeats across or down!")
+          : tr("Nenhuma figura se repete na mesma fila.", "Each picture appears only once per row."),
       ];
     case "scale":
       return [
@@ -305,13 +467,52 @@ function explanation(p, s, tr) {
     case "double":
       return [
         tr("Peguei os dois!", "Got them both!"),
-        p.answers.map((i) => passenger(p.rows[i].id, tr)).join(tr(" e ", " and ")) +
-          tr(" trocaram desenhos.", " changed pictures."),
+        p.rank >= 3
+          ? tr("Veja as trocas em destaque.", "See the highlighted changes.")
+          : p.answers.map((i) => passenger(p.rows[i].id, tr)).join(tr(" e ", " and ")) +
+            tr(" trocaram desenhos.", " changed pictures."),
       ];
   }
 }
 function tryAgain(p, s, tr) {
   const k = s.last;
+  if (p.link?.bins) {
+    const v = p.options[k],
+      other = p.link.bins.find((row) => row.mark !== p.link.key).mark;
+    if (v === p.link.all)
+      return tr(
+        "A caixa com " + markName(other, tr) + " é de outra barraca.",
+        "The " + markName(other, tr) + " box belongs to another stall.",
+      );
+    if (v === p.link.bulk)
+      return tr(
+        "Você contou outro desenho junto. Confira o pedido.",
+        "A different picture slipped in. Check the order.",
+      );
+    return tr("Tem outra caixa com o mesmo selo!", "Look for a second box with that stamp!");
+  }
+  if (p.link?.rows && s.misses.length === 1) {
+    const other = p.link.rows.find((x) => x.mark !== p.link.key);
+    if (other && p.options) {
+      const { line } = other;
+      const response = p.options[k];
+      const choseOther =
+        p.kind === "lost"
+          ? !line.includes(response)
+          : p.kind === "shade"
+            ? line.every((v, i) => v === response[i])
+            : p.kind === "mirror"
+              ? line.every((v, i) => v === response.at(-1 - i))
+              : p.kind === "scale"
+                ? line.reduce((s, x) => s + p.weights[x], 0) === response
+                : p.kind === "pattern" && line[p.missing - p.period] === response;
+      if (choseOther)
+        return tr(
+          "Essa resposta vale na outra fila! Veja a que marquei.",
+          "That works on the other row! Try the one I marked.",
+        );
+    }
+  }
   if (p.rows)
     return (
       passenger(p.rows[k].id, tr) +
@@ -321,7 +522,9 @@ function tryAgain(p, s, tr) {
     case "lost":
       return tr("Ainda está lá embaixo. Qual sumiu?", "That one is still below. Which is gone?");
     case "shade":
-      return tr("A borda é diferente. Compare os formatos.", "The outline is different. Check the shapes.");
+      return p.wanted.every((x) => p.options[k].includes(x))
+        ? tr("Os desenhos são esses! Agora confira a ordem.", "Right shapes! Check their order.")
+        : tr("A borda é diferente. Compare os formatos.", "The outline is different. Check the shapes.");
     case "pattern":
       return tr(
         "Volte " + p.period + " casas a partir do ponto de interrogação.",
@@ -342,19 +545,90 @@ function tryAgain(p, s, tr) {
     case "mirror":
       return tr("Comece pelo último e volte um de cada vez.", "Start at the end and go back one by one.");
     case "grid":
+      if (p.rank === 4 && !s.hits.length)
+        return tr("Esse já está na coluna.", "That one is already in this column.");
       return tr(
         "Esse já está na fila. Qual está faltando?",
         "That one is in this row already. What’s missing?",
       );
     case "scale":
-      return tr("Veja o peso de cada objeto lá em cima.", "Check the weight of each item at the top.");
+      return p.pair
+        ? tr("Desconte o primeiro peso do par.", "Subtract the first weight from the pair.")
+        : tr("Veja o peso de cada objeto lá em cima.", "Check the weight of each item at the top.");
   }
+}
+export function sendsMark(p) {
+  return Boolean(levels[p.id - 1][p.part + 1]?.linked || p.save);
+}
+function carry(p, tr) {
+  const mark = markName(p.find, tr);
+  if (p.id === 35 && p.part === 0)
+    return tr(
+      "Barraca de " + mark + "! Agora falta o ingrediente.",
+      "The " + mark + " stall! Now find the ingredient.",
+    );
+  if (p.id === 35 && p.part === 1)
+    return tr(
+      "O pedido leva " + mark + ". Vamos conferir as caixas.",
+      "We need " + mark + ". Let’s check the boxes.",
+    );
+  if (p.id === 120 && p.part === 3)
+    return tr("Quatro luzes! Vamos subir ao pico.", "Four lights! Next stop, the peak.");
+  if (p.id === 120 && p.part === 7)
+    return tr("Oito luzes! Só falta abrir a praça.", "Eight lights! Let’s unlock the square.");
+  const next = levels[p.id - 1][p.part + 1];
+  if (p.id === 8)
+    return tr("Esse desenho virou selo! Ache a fila com ele.", "We have a stamp! Find its row next.");
+  if (next.linked) {
+    if (next.kind === "alibi")
+      return tr("Procure quem levou " + mark + ".", "Look for whoever packed " + mark + ".");
+    if (next.kind === "count")
+      return p.part
+        ? tr(
+            "Vamos contar " + quantities[p.find][0] + " da nossa entrega!",
+            "Let’s count the " + quantities[p.find][1] + " in our order!",
+          )
+        : tr("Este selo marca as caixas que vamos abrir.", "This stamp marks the boxes we need to open.");
+    return tr(
+      "Seu selo é “" + mark + "”. Ache a fila com ele!",
+      "Your stamp is “" + mark + "”. Find its row!",
+    );
+  }
+  if (p.save === "order")
+    return tr(
+      "Guardei o selo da loja. Falta saber o que comprar.",
+      "I saved the stall stamp. What should we buy?",
+    );
+  if (p.save === "alibi")
+    return tr(
+      "Primeira pista da mala! Vamos buscar a segunda.",
+      "One clue for the bag! Let’s find the other.",
+    );
+  const follow = {
+    bag: ["Quem escondeu a próxima pista na mala?", "Who hid our next clue in a bag?"],
+    lost: ["Espera… tem um desenho sumindo!", "Wait… a picture is disappearing!"],
+    shade: ["Olha aquela sombra! O que será?", "Wait, what’s that shadow?"],
+    pattern: ["Ouvi um código se repetindo. Vamos decifrar?", "I hear a repeating code. Can we crack it?"],
+    count: ["A entrega chegou. Vamos conferir a caixa?", "Our delivery is here. Let’s check the box."],
+    walk: ["Pegadas! Vamos seguir as setas.", "Footprints! Let’s follow the arrows."],
+    wire: ["A luz piscou! Tem um fio solto por aqui.", "The light flickered! There’s a loose wire."],
+    echo: ["Uma mensagem! Você consegue repetir o sinal?", "A message! Can you repeat the signal?"],
+    alibi: ["Alguém passou por aqui com a próxima pista.", "Someone walked by with the next clue."],
+    mirror: [
+      "O lago está mostrando um recado de trás pra frente.",
+      "The pond is showing a message backwards.",
+    ],
+    grid: ["Olhe para o céu. Faltam estrelas no mapa!", "Look up. There are stars missing from the chart!"],
+    scale: ["Uma encomenda pro Biti! Quanto será que pesa?", "A package for Biti! How much does it weigh?"],
+    double: ["Duas malas suspeitas. Vamos abrir as duas?", "Two suspicious bags. Let’s check them both."],
+  };
+  return tr(...follow[next.kind]);
 }
 export function promptFor({ p, s }, tr) {
   if (s.solved) {
     const [title, sub] = explanation(p, s, tr);
     const note = !lastPart(p)
-      ? tr("Vamos para a próxima pista.", "On to the next clue.")
+      ? carry(p, tr)
       : p.id === total
         ? tr("Vamos descobrir o segredo da praça!", "Let’s find the secret of the square!")
         : !p.variant

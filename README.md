@@ -12,10 +12,13 @@ On the train, Biti’s cake has gone missing. Look at the pictures above and bel
 
 Solve the first puzzle and watch Biti walk to the next stop. On the [map](https://ishb4r4.github.io/BITI/?lang=en#map), tap the **gold spot** to continue. Every ten levels light a lantern and reveal more of the story. Solve all 120 to find out what happened to the cake.
 
-- On the train, check the bags and look for missing objects. At the harbor, match shadows. In the woods, spot patterns. Each place gives you a small first step before mixing in clues you know.
+- On the train, check the bags and look for missing objects. At the harbor, match shadows. In the woods, spot patterns. The first level in each place introduces one rule at a time.
+- Sometimes an answer becomes a **stamp**. Look for the same picture or number in the next clue. At the market, the stamp tells you which stall to check and the shopping list shows what to count. Both stay in sight.
+- The trail has 312 clues. You’ll combine clues across 85 levels, starting with a pair at level 8. The last party brings together twelve clues in three acts of four. Each solved clue is saved so you can take a break.
 - Read each question, look at the pictures and tap your answer. Missed one? Try again. **Hint** helps you start. Ask again to see where to tap. No timer or lives.
-- Stars are optional. Earn one by solving every clue in a level on your first try without help. Tap any solved spot for a fresh deal. After level 120, pick **Surprise puzzle** to keep playing.
+- Stars are optional. Earn one by solving every clue in a level on your first try without help. Tap any solved spot for a fresh deal. Once you’ve lit your first lantern, open the album on the map and pick **Surprise puzzle**. Biti looks for missed stars and avoids repeating a level until the deck runs out. Your main trail stays on hold.
 - Tap the lantern on the map to read earlier discoveries and visit other places. The game saves locally when your browser allows it. If you see **Not saved**, open the lantern and save a file before leaving. Under **Move the trail to another device**, choose **Save file**. On the other device, choose **Open file** and **Add progress**. You keep your furthest level and the best stars from both devices. The story passport is separate.
+- Played version 2.3? Completed levels and stars carry over in the same browser or via a progress file. An unfinished level starts at its first clue because the case has changed.
 - Use the **arrow keys** to focus a choice and **Enter** to select it. When counting or weighing, type the answer itself. For other puzzles, use **1–9** to choose by position. **Esc** opens the map and **M** toggles sound. The trail respects your device’s reduced motion setting.
 
 ## [Quick play](https://ishb4r4.github.io/BITI/?lang=en#quick)
@@ -127,7 +130,7 @@ npm run cover
 node scripts/build.mjs --check
 ```
 
-`npm run test:trail` covers 120 levels, the ending, replays, save transfers and interrupted sessions. A second solver reads on-screen pictures and controls to complete all 136 clues in English and Portuguese without importing answers from the game engine.
+`npm run test:trail` covers 120 levels, the ending, replays, save transfers and interrupted sessions. A second solver reads on-screen pictures and controls to complete all 312 clues in English and Portuguese without importing answers from the game engine. The stamp suite also checks older saves, the market order, swapped items in bags, all twelve lanterns and recovery after closing the tab.
 
 `npm run test:platform` solves the quick game from the pictures on screen. It checks taps, keyboard controls, saved rounds, recovery from mistakes, replay, offline play and switching to the campaign. The streaming test holds back the four illustration sheets until the first puzzle is solved.
 

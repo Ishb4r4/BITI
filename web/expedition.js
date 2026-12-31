@@ -1,5 +1,6 @@
-import { total, getWorld, gold, levels, canTap, target, isLevel } from "../src/trail.mjs";
+import { total, getWorld, gold, canTap, target, isLevel } from "../src/trail.mjs";
 import {
+  oldTrailKey,
   trailKey,
   tripKey,
   empty,
@@ -14,12 +15,13 @@ import {
   note,
   resume,
   secondClue,
+  remix,
 } from "../src/fieldbook.mjs";
 import { places } from "../src/lanterns.mjs";
 import { enamel } from "./miniatures.js";
 import { atlas, layAtlas, album, celebration, noMotion } from "./atlas.js";
 import { lastPart, promptFor } from "./clues.js";
-import { investigate, soundLabel, showMotion } from "./investigation.js";
+import { investigate, soundLabel, showMotion, carryOver } from "./investigation.js";
 
 const same = (a, b) => a && b && a.marks === b.marks && a.step === b.step && a.helped === b.helped;
 const freshVariant = () => 1 + Math.floor(Math.random() * 0xfffffffe);
@@ -80,7 +82,21 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     root.dataset.screen = view;
     if (view !== "album") pending = null;
     root.removeAttribute("aria-labelledby");
-    for (const key of ["state", "kind", "level", "part", "rank", "line", "size", "stop"])
+    root.classList.remove("dt-giving", "dt-pocket");
+    for (const key of [
+      "state",
+      "kind",
+      "level",
+      "part",
+      "rank",
+      "line",
+      "size",
+      "stop",
+      "chain",
+      "room",
+      "stamped",
+      "finished",
+    ])
       delete root.dataset[key];
     window.scrollTo(0, 0);
   }
@@ -111,16 +127,32 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     }
   }
   function recover() {
+    // Read all available sources before writing anything. A fallback
+    // save from this tab can be newer than the last permanent checkpoint.
     book = mergeBook(book, read());
+    let reconcile = false;
+    for (const where of ["localStorage", "sessionStorage"]) {
+      try {
+        const old = readBook(window[where].getItem(oldTrailKey), true);
+        if (old) {
+          const merged = mergeBook(book, old);
+          if (!same(merged, book)) reconcile = true;
+          book = merged;
+        }
+      } catch {
+        /* Registries can be blocked independently. */
+      }
+    }
     try {
       const temporary = readBook(sessionStorage.getItem(trailKey));
       if (temporary) {
         book = mergeBook(book, temporary);
-        store();
+        reconcile = true;
       }
     } catch {
-      /* Storage can be independently unavailable in this tab. */
+      /* Play continues in memory. */
     }
+    if (reconcile) store();
   }
   function readSession() {
     try {
@@ -163,7 +195,8 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       change("puzzle");
       report = null;
       entering();
-      audio.score(run.p.world, Math.min(2, run.p.rank - 1));
+      const setting = run.p.id === total ? [0, 6, 11][Math.floor(run.p.part / 4)] : run.p.world;
+      audio.score(setting, Math.min(2, Math.floor(run.p.rank / 2) + (run.p.part > 1 ? 1 : 0)));
     }
     const text = investigate(root, run, tr, muted(), revisit, fresh);
     if (!saved && run.s.solved) {
@@ -253,6 +286,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   function travel(auto = false) {
     if (!run?.s.solved || !lastPart(run.p)) return;
     const { p } = run;
+    if (run.bonus) return showMap(here());
     if (revisit || p.id !== book.marks.length) return showMap(p.world);
     if (finished()) return party();
     const recap = present();
@@ -262,28 +296,30 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       else after(p.id % 10 === 0 ? 1350 : 960, () => play());
     }
   }
-  let choices = [];
+  let choices = [],
+    drawnAt = 0;
   function surprise() {
-    if (!finished()) return;
-    if (!choices.length) choices = levels.map((_, i) => i + 1);
-    const options = choices.filter((id) => id !== run?.p.id && levels[id - 1][0].kind !== run?.p.kind);
-    const deck = options.length ? options : choices;
-    const id = deck[Math.floor(Math.random() * deck.length)];
-    choices = choices.filter((n) => n !== id);
-    play(id, true, true);
+    const known = book.marks.length;
+    const draw = remix(book, known === drawnAt ? choices : [], run?.p);
+    if (!draw) return;
+    choices = draw.remaining;
+    drawnAt = known;
+    play(draw.id, true, true);
   }
   function onward() {
     if (!run?.s.solved || page !== "puzzle") return;
     if (lastPart(run.p)) return run.bonus ? surprise() : travel(true);
+    const arrival = carryOver(root);
     run = secondClue(run);
     checkpoint();
     render(true, true);
-    audio.cue("stamp");
+    arrival?.(run.p);
+    audio.cue("tap");
   }
   function returnMap() {
     if (page !== "puzzle") return;
     if (run.s.solved && lastPart(run.p)) return travel();
-    showMap(run.p.world);
+    showMap(run.bonus ? here() : run.p.world);
   }
   function tick(key, keyboard) {
     const next = input(run, key);
@@ -301,14 +337,17 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     showMotion(root, run, key);
     if (s.solved) {
       const end = lastPart(p);
-      audio.cue(end && p.id % 10 === 0 ? "final" : "win");
+      audio.cue(end ? (p.id % 10 === 0 ? "final" : "win") : "stamp", p.part % 4);
       say(text.title + " " + text.sub + " " + text.note);
       focus(button("next"));
       if (end && !keyboard && !revisit) after(2100, () => travel());
     } else {
       const assist = key === "hint" || key === "look";
       const miss = s.misses.includes(key);
-      audio.cue(assist ? "clue" : miss ? "select" : s.hits.length ? "stamp" : "select", miss ? 3 : 1);
+      audio.cue(
+        assist ? "clue" : miss ? "switch" : p.kind === "wire" ? "tap" : "select",
+        Math.min(8, s.hits.length + 1),
+      );
       say(
         key === "study" || key === "look"
           ? text.title + " " + text.sub + " " + text.note

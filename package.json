@@ -1,9 +1,9 @@
 {
   "name": "biti-midnight-line",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
-  "description": "Follow Biti through 120 offline detective puzzles in 12 illustrated places",
+  "description": "Follow Biti through 120 offline mysteries and connect 312 clues in 12 illustrated places",
   "engines": {
     "node": ">=22.12"
   },
@@ -12,7 +12,7 @@
     "cover": "node scripts/cover.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test test/*.test.mjs",
-    "test:trail": "node scripts/trail.mjs && node scripts/trail-visible.mjs",
+    "test:trail": "node scripts/trail.mjs && node scripts/trail-visible.mjs && node scripts/stamps.mjs",
     "test:platform": "node scripts/platform.mjs && node scripts/platform-stream.mjs",
     "test:ui": "node scripts/journey.mjs",
     "test:learn": "node scripts/learn.mjs",

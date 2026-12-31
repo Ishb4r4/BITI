@@ -51,6 +51,8 @@ export async function makeGame(fonts = null) {
           "web/platform.css",
           "web/atlas.css",
           "web/trail.css",
+          "web/stamps.css",
+          "web/lantern-light.css",
         ].map(read),
       )
     ).join("\n"),
@@ -59,7 +61,7 @@ export async function makeGame(fonts = null) {
 
   const title = "BITI · The 12 lanterns";
   const description =
-    "One missing cake. Follow Biti through 120 puzzles in 12 places, from a midnight train to Lantern Square. Play in English or Portuguese.";
+    "Find a missing cake with Biti. Follow 312 clues through 120 mysteries in 12 places. Play offline, in English or Portuguese.";
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

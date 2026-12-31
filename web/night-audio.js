@@ -327,10 +327,12 @@ export function nightCue(name, id = 0) {
     add(part, root + 2, pace * 1.99, pace * 1.4, 0.124, 0.1);
   } else if (name === "tap" || name === "switch" || name === "stamp") {
     const stamp = name === "stamp";
-    add("rail", stamp ? 59 : 80, 0, 0.06, stamp ? 0.24 : 0.14, -0.17);
+    const press = stamp ? id & 3 : 0;
+    add("rail", stamp ? 59 : 80, 0, 0.06, stamp ? 0.24 : 0.14, -0.17 + press * 0.073);
     add("brush", 0, 0, 0.08, 0.06);
-    if (stamp) add("shoe", 0, 0, 0.31, 0.37);
-    if (name !== "tap") add("rail", stamp ? 73 : 75, 0.069, 0.06, 0.099, 0.16);
+    if (stamp) add("shoe", 0, 0, 0.31 - press * 0.018, 0.32 + press * 0.015);
+    if (name !== "tap")
+      add("rail", stamp ? 73 : 75, 0.069 + press * 0.008, 0.06, 0.099, 0.16 - press * 0.073);
   } else if (name === "select") {
     const key = [69, 72, 76, 67, 71, 62, 64, 79, 81][id % 9] ?? 69;
     add("nylon", key, 0, 0.32, 0.18);
@@ -387,6 +389,7 @@ export function nightAudio() {
     showing,
     attempt = 0;
   const active = new Set();
+  const effects = new Map();
   const enabled = () => wanted && !disposed && !!context && context.state !== "closed";
   const audible = () => enabled() && !doc?.hidden;
 
@@ -407,10 +410,28 @@ export function nightAudio() {
     level(node.gain, 0, 0.013);
     node.sound.stop(context.currentTime + 0.016);
   }
-  function sound(channels, group, at) {
+  function buffer(channels) {
+    const result = context.createBuffer(2, channels[0].length, hz);
+    channels.forEach((ch, i) => result.copyToChannel(ch, i));
+    return result;
+  }
+  // Synthesis of a celebration can take a full frame on a phone. Hold
+  // only short, immutable effects. The score and clue playback stay live.
+  function effect(name, id) {
+    const key = ["stamp", "voice", "select"].includes(name) ? name + "." + id : name;
+    let clip = effects.get(key);
+    if (clip) effects.delete(key);
+    else {
+      const channels = nightCue(name, id);
+      if (!channels) return;
+      clip = buffer(channels);
+      if (effects.size >= 8) effects.delete(effects.keys().next().value);
+    }
+    effects.set(key, clip);
+    return clip;
+  }
+  function sound(data, group, at) {
     const dest = group === "music" ? music : group === "fx" ? fx : context.destination;
-    const data = context.createBuffer(2, channels[0].length, hz);
-    channels.forEach((ch, i) => data.copyToChannel(ch, i));
     const gain = context.createGain(),
       source = context.createBufferSource();
     source.buffer = data;
@@ -427,7 +448,7 @@ export function nightAudio() {
     if (cursor - context.currentTime < 0.45) {
       const clip = chapter === null ? nightBar(station, tension, bar++) : chapterBar(chapter, bar++);
       cursor = Math.max(cursor, context.currentTime + 0.023);
-      sound(clip.channels, "music", cursor);
+      sound(buffer(clip.channels), "music", cursor);
       cursor += clip.samples / hz;
     }
     timer = setTimeout(schedule, Math.max(55, (cursor - context.currentTime - 0.38) * 1000));
@@ -513,7 +534,7 @@ export function nightAudio() {
       // Reserve that queue before the first beat, keeping warm starts fast.
       const now = context.currentTime;
       start = now + (context.state !== "running" || now < 0.15 ? 0.118 : 0.043);
-      reading.node = sound(track, "lead", start);
+      reading.node = sound(buffer(track), "lead", start);
     }
     let origin = performance.now(),
       changed = origin,
@@ -586,13 +607,13 @@ export function nightAudio() {
     },
     cue(name, id = 0) {
       if (showing || !audible()) return;
-      const clip = nightCue(name, id);
+      const clip = effect(name, id);
       if (!clip) return;
       for (const node of active) if (node.group === "fx") cancel(node);
       const now = context.currentTime;
       if (["error", "win", "final", "depart"].includes(name)) {
         level(music, 0.103);
-        const end = now + clip[0].length / hz;
+        const end = now + clip.length / hz;
         music.gain.setValueAtTime(0.103, end - 0.19);
         music.gain.linearRampToValueAtTime(0.68, end + 0.05);
       }
@@ -603,6 +624,7 @@ export function nightAudio() {
     destroy() {
       if (disposed) return;
       disposed = true;
+      effects.clear();
       disable();
       doc?.removeEventListener("visibilitychange", visibility);
       if (context) {

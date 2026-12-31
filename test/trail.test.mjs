@@ -57,7 +57,12 @@ function derive(p) {
         return false;
       });
     case "count":
-      return indices(p.options, (n) => n === p.grid.filter((x) => p.wanted.includes(x)).length);
+      return indices(p.options, (n) => {
+        const groceries = p.link
+          ? p.link.bins.filter((x) => x.mark === p.link.key).flatMap((x) => x.items)
+          : p.grid;
+        return n === groceries.filter((x) => p.wanted.includes(x)).length;
+      });
     case "walk": {
       let x = p.start % p.n,
         y = Math.floor(p.start / p.n);
@@ -116,8 +121,15 @@ test("120 different stops, 13 families, 12 endings, no reused board, one new fam
     seen = new Set();
   for (const id of list) {
     const steps = levels[id - 1];
-    if (id % 10) assert.equal(steps.length, 1);
-    else if (id >= 20) assert.ok(steps.length >= 2);
+    const teaching = id % 10 === 1 || id === 6;
+    if (teaching) assert.equal(steps.length, 1);
+    if (id % 10 === 0) assert.ok(steps.length >= 2);
+    assert.equal(
+      steps.some((s) => s.linked),
+      steps.length > 1,
+    );
+    assert.equal(steps[0].linked, false);
+    assert.equal(new Set(steps.map((s) => s.kind)).size, steps.length);
     for (let i = 0; i < steps.length; i++) {
       const { id: here, part, world, variant, rank, ...data } = puzzle(id, i);
       assert.equal(world, Math.floor((id - 1) / 10));
@@ -129,26 +141,27 @@ test("120 different stops, 13 families, 12 endings, no reused board, one new fam
         assert.ok(id === 6 || id % 10 === 1);
         types.add(data.kind);
       }
-      const identity = JSON.stringify(data);
+      const { link, find, lamp, ...board } = data;
+      const identity = JSON.stringify(board);
       assert.ok(!seen.has(identity), String(id));
       seen.add(identity);
     }
   }
   assert.equal(types.size, 13);
-  assert.equal(seen.size, 136);
+  assert.equal(seen.size, 312);
   assert.deepEqual(puzzle(1).rows[0], { id: 0, said: ["apple"], bag: ["cake"] });
   assert.deepEqual(
     list.slice(0, 5).map((n) => puzzle(n).answers[0]),
     [0, 2, 1, 1, 0],
   );
 });
-test("Visible evidence independently solves all 136 investigations across 100 complete trips", () => {
+test("Visible evidence independently solves all 312 investigations across 100 complete trips", () => {
   for (let variant = 0; variant < 100; variant++) {
     for (const id of list)
       for (let i = 0; i < levels[id - 1].length; i++) {
         const p = puzzle(id, i, variant);
         if (p.kind === "wire") continue;
-        assert.deepEqual(p.answers, derive(p));
+        assert.deepEqual(p.answers, derive(p), `phase ${id}.${i} trip ${variant} ${p.kind}`);
         assert.ok(p.answers.every((x) => Number.isInteger(x) && x >= 0 && x < span(p)));
         if (!["grid", "echo", "double"].includes(p.kind)) assert.equal(p.answers.length, 1);
         if (p.kind === "double") assert.equal(p.answers.length, 2);
@@ -266,13 +279,13 @@ test("Walk through every level, resume at every tap, carry the checkpoint across
   }
   assert.equal(b.marks, "21".repeat(60));
   assert.equal(nextStop(b), 120);
-  const plus = collect(b, 20, 1, true);
+  const plus = collect(b, 20, 2, true);
   assert.equal(plus.marks[19], "2");
   assert.deepEqual(mergeBook(b, plus), plus);
   assert.deepEqual(mergeBook(plus, b), plus);
   assert.deepEqual(mergeBook(b, b), b);
   assert.deepEqual(mergeBook(b, empty()), b);
-  assert.deepEqual(collect(plus, 20, 1, false), plus);
+  assert.deepEqual(collect(plus, 20, 2, false), plus);
 });
 test("Malformed saves, locked levels, fake choices, incomplete gates and invalid variants are rejected", () => {
   const b = empty();

@@ -166,7 +166,7 @@ async function wholeJourney() {
     }
     if (id % 10 === 0) console.log(engine, "level", id, "complete");
   }
-  assert.equal(clues, 136);
+  assert.equal(clues, 312);
   await p.context().close();
   console.log(
     engine,

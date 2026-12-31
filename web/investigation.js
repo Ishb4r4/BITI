@@ -1,3 +1,4 @@
+import { firstLook } from "./coach.js";
 import { levels, target, total } from "../src/trail.mjs";
 import { places } from "../src/lanterns.mjs";
 import { pin, pins } from "./luggage.js";
@@ -8,15 +9,25 @@ import { train, seats, markSeat } from "./carriage.js";
 import { backdrop } from "./landscape.js";
 import { enamel } from "./miniatures.js";
 import { control } from "./atlas.js";
-import { promptFor, lastPart, matchingPassenger } from "./clues.js";
-import { evidence } from "./evidence.js";
+import { promptFor, lastPart, matchingPassenger, sendsMark, markName } from "./clues.js";
+import { evidence, postmark } from "./evidence.js";
 
 const nameLevel = (id, tr) => tr("Fase ", "Level ") + id;
 const nameClue = (part, tr) => tr("Pista ", "Clue ") + (part + 1);
 function step(p, tr) {
   const count = levels[p.id - 1].length;
   const place = tr(...places[p.world].name);
-  return `<span class="q-rail"><span class="q-score">${nameLevel(p.id, tr)}</span>${count > 1 ? `<small>${nameClue(p.part, tr)}/${count}</small>` : `<small class="lx-landname">${place}</small>`}</span>`;
+  const act =
+    p.id === 120
+      ? tr(
+          ["Trilho", "Pico", "Praça"][Math.floor(p.part / 4)],
+          ["Rail", "Peak", "Square"][Math.floor(p.part / 4)],
+        ) +
+        " · " +
+        ((p.part % 4) + 1) +
+        "/4"
+      : "";
+  return `<span class="q-rail"><span class="q-score">${nameLevel(p.id, tr)}</span>${act ? '<small class="dt-act">' + act + "</small>" : count > 1 ? `<small>${nameClue(p.part, tr)}/${count}</small>` : `<small class="lx-landname">${place}</small>`}</span>`;
 }
 export function soundLabel(root, muted, tr) {
   const b = root.querySelector('[data-lx="sound"]');
@@ -28,15 +39,21 @@ export function soundLabel(root, muted, tr) {
 function audioRow(tr) {
   return `<div class="q-controls">${control("sound", "")}${control("language", tr("EN", "PT"), "", tr("Play in English", "Jogar em português"))}</div>`;
 }
-const question = `<div class="lx-question"><h1 id="lx-title" tabindex="-1"></h1><p id="lx-sub"></p></div>`;
+const question = `<div class="lx-question"><div class="dt-task"><h1 id="lx-title" tabindex="-1"></h1><span class="dt-product"></span></div><div class="dt-brief"><p id="lx-sub"></p><span class="dt-order"></span></div></div>`;
 const footer = `<div class="q-dock"><div class="q-note"><span class="q-buddy"></span><span class="lx-comment"></span></div><div class="q-act"></div></div>`;
 function mapLink(tr, cls = "") {
   return control("map", icon("map") + tr("Mapa", "Map"), cls, tr("Mapa das fases", "Level map"));
 }
 function shell(root, p, tr) {
   const isTrain = p.kind === "bag";
-  const cap = `<div class="q-cap">${isTrain ? `<span class="q-brand">${seal}<b>BITI</b></span>` : mapLink(tr, "lx-leave")}${step(p, tr)}${audioRow(tr)}</div>`;
+  const brand = isTrain && levels[p.id - 1].length === 1;
+  const cap = `<div class="q-cap">${brand ? `<span class="q-brand">${seal}<b>BITI</b></span>` : mapLink(tr, "lx-leave")}${step(p, tr)}${audioRow(tr)}</div>`;
   root.dataset.kind = p.kind;
+  root.dataset.chain = p.link ? "yes" : "no";
+  const set = p.id === total ? [0, 6, 11][Math.floor(p.part / 4)] : p.world;
+  root.dataset.room = String(set);
+  root.dataset.stamped = String(p.id % 10 || 10);
+  root.dataset.finished = "no";
   root.dataset.level = p.id;
   root.dataset.part = p.part;
   root.dataset.rank = p.rank;
@@ -44,18 +61,18 @@ function shell(root, p, tr) {
   root.dataset.size = isTrain ? p.rows[0].bag.length : "";
   root.dataset.stop = p.id - 1;
   if (isTrain) {
-    root.innerHTML = `${pins}${enamel}<div class="q-console">
+    root.innerHTML = `${pins}${enamel}<div class="q-console${brand ? "" : " dt-through"}">
     ${cap}<div class="q-titlebox"><h1 id="q-title" tabindex="-1"></h1><p id="q-sub"></p></div>
-    ${train}${footer}<div class="q-bottom">${control("map", icon("map") + tr("Mapa das fases", "Level map"))}</div>
+    ${train}${footer}<div class="q-bottom">${brand ? control("map", icon("map") + tr("Mapa das fases", "Level map")) : ""}</div>
   </div>`;
     const sky = root.querySelector(".q-sky");
-    if (p.world === 0) {
-      const view = stationArt(p.world);
+    if (set === 0) {
+      const view = stationArt(set);
       sky.style.setProperty("--view", view.colors);
-      sky.innerHTML = scene(view, p.world);
+      sky.innerHTML = scene(view, set);
     } else {
       sky.classList.add("lx-distant");
-      sky.innerHTML = backdrop(p.world);
+      sky.innerHTML = backdrop(set);
     }
     root.querySelector(".lx-comment").id = "q-comment";
     root.querySelector(".q-train").setAttribute("aria-label", tr("Passageiros", "Passengers"));
@@ -64,7 +81,7 @@ function shell(root, p, tr) {
       .join("");
   } else {
     root.innerHTML = `${pins}${enamel}<div class="lx-stage">
-   ${backdrop(p.world)}${cap}
+   ${backdrop(set)}${cap}
    ${question}
    <section class="lx-play" aria-labelledby="lx-title" aria-describedby="lx-sub"></section>
    ${footer}</div>`;
@@ -89,7 +106,15 @@ function action(run, tr, revisit) {
   const { p, s } = run;
   if (s.solved) {
     const destination = !lastPart(p)
-      ? nameClue(p.part + 1, tr)
+      ? p.id === 120 && [3, 7].includes(p.part)
+        ? tr("Avançar", "Next")
+        : p.save
+          ? tr("Guardar", "Keep clue")
+          : p.kept
+            ? tr("Juntar", "Combine")
+            : sendsMark(p)
+              ? tr("Usar pista", "Use clue")
+              : nameClue(p.part + 1, tr)
       : run.bonus
         ? tr("Outro", "Another")
         : revisit
@@ -135,13 +160,54 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
   select("h1").textContent = title;
   select(train ? "#q-sub" : "#lx-sub").textContent = sub;
   if (train) showTrain(root, p, s, tr);
-  else select(".lx-play").innerHTML = evidence(p, s, tr);
+  else {
+    select(".lx-play").innerHTML = evidence(p, s, tr);
+    const order = select(".dt-order");
+    order.innerHTML = p.link && !s.solved && p.kind !== "alibi" ? postmark(p.link.key, tr) : "";
+    select(".dt-product").innerHTML =
+      p.link && p.kind === "count" && !s.solved ? postmark(p.wanted[0], tr) : "";
+  }
+  root.dataset.finished = s.solved && p.id % 10 === 0 && lastPart(p) ? "yes" : "no";
+  const stage = select(train ? ".q-console" : ".lx-stage");
+  stage.dataset.lamp =
+    root.dataset.finished === "yes" || revisit || (p.id === total && p.part < 8) ? "lit" : "off";
+  stage.dataset.breeze =
+    p.id % 10 === 0 || p.id % 10 >= 3 || (p.id % 10 === 2 && s.solved) || revisit ? "on" : "off";
+  stage.style.setProperty(
+    "--sunrise",
+    stage.dataset.lamp === "lit" ? 1 : (Number(root.dataset.stamped) - 1) / 10,
+  );
+
+  const giving = s.solved && sendsMark(p);
+  root.classList.toggle("dt-giving", giving);
   const buddy = select(".q-buddy");
   const pair = missed && train && p.rows[s.last];
   buddy.classList.toggle("q-pair", !!pair);
-  buddy.innerHTML = pair
-    ? `<span aria-hidden="true">${pin(pair.said[0])}<b>=</b>${pin(pair.bag[0])}</span>`
-    : portrait(9, s.solved ? "happy" : missed ? "suspect" : "idle");
+  const keep = p.kept && (giving || p.link?.key !== p.kept);
+  root.classList.toggle("dt-pocket", Boolean(giving || keep));
+  buddy.classList.toggle("dt-memory", Boolean(keep));
+  buddy.classList.toggle("dt-pair", Boolean(keep && giving));
+  buddy.classList.toggle(
+    "dt-shopping",
+    Boolean(keep && giving && levels[p.id - 1][p.part + 1]?.kind === "count"),
+  );
+  const saved = keep
+    ? '<span class="dt-held" role="img" aria-label="' +
+      tr("Pista guardada. ", "Saved clue. ") +
+      markName(p.kept, tr) +
+      '">' +
+      postmark(p.kept, tr) +
+      "</span>"
+    : "";
+  buddy.innerHTML =
+    saved +
+    (giving
+      ? postmark(p.find, tr)
+      : keep
+        ? ""
+        : pair
+          ? `<span aria-hidden="true">${pin(pair.said[0])}<b>=</b>${pin(pair.bag[0])}</span>`
+          : portrait(9, s.solved ? "happy" : missed ? "suspect" : "idle"));
   const text = select(".lx-comment");
   text.textContent = note;
   if (first) {
@@ -151,7 +217,49 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
     text.prepend(by);
   }
   select(".q-act").innerHTML = action(run, tr, revisit);
+  firstLook(root, run, fresh);
   return { title, sub, note };
+}
+
+// Read the departing positions once before the next scene replaces them.
+// Use the existing stamps and their real destinations, without ghost buttons,
+// a dismissible overlay or a timer blocking the next move.
+export function carryOver(root) {
+  if (!root.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bounds = (sel) => root.querySelector(sel)?.getBoundingClientRect();
+  const latest = bounds(".q-buddy > .dt-seal");
+  if (!latest?.width) return;
+  const saved = bounds(".dt-held");
+  return (p) => {
+    function land(a, selector, delay = 0) {
+      const el = root.querySelector(selector);
+      const b = el?.getBoundingClientRect();
+      if (!a?.width || !b?.width) return;
+      const dx = a.x + a.width / 2 - b.x - b.width / 2,
+        dy = a.y + a.height / 2 - b.y - b.height / 2;
+      const scale = Math.min(1.3, a.width / b.width);
+      el.animate(
+        [
+          { transform: `translate(${dx}px,${dy}px) scale(${scale}) rotate(-11deg)`, opacity: 0.36 },
+          {
+            transform: `translate(${dx * 0.38}px,${dy * 0.42}px) scale(.91) rotate(6deg)`,
+            opacity: 0.92,
+            offset: 0.52,
+          },
+          { transform: "scale(1.09)", opacity: 1, offset: 0.83 },
+          { transform: "scale(1)" },
+        ],
+        { id: "biti-file", duration: 320, delay, easing: "ease-out" },
+      );
+    }
+    if (p.kind === "alibi" && p.link) {
+      land(latest, ".lx-search > span:first-child .lx-chip:first-of-type");
+      if (saved) land(saved, ".lx-search > span:first-child .lx-chip:last-of-type", 60);
+    } else if (p.link?.fromBoth) {
+      land(saved, ".dt-order .dt-seal");
+      land(latest, ".dt-product .dt-seal", 60);
+    } else land(latest, p.link ? ".dt-order .dt-seal" : ".dt-held .dt-seal");
+  };
 }
 
 // Feedback is tied to the visible pieces. Only a newly rotated wire spins,
@@ -162,6 +270,28 @@ export function showMotion(root, run, key) {
   const { p, s } = run;
   const box = root.querySelector(`[data-lx="pick-${key}"]`);
   if (!box) return;
+  if (s.solved && sendsMark(p)) {
+    const emblem = root.querySelector(".q-buddy > .dt-seal");
+    if (emblem?.getBoundingClientRect().width) {
+      const a = box.getBoundingClientRect(),
+        b = emblem.getBoundingClientRect();
+      const dx = a.left + a.width / 2 - b.left - b.width / 2,
+        dy = a.top + a.height / 2 - b.top - b.height / 2;
+      emblem.animate(
+        [
+          { transform: "translate(" + dx + "px," + dy + "px) rotate(-24deg) scale(.6)", opacity: 0.15 },
+          {
+            transform: "translate(" + dx * 0.53 + "px," + (dy * 0.6 - 26) + "px) rotate(9deg) scale(1.12)",
+            opacity: 1,
+            offset: 0.5,
+          },
+          { transform: "translate(0,0) scale(.91)", offset: 0.86 },
+          { transform: "translate(0,0) scale(1)" },
+        ],
+        { duration: 430, easing: "cubic-bezier(.23,.68,.26,1)" },
+      );
+    }
+  }
   const pulse = (el, delay = 0) =>
     el?.animate(
       [
@@ -190,7 +320,7 @@ export function showMotion(root, run, key) {
     }
   } else if (p.kind === "walk" && s.solved) {
     const board = root.querySelector(".lx-land");
-    const steps = root.querySelectorAll(".lx-direction");
+    const steps = root.querySelectorAll(p.link ? ".dt-row.selected .lx-direction" : ".lx-direction");
     p.path.forEach((cell, i) => {
       pulse(board.children[cell].querySelector(i === 0 ? ".nt-face" : ".lx-chip"), i * 160);
       if (i) pulse(steps[i - 1], i * 160);

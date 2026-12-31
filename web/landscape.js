@@ -101,9 +101,152 @@ function setting(i, c) {
     );
   return hills(c, i === 6) + trees(i, c[3], i === 6);
 }
+// Low-contrast scenery is drawn into the map only. These are materials
+// behind the road, never badges, numbers, controls or solution shapes.
+function floorArt(i, c) {
+  const lit = c[7],
+    shade = c[3];
+  const sweep = (d, f = shade) => path(d, f);
+  const terraces =
+    sweep("M-20 501Q360 334 672 483T1240 376V934H-20Z") + sweep("M-20 721Q316 583 646 704T1240 625V925H-20Z");
+  const water = () => {
+    const eddy = (x, y, k) =>
+      g(
+        x,
+        y,
+        k,
+        oval(0, 0, 186, 54, "none") +
+          stroke(
+            "M-158 -7Q-114 -41 3 -39C197 -40 237 43 12 39Q-94 36-122 13M-70 2Q-23 -21 42 -9Q122 11 36 23",
+            lit,
+            4,
+          ),
+      );
+    return (
+      path("M-40 255Q51 530 570 438Q1141 301 1240 493L1240 659Q1063 492 603 612Q184 717-43 578Z", lit) +
+      path("M0 798Q222 656 393 721Q657 832 1200 612L1200 900H0Z", shade) +
+      eddy(159, 381, 1.08) +
+      eddy(1114, 636, 0.88) +
+      eddy(529, 747, 0.62) +
+      list(14, (k) => oval(53 + ((k * 53) % 192), 510 + ((k * 47) % 302), 3 + (k % 5), 2 + (k % 4), lit))
+    );
+  };
+  function harbor() {
+    return water() + stroke("M14 676Q172 594 381 593M809 427Q951 383 1174 467", lit, 5);
+  }
+  if (i === 1 || i === 4) return harbor();
+  if (i === 7)
+    return (
+      path("M-20 174L326 731L682 734L160 173ZM1230 200L907 223L406 805L719 815Z", lit) +
+      list(6, (j) =>
+        stroke("M-40 " + (316 + j * 86) + "Q616 " + (132 + j * 111) + " 1240 " + (316 + j * 86), shade, 8),
+      )
+    );
+  if (i === 9)
+    return (
+      terraces +
+      list(4, (j) =>
+        g(
+          [40, 762, 211, 1049][j],
+          [354, 405, 676, 782][j],
+          [0.93, 1.12, 0.66, 0.7][j],
+          stroke("M-13 45L72-3L148 27L224-32L271-22", lit, 3) +
+            [
+              [0, 40],
+              [72, -3],
+              [148, 27],
+              [224, -32],
+              [271, -22],
+            ]
+              .map(([x, y]) => oval(x, y, 7, 5, "#fffccf"))
+              .join(""),
+        ),
+      )
+    );
+  if (i === 10)
+    return list(14, (k) =>
+      g(((k * 149 + 933) % 1701) - 310, 330 + ((k * 67) % 591), 0.85 + ((k * 17) % 15) / 8, cloud),
+    );
+  if (i === 2 || i === 6 || i === 8)
+    return (
+      terraces +
+      stroke(
+        "M-57 475C226 302 412 475 316 505C202 545 272 599 536 585C907 565 998 695 1210 597",
+        lit,
+        i === 8 ? 67 : 13,
+      ) +
+      stroke(
+        "M-50 457C197 332 377 477 277 499C160 549 277 636 551 602C885 580 1007 738 1233 640",
+        lit,
+        i === 6 ? 31 : 6,
+      ) +
+      list(15, (k) =>
+        g(
+          k % 2 ? 83 + ((k * 331) % 180) : 890 + ((k * 111) % 281),
+          357 + ((k * 33) % 472),
+          0.6 + ((k * 17) % 10) / 9,
+          i === 6
+            ? oval(0, 0, 11, 4, "#fff8fc")
+            : sweep("M-23 0Q-10-9-8 4Q0-21 9-23Q2 3 16 0L26-9L18 7H-10Z", c[8]),
+        ),
+      )
+    );
+  if (i === 5)
+    return (
+      terraces +
+      list(5, (k) =>
+        g(
+          (k * 313 + 67) % 1200,
+          295 + ((k * 193) % 540),
+          0.74 + (k % 2) * 0.35,
+          stroke("M0 0C107 43 254-57 178-57C107-57 167 18 314 7M30 24Q62 36 232 31", lit, 6),
+        ),
+      )
+    );
+  const floor = list(7, (k) => {
+    const y = 274 + k * 88;
+    return stroke(
+      "M-40 " + y + "H1250M" + (k % 2 ? 114 : 0) + " " + y + "v46m246-46v46m246-46v46m246-46v46m246-46v46",
+      lit,
+      4,
+    );
+  });
+  if (i === 0)
+    return (
+      floor +
+      list(2, (j) =>
+        stroke(
+          "M-50 " +
+            (394 + j * 24) +
+            " C300 " +
+            (558 + j * 24) +
+            " 782 " +
+            (206 + j * 24) +
+            " 1280 " +
+            (533 + j * 24),
+          lit,
+          7,
+        ),
+      ) +
+      stroke("M-50 406C300 570 782 218 1280 545", shade, 47, 'stroke-dasharray="4 38"')
+    );
+  return (
+    floor +
+    terraces +
+    list(6, (k) =>
+      g(
+        65 + 227 * k,
+        385 + 98 * (k % 4),
+        1,
+        stroke("M-44-14L0-32L44-14L0 4Z", lit, 4) + oval(0, -14, 12, 6, lit),
+      ),
+    )
+  );
+}
 const skies = new Map();
-export function panorama(i) {
-  if (skies.has(i)) return skies.get(i);
+export function panorama(i, detailed = false) {
+  const key = 2 * i + Number(detailed);
+  if (skies.has(key)) return skies.get(key);
   const c = colors[i],
     sea = [1, 4].includes(i),
     night = [0, 6, 7, 9, 11].includes(i);
@@ -143,11 +286,11 @@ export function panorama(i) {
  </defs><path d="M0 0H1200V385H0Z" fill="url(#lxSky)"/>
  ${effects}<g class="lx-twinkle">${sparkle}</g>
  <g class="lx-clouds" opacity=".32">${list(5, (k) => g(202 * k + 42, 67 + ((k * 91 + i * 46) % 114), [0.76, 1, 0.5, 0.79, 1.24][k], cloud))}</g>
- ${setting(i, c)}${path(coast, "url(#lxGround)")}${ripples}${reflected}
+ ${setting(i, c)}${path(coast, "url(#lxGround)")}${detailed ? `<g opacity=".14">${floorArt(i, c)}</g>` : ""}${ripples}${reflected}
  ${i === 2 || i === 8 ? bough(0, 0, 1, c[3]) + bough(1200, 0, -1, c[3]) : ""}
  </svg>`;
   const result = `<div class="lx-panorama" aria-hidden="true" style="--sun:${c[4]};--haze:${c[1]};--basalt:${c[6]}">${skyArt}<i class="lx-sun"></i><i class="lx-wash"></i></div>`;
-  skies.set(i, result);
+  skies.set(key, result);
   return result;
 }
 export function backdrop(world) {
@@ -158,5 +301,5 @@ export function backdrop(world) {
 }
 
 export function walker() {
-  return `<div class="lx-traveller" aria-hidden="true"><div class="lx-bounce"><i class="lx-boot"></i><i class="lx-boot"></i><i class="lx-wrap"></i>${portrait(9, "happy")}<svg class="lx-glass" viewBox="0 0 54 63"><path d="M23 37L11 57" stroke="#462441" stroke-linecap="round" stroke-width="12"/><path d="M23 37L11 57" stroke="#ffbd48" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="24" r="19" fill="#58d7ff" fill-opacity=".65" stroke="#4b2043" stroke-width="8"/><circle cx="30" cy="24" r="19" stroke="#ffdf64" stroke-width="4" fill="none"/><path d="M18 22Q19 14 28 12" stroke="white" fill="none" stroke-width="4" stroke-linecap="round"/></svg></div></div>`;
+  return `<div class="lx-traveller" aria-hidden="true"><i class="dt-shadow"></i><div class="lx-bounce"><i class="lx-boot"></i><i class="lx-boot"></i><i class="lx-wrap"></i>${portrait(9, "happy")}<svg class="lx-glass" viewBox="0 0 54 63"><path d="M23 37L11 57" stroke="#462441" stroke-linecap="round" stroke-width="12"/><path d="M23 37L11 57" stroke="#ffbd48" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="24" r="19" fill="#58d7ff" fill-opacity=".65" stroke="#4b2043" stroke-width="8"/><circle cx="30" cy="24" r="19" stroke="#ffdf64" stroke-width="4" fill="none"/><path d="M18 22Q19 14 28 12" stroke="white" fill="none" stroke-width="4" stroke-linecap="round"/></svg></div></div>`;
 }
