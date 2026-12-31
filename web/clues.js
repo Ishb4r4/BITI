@@ -277,14 +277,19 @@ function question(p, s, tr) {
           ? tr("Veja a fila. Quando souber, toque em Pronto.", "Study the row. When you’re ready, tap Ready.")
           : tr("Toque nos desenhos na mesma ordem.", "Tap the pictures in the same order."),
         s.preview
-          ? tr(
-              "Desta vez vou esconder a fila. Pode olhar sem pressa.",
-              "This time I’ll hide the row. Take all the time you need.",
-            )
+          ? s.assisted
+            ? tr(
+                "A fila voltou! Você pode continuar de onde parou.",
+                "There it is! Keep going where you left off.",
+              )
+            : tr(
+                "Desta vez vou esconder a fila. Pode olhar sem pressa.",
+                "This time I’ll hide the row. Take all the time you need.",
+              )
           : step
             ? tr(`Já temos ${step} de ${seq}. Qual vem agora?`, `${step} of ${seq} done. Which comes next?`)
             : p.rank >= 3
-              ? tr("A fila sumiu. Se esquecer, use Rever.", "The row is hidden. Use Peek if you forget.")
+              ? tr("Rever mostra a fila e vale como dica.", "Peek shows the row and counts as a hint.")
               : tr(
                   "Comece pela esquerda. Um toque para cada figura.",
                   "Start on the left. One tap per picture.",

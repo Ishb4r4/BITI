@@ -126,7 +126,14 @@ function action(run, tr, revisit) {
   }
   if (s.preview) return "";
   const study = p.kind === "echo" && p.rank >= 3;
-  const peek = study ? control("look", icon("eye") + tr("Rever", "Peek"), "q-hint") : "";
+  const peek = study
+    ? control(
+        "look",
+        icon("eye") + tr("Rever", "Peek"),
+        "q-hint",
+        tr("Rever a fila. Conta como dica.", "Peek at the row. Counts as a hint."),
+      )
+    : "";
   const hint =
     s.help === 2
       ? ""

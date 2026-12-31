@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { things } from "../src/platform.mjs";
-import { levels, puzzle, initial, move, target, span, canTap } from "../src/trail.mjs";
+import { levels, puzzle, initial, move, target, span, canTap, gold } from "../src/trail.mjs";
 import {
   readBook,
   importTrail,
@@ -289,6 +289,24 @@ test("Remixes draw without replacement, favor missing stars and cannot touch the
     const upgraded = collect(book, missing, levels[missing - 1].length - 1, true);
     assert.deepEqual(upgraded, make(count));
   }
+});
+
+test("Memory explains the cost of another look and preserves progress after it", () => {
+  const p = puzzle(66);
+  const start = move(p, initial(p), "study");
+  const [pt, en] = langs.map((tr) => promptFor({ p, s: start }, tr).note);
+  assert.match(pt, /Rever.*dica/i);
+  assert.match(en, /Peek.*hint/i);
+  const first = move(p, start, target(p, start));
+  const again = move(p, move(p, first, "look"), "study");
+  assert.deepEqual(again.hits, first.hits);
+  const finish = (s) => {
+    for (let i = 0; i < p.answers.length && !s.solved; i++) s = move(p, s, target(p, s));
+    assert.ok(s.solved);
+    return gold(s);
+  };
+  assert.equal(finish(first), true);
+  assert.equal(finish(again), false);
 });
 
 test("Help, study, recoveries and later acknowledgements all have two readable translations", () => {

@@ -333,7 +333,7 @@ export function album({ book, tr, status = "", pending = null, saved = true }) {
    <div class="lx-bar">${control("unfold", icon("back") + tr("Mapa", "Map"), "lx-leave")}<span>${cleanStops(book)} ${icon("star")}</span><div class="q-controls">${control("sound", "")}${control("language", tr("EN", "PT"), "", tr("Play in English", "Jogar em português"))}</div></div>
    <h1 tabindex="-1">${tr("As 12 lanternas", "The 12 lanterns")}</h1>
    <p>${book.marks.length}/${total} ${tr("fases resolvidas", "levels solved")}. ${tr("Acenda uma luz a cada 10 fases.", "Light a lantern every 10 levels.")}</p>
-   <p class="lx-guide">${tr("Toque num lugar para ver o mapa. Acerte sem erro ou dica para ganhar uma estrela.", "Pick a place to see its map. Earn a star by solving without mistakes or hints.")}</p>
+   <p class="lx-guide">${tr("Toque num lugar para ver o mapa. Ganhe uma estrela acertando tudo sem usar Dica ou Rever.", "Pick a place to see its map. Get every answer right without Hint or Peek to earn a star.")}</p>
    ${practice}
    ${notebook(book, tr)}
    <div class="lx-stamps">${stamps(book, tr)}</div>
