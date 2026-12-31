@@ -100,6 +100,35 @@ test("Campaign has the planned climb, followed by a shorter breather before each
   assert.equal(new Set(at(120).map((p) => p.kind)).size, 12);
 });
 
+test("On the first journey, a fixed slot cannot solve three single-answer questions or both opening lessons", () => {
+  let previous = -1,
+    streak = 0;
+  const openings = new Map();
+  for (let id = 1; id <= levels.length; id++) {
+    for (const p of at(id)) {
+      // Multiple taps and rotating wires are different interactions. A
+      // walk still counts as a choice, although its cells cannot be moved.
+      if (p.answers?.length !== 1) {
+        previous = -1;
+        streak = 0;
+        continue;
+      }
+      const k = p.answers[0];
+      const here = `level ${id}, clue ${p.part + 1} (${p.kind})`;
+      const lessons = openings.get(p.kind) || [];
+      if (lessons.length < 2) {
+        if (lessons.length) assert.notEqual(k, lessons[0], "repeated opening slot: " + here);
+        lessons.push(k);
+        openings.set(p.kind, lessons);
+      }
+      streak = k === previous ? streak + 1 : 1;
+      assert.ok(streak < 3, "three identical slots ending at " + here);
+      previous = k;
+    }
+  }
+  assert.equal(openings.size, 10);
+});
+
 test("Seventeen pairs survive their middle step and end up in the matching receipt or witness list", () => {
   for (const v of [0, 1, 17, 71, 301, 931, 0xdeadbeef, 0xffffffff]) {
     let pairs = 0;

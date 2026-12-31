@@ -150,6 +150,12 @@ function receipt(p, prev, older, { mix, draw }) {
   p.answers = [numbers.indexOf(total)];
 }
 
+// The fixed first journey is also a sequence of gestures. Direct a few
+// opening layouts so the same slot cannot answer both first lessons or
+// three single-answer questions in a row. The regression test checks the
+// whole route. Keep the passenger, stamp, decoys and remixes unchanged.
+const openingSlot = { 7: 0, 9: 0, 20: 3, 44: 2, 82: 0, 104: 3, 106: 2 };
+
 function authored(p, { mix }, silhouettes) {
   // This market case is the first true two-stamp deduction. The first
   // journey is about banana ice cream. Replays change both facts.
@@ -176,6 +182,13 @@ function authored(p, { mix }, silhouettes) {
     }
   }
   if (p.variant) return;
+  const seat = openingSlot[p.id];
+  if (p.part === 0 && seat !== undefined) {
+    const choices = p.rows || p.options;
+    const [prior] = p.answers;
+    [choices[prior], choices[seat]] = [choices[seat], choices[prior]];
+    p.answers = [seat];
+  }
   if (p.id === 32) {
     p.wanted = ["duck"];
     p.grid = ["duck", "ball", "apple", "duck", "mug", "duck", "apple", "bell"];
