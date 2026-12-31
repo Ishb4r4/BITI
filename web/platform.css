@@ -941,7 +941,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
     font-size: clamp(16px, 2.55svh, 21px);
   }
 }
-@media (max-height: 510px), (min-width: 506px) and (max-height: 620px) {
+@media (max-height: 510px), (min-width: 480px) and (max-height: 620px) {
   #platform {
     --slot: clamp(74px, min(26vw, 33svh), 197px);
     --face: clamp(58px, 21.5svh, 137px);
@@ -1093,7 +1093,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
     height: 13%;
   }
 }
-@media (min-width: 506px) and (min-height: 481px) and (max-height: 620px) {
+@media (min-width: 480px) and (min-height: 481px) and (max-height: 620px) {
   .q-cap {
     padding: 10px 14px 0;
   }
@@ -1134,7 +1134,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
     font-size: 15px;
   }
 }
-@media (max-height: 510px) and (max-width: 505px) {
+@media (max-height: 510px) and (max-width: 479px) {
   .q-cap {
     position: relative;
     grid-template-columns: 1fr auto 1fr;
@@ -1385,7 +1385,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
   }
 }
 
-@media (max-height: 510px), (min-width: 506px) and (max-height: 620px) {
+@media (max-height: 510px), (min-width: 480px) and (max-height: 620px) {
   #platform .q-controls button {
     background: #0c1336ba;
     border: 1px solid #e8ddfc57;
@@ -1416,7 +1416,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
 }
 
 /* Small windows and split view keep the answer and the replay in thumb reach. */
-@media (min-width: 401px) and (max-width: 505px) and (min-height: 511px) and (max-height: 599px) {
+@media (min-width: 401px) and (max-width: 479px) and (min-height: 511px) and (max-height: 599px) {
   #platform {
     --face: 17svh;
     --label: 20px;
@@ -1438,7 +1438,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
     font-size: 18px;
   }
 }
-@media (max-height: 510px) and (max-width: 505px) {
+@media (max-height: 510px) and (max-width: 479px) {
   #platform {
     --slot: clamp(69px, 29vw, 128px);
     --face: clamp(58px, min(20svh, 26vw), 97px);
@@ -1636,7 +1636,7 @@ body.quick-open > :is(#top, #scenery, #main, #extras) {
   line-height: 1.1;
   margin: 0 0 3px;
 }
-@media (max-height: 510px), (min-width: 506px) and (max-height: 620px), (max-width: 319px) {
+@media (max-height: 510px), (min-width: 480px) and (max-height: 620px), (max-width: 319px) {
   .q-speaker {
     position: absolute;
     width: 1px;

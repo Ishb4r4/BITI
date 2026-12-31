@@ -390,6 +390,7 @@ test("silhouettes offer different clues without naming the object in either lang
 test("twelve distinct trails leave room for a walker, level numbers and 44px controls", () => {
   for (const [w, h] of [
     [390, 602],
+    [480, 173],
     [820, 630],
     [970, 354],
     [844, 236],
@@ -397,7 +398,7 @@ test("twelve distinct trails leave room for a walker, level numbers and 44px con
     assert.equal(new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(track(w, h, i).path))).size, 12);
   }
   for (let w = 320; w < 2049; w += 40) {
-    for (let h = w < 506 ? 257 : 173; h < 1480; h += 14) {
+    for (let h = w < 480 ? 257 : 173; h < 1480; h += 14) {
       for (let i = 0; i < 12; i++) {
         const { path, d } = track(w, h, i);
         const radius = Math.max(44, d) / 2;

@@ -1074,7 +1074,7 @@
     --person: min(calc(84vw / var(--size)), 23svh);
   }
 }
-@media (max-width: 505px) {
+@media (max-width: 479px) {
   .lx-stage .lx-question p {
     font-size: clamp(16px, 4.43vw, 19px);
   }
@@ -1097,7 +1097,7 @@
     height: clamp(44px, 7.15svh, 65px);
   }
 }
-@media (max-aspect-ratio: 9/10), (max-width: 505px) {
+@media (max-aspect-ratio: 9/10), (max-width: 479px) {
   .lx-cast[data-count="4"] {
     --person: min(42vw, 26svh, 225px);
     grid-template-columns: repeat(2, var(--person));
@@ -1215,7 +1215,7 @@
     font-size: 26px;
   }
 }
-@media (max-height: 610px) and (max-width: 505px) {
+@media (max-height: 610px) and (max-width: 479px) {
   .lx-stage .q-note {
     font-size: 14px;
   }
@@ -1267,7 +1267,7 @@
     opacity: 0.6;
   }
 }
-@media (min-height: 511px) and (max-height: 566px) and (max-width: 505px) {
+@media (min-height: 511px) and (max-height: 566px) and (max-width: 479px) {
   #platform.lx .q-console {
     --face: min(30vw, 17svh);
     --tail: 17px;
@@ -1285,7 +1285,7 @@
     gap: 4px;
   }
 }
-@media (max-height: 566px) and (max-width: 505px) {
+@media (max-height: 566px) and (max-width: 479px) {
   .lx-stage .q-dock {
     position: relative;
     inset: auto;
@@ -1349,7 +1349,7 @@
     font-size: 14px;
   }
 }
-@media (min-width: 506px) and (max-height: 620px) {
+@media (min-width: 480px) and (max-height: 620px) {
   #platform.lx .lx-stage {
     --right: min(56vw, 120svh);
     --unit: min(12svh, 9vw);
@@ -1570,7 +1570,7 @@
     flex-direction: column;
   }
 }
-@media (max-width: 640px) and (max-height: 620px) and (min-width: 506px) {
+@media (max-width: 640px) and (max-height: 620px) and (min-width: 480px) {
   .lx-stage .lx-leave {
     font-size: 0;
     padding: 0;

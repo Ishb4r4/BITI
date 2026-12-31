@@ -159,7 +159,7 @@ function question(p, s, tr) {
     case "bag":
       return [
         tr("Quem mentiu?", "Who lied?"),
-        tr("Toque na mala com um desenho trocado.", "Tap the bag that doesn’t match its bubble."),
+        tr("Toque na mala com um desenho trocado.", "Tap the bag that doesn’t match."),
         !p.variant && p.id <= 5
           ? tr(...levelOne[p.id - 1])
           : p.rank === 3

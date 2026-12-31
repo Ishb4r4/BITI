@@ -297,7 +297,7 @@
     padding: 6px 9px;
   }
 }
-@media (max-width: 505px) and (max-height: 700px) {
+@media (max-width: 479px) and (max-height: 700px) {
   #platform.lx[data-chain="yes"] .lx-play {
     --pitch: 10px;
     padding-top: 8px;
@@ -341,7 +341,7 @@
     border-width: 3px;
   }
 }
-@media (max-width: 505px) and (max-height: 610px) {
+@media (max-width: 479px) and (max-height: 610px) {
   #platform.lx[data-chain="yes"] .dt-brief {
     margin-top: 6px;
   }
@@ -372,7 +372,7 @@
     --matrix-gap: 4px;
   }
 }
-@media (max-width: 505px) and (max-height: 540px) {
+@media (max-width: 479px) and (max-height: 540px) {
   #platform.lx[data-chain="yes"] .dt-label .dt-seal {
     --mark: 25px;
   }
@@ -394,7 +394,7 @@
     padding: 4px;
   }
 }
-@media (min-width: 506px) and (max-height: 620px) {
+@media (min-width: 480px) and (max-height: 620px) {
   /* The label and two controls sit outside the question in a low window. */
   #platform.lx .q-console .q-cap {
     background: none;
@@ -449,7 +449,7 @@
     gap: 5px;
   }
   #platform.lx[data-chain="yes"][data-kind="walk"] .dt-ledger {
-    --cell: clamp(21px, 6.8svh, 36px);
+    --cell: min(clamp(21px, 6.8svh, 36px), calc((var(--sheet) - 86px) / var(--length) - 3px));
     padding: 3px 6px;
     gap: 3px;
   }
@@ -492,7 +492,7 @@
     --mark: clamp(33px, 10svh, 48px);
   }
 }
-@media (max-width: 505px) and (max-height: 505px) {
+@media (max-width: 479px) and (max-height: 505px) {
   #platform.lx[data-chain="yes"][data-kind="walk"] .lx-stage .q-dock {
     min-height: 54px;
     padding-block: 3px;
@@ -506,7 +506,7 @@
     --matrix-gap: 4px;
   }
 }
-@media (min-width: 506px) and (min-height: 621px) {
+@media (min-width: 480px) and (min-height: 621px) {
   #platform.lx[data-chain="yes"]:is([data-kind="shade"], [data-kind="mirror"]) .lx-options.rows {
     width: min(79vw, 82svh, 920px);
     grid-template-columns: repeat(2, minmax(0, 1fr));

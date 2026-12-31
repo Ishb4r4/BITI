@@ -191,7 +191,7 @@ const middle = [
 
 export function track(w, h, world) {
   const ratio = w / h;
-  const shape = ratio > 3.25 ? "flat" : ratio > 1.66 && w >= 506 ? "wide" : ratio > 1.06 ? "mid" : "tall";
+  const shape = ratio > 3.25 ? "flat" : ratio > 1.66 && w >= 480 ? "wide" : ratio > 1.06 ? "mid" : "tall";
   const vertical = shape === "tall",
     square = shape === "mid";
   const flip = world % 2 === 1;
@@ -215,5 +215,20 @@ export function track(w, h, world) {
         ])
       : ridgeX.map((x, i) => [x, profile[i]]);
   const path = coords.map(([x, y]) => [((flip ? 100 - x : x) * w) / 100, Math.max((y * h) / 100, clearance)]);
+  if (shape === "wide" && w < 506) {
+    // On a 480px ridge the usual 9.8% pitch is under 48px. Even out the
+    // spare space after reserving a 50px centre distance for each pair.
+    const gaps = path.slice(1).map(([, y], i) => {
+      const dy = y - path[i][1];
+      return Math.sqrt(Math.max(44 ** 2, 50 ** 2 - dy ** 2));
+    });
+    const margin = 27;
+    const spare = (w - 2 * margin - gaps.reduce((a, b) => a + b, 0)) / gaps.length;
+    let x = margin;
+    path.forEach((point, i) => {
+      if (i) x += gaps[i - 1] + spare;
+      point[0] = flip ? w - x : x;
+    });
+  }
   return { shape, flip, d, path, start: [flip ? w + 56 : -56, h * 0.91] };
 }

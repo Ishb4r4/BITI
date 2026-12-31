@@ -608,7 +608,7 @@
     min-height: 314px;
   }
 }
-@media (max-width: 505px) and (max-height: 565px) {
+@media (max-width: 479px) and (max-height: 565px) {
   .lx-map .lx-destination {
     min-height: 58px;
     padding-block: 2px;
@@ -628,7 +628,7 @@
     padding-block: 4px;
   }
 }
-@media (min-width: 506px) and (max-height: 550px) {
+@media (min-width: 480px) and (max-height: 550px) {
   .lx-map {
     padding-top: env(safe-area-inset-top);
   }
@@ -1063,7 +1063,7 @@
   }
 }
 
-@media (max-height: 720px) and (min-width: 506px) {
+@media (max-height: 720px) and (min-width: 480px) {
   .lx-celebrate {
     padding: 8px 12px;
   }
@@ -1124,7 +1124,7 @@
     font-size: 15px;
   }
 }
-@media (max-width: 505px) and (max-height: 650px) {
+@media (max-width: 479px) and (max-height: 650px) {
   .lx-ending {
     gap: 8px;
   }

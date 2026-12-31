@@ -311,7 +311,37 @@ async function light() {
   await tab.close();
   console.log(name, "12 district rewards, completed maps and reduced motion passed");
 }
+async function shortWindow() {
+  const tab = await page("reduce", "en");
+  for (const [width, height, id, part] of [
+    [480, 320, 10, 0],
+    [480, 320, 35, 2],
+    [480, 320, 116, 0],
+    [480, 615, 115, 3],
+    [506, 620, 115, 3],
+  ]) {
+    await tab.setViewportSize({ width, height });
+    await choose(tab, id, part);
+    const visible = await tab.evaluate(async () => {
+      await document.fonts.ready;
+      return [
+        ...document.querySelectorAll("#platform button,.dt-row,.dt-print,.dt-ledger,.lx-comment"),
+      ].every((node) => {
+        const b = node.getBoundingClientRect();
+        if (!b.width) return true;
+        if (b.top < -0.5 || b.left < -0.5 || b.bottom > innerHeight + 0.5 || b.right > innerWidth + 0.5)
+          return false;
+        return node.tagName !== "BUTTON" || (b.width >= 43.95 && b.height >= 43.95);
+      });
+    });
+    assert.ok(visible, "Clue or control outside " + width + "x" + height + " in " + id);
+    await solve(tab, puzzle(id, part, 0));
+  }
+  await tab.close();
+  console.log(name, "narrow train, stamps, double bag and six-step routes passed");
+}
 try {
+  await shortWindow();
   await migrate();
   await linked();
   await replay();
