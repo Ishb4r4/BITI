@@ -1,86 +1,138 @@
-// The route has no wallet and never touches the train, club or sprint saves.
-// Each character is a solved stage. 1 means solved, 2 a clean investigation.
-import { total, perWorld, isLevel, levels, puzzle, move, initial, turn } from "./trail.mjs";
-// Separate namespaces keep an open 2.3 tab from writing its old part
-// index over a different case. We keep the earlier book, read only.
+// A mark is the best result for one whole level. The ceiling is the best
+// score still possible for the unfinished level. Each clue can only lower it.
+import { total, perWorld, isLevel, levels, puzzle, move, initial, turn, award, potential } from "./trail.mjs";
 export const oldTrailKey = "biti.lights.1";
-export const trailKey = "biti.lights.2";
-export const tripKey = "biti.lights.session.2";
-const format = "BITI-LIGHTS-2";
-export const empty = () => ({ marks: "", step: 0, helped: false });
+export const priorTrailKey = "biti.lights.2";
+export const trailKey = "biti.lights.3";
+export const tripKey = "biti.lights.session.3";
+const format = "BITI-LIGHTS-3";
+const isScore = (x) => Number.isInteger(x) && x >= 1 && x <= 3;
+export const empty = () => ({ marks: "", step: 0, ceiling: 3 });
 export const nextStop = (book) => Math.min(book.marks.length + 1, total);
-export const cleanStops = (book) => book.marks.split("2").length - 1;
+export const cleanStops = (book) => book.marks.split("3").length - 1;
+export const starCount = (book, world) => {
+  const start = world === undefined ? 0 : world * perWorld;
+  const marks = world === undefined ? book.marks : book.marks.slice(start, start + perWorld);
+  let n = 0;
+  for (const digit of marks) n += Number(digit);
+  return n;
+};
+export function missingStar(book, world) {
+  const start = world === undefined ? 0 : world * perWorld;
+  const marks = world === undefined ? book.marks : book.marks.slice(start, start + perWorld);
+  const first = marks.indexOf("1");
+  const index = first === -1 ? marks.indexOf("2") : first;
+  return index === -1 ? null : start + index + 1;
+}
 export function validBook(x) {
-  return (
+  return Boolean(
     x &&
     typeof x.marks === "string" &&
     x.marks.length <= total &&
-    !/[^12]/.test(x.marks) &&
+    !/[^123]/.test(x.marks) &&
     Number.isInteger(x.step) &&
     x.step >= 0 &&
     x.step < (levels[x.marks.length]?.length || 1) &&
-    typeof x.helped === "boolean" &&
-    (!x.helped || x.step > 0)
+    isScore(x.ceiling) &&
+    (x.step > 0 || x.ceiling === 3),
   );
 }
-export function readBook(raw, legacy = false) {
+// The two earlier releases wrote 1 for solved (no breakdown) and 2 for
+// a perfect result. Their keys stay read-only, including while tabs coexist.
+function upgrade(x, oldest) {
+  const { marks, step, helped } = x;
+  if (
+    typeof marks !== "string" ||
+    marks.length > 120 ||
+    /[^12]/.test(marks) ||
+    typeof helped !== "boolean" ||
+    !Number.isInteger(step) ||
+    step < 0 ||
+    (!step && helped)
+  )
+    return null;
+  const id = marks.length + 1;
+  const width = oldest
+    ? id === 120
+      ? 4
+      : id >= 90 && id % 10 === 0
+        ? 3
+        : id >= 20 && id % 10 === 0
+          ? 2
+          : 1
+    : id > 120
+      ? 1
+      : levels[id - 1].length;
+  if (step >= width) return null;
+  // Oldest multipart checkpoints used different stops. 2.4 had the same
+  // clue counts as 2.5. Keep its progress, without inventing a clean run.
+  return { marks: marks.replaceAll("2", "3"), step: oldest ? 0 : step, ceiling: oldest || !helped ? 3 : 1 };
+}
+export function readBook(raw, source = trailKey) {
   if (typeof raw !== "string" || raw.length > 320) return null;
   try {
     const x = JSON.parse(raw);
-    if (!validBook(x)) return null;
-    const { marks, step, helped } = x;
-    if (legacy || x.format === "BITI-LIGHTS-1") {
-      // A solved level is permanent. A partly solved old gate now starts
-      // at clue one: old actions would select unrelated evidence.
-      const id = marks.length + 1;
-      const parts = id === 120 ? 4 : id >= 90 && id % 10 === 0 ? 3 : id >= 20 && id % 10 === 0 ? 2 : 1;
-      if (step >= parts) return null;
-      return { marks, step: 0, helped: false };
-    }
-    return { marks, step, helped };
+    if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+    if (source === oldTrailKey || source === true || x.format === "BITI-LIGHTS-1") return upgrade(x, true);
+    if (source === priorTrailKey || x.format === "BITI-LIGHTS-2") return upgrade(x, false);
+    if ((x.format !== undefined && x.format !== format) || !validBook(x)) return null;
+    const { marks, step, ceiling } = x;
+    return { marks, step, ceiling };
   } catch {
     return null;
   }
 }
-// Tab merges are commutative, monotonic and idempotent. Old stages can
-// improve a medal but never move another player's frontier backwards.
+// Replays, imports and simultaneous tabs can only improve a result.
 export function mergeBook(a, b) {
   if (!b) return a;
-  if (a.marks.length < b.marks.length) return mergeBook(b, a);
+  const lead =
+    a.marks.length !== b.marks.length
+      ? a.marks.length > b.marks.length
+        ? a
+        : b
+      : a.step !== b.step
+        ? a.step > b.step
+          ? a
+          : b
+        : a.ceiling >= b.ceiling
+          ? a
+          : b;
   let marks = "";
-  for (let i = 0; i < a.marks.length; i++) marks += a.marks[i] === "2" || b.marks[i] === "2" ? "2" : "1";
-  if (a.marks.length > b.marks.length || a.step > b.step) return { ...a, marks };
-  if (a.step < b.step) return { ...b, marks };
-  return { marks, step: a.step, helped: a.helped && b.helped };
+  for (let i = 0; i < lead.marks.length; i++) marks += Math.max(a.marks[i] || 0, b.marks[i] || 0);
+  return { ...lead, marks };
 }
-export function collect(book, id, part, clean) {
-  if (!isLevel(id) || !Number.isInteger(part) || !levels[id - 1][part] || typeof clean !== "boolean")
-    return book;
-  const old = id <= book.marks.length;
+export const scoreOf = (run) => Math.min(run.ceiling, award(run.s));
+// Preview the real transition without changing the puzzle or its input log.
+export const afterHelp = (run, key) => Math.min(run.ceiling, potential(move(run.p, run.s, key)));
+export function collect(book, id, part, score) {
+  if (!isLevel(id) || !Number.isInteger(part) || !levels[id - 1][part] || !isScore(score)) return book;
   const end = part + 1 === levels[id - 1].length;
-  if (old) {
-    if (!end || !clean || book.marks[id - 1] === "2") return book;
-    return { ...book, marks: book.marks.slice(0, id - 1) + "2" + book.marks.slice(id) };
+  if (id <= book.marks.length) {
+    if (!end || score <= Number(book.marks[id - 1])) return book;
+    return { ...book, marks: book.marks.slice(0, id - 1) + score + book.marks.slice(id) };
   }
   if (id !== book.marks.length + 1 || book.step !== part) return book;
-  const helped = book.helped || !clean;
-  if (!end) return { ...book, step: part + 1, helped };
-  return { marks: book.marks + (helped ? "1" : "2"), step: 0, helped: false };
+  const ceiling = Math.min(book.ceiling, score);
+  if (!end) return { ...book, step: part + 1, ceiling };
+  return { ...empty(), marks: book.marks + ceiling };
 }
 export function exportTrail(book) {
   if (!validBook(book)) throw Error("Invalid travel book");
-  const { marks, step, helped } = book;
-  return JSON.stringify({ format, marks, step, helped });
+  const { marks, step, ceiling } = book;
+  return JSON.stringify({ format, marks, step, ceiling });
 }
 export function importTrail(raw) {
   const x = readBook(raw);
   if (!x || (!x.marks.length && !x.step)) return null;
   const unpacked = JSON.parse(raw);
-  if (![format, "BITI-LIGHTS-1"].includes(unpacked.format) || Object.keys(unpacked).length !== 4) return null;
+  if (
+    ![format, "BITI-LIGHTS-2", "BITI-LIGHTS-1"].includes(unpacked.format) ||
+    Object.keys(unpacked).length !== 4
+  )
+    return null;
   return x;
 }
-// After one lantern, revisit only completed stages. A deck empties before
-// repeating; prefer missed stars and a different opening action when possible.
+// A remix draws only finished levels, favoring the most room to improve.
 export function canRemix(book, id = 1) {
   return book.marks.length >= perWorld && isLevel(id) && id <= book.marks.length;
 }
@@ -90,8 +142,8 @@ export function remix(book, cards, previous, sample = Math.random()) {
   if (!deck.length) deck = Array.from({ length: book.marks.length }, (_, i) => i + 1);
   const other = deck.filter((id) => id !== previous?.id);
   const possible = other.length ? other : deck;
-  const stars = possible.filter((id) => book.marks[id - 1] === "1");
-  const pool = stars.length ? stars : possible;
+  const best = Math.min(...possible.map((id) => Number(book.marks[id - 1])));
+  const pool = possible.filter((id) => Number(book.marks[id - 1]) === best);
   const different = pool.filter((id) => levels[id - 1][0].kind !== previous?.kind);
   const options = different.length ? different : pool;
   const id = options[Math.floor(sample * options.length)];
@@ -102,13 +154,20 @@ export function stageRun(book, id = nextStop(book), variant = 0, bonus = false) 
   if (!isLevel(id) || id > nextStop(book)) throw RangeError("Stop not unlocked");
   const frontier = id === book.marks.length + 1;
   const p = puzzle(id, frontier ? book.step : 0, frontier ? 0 : variant);
-  return { p, s: initial(p), penalty: frontier && book.helped, log: [], bonus };
+  return { p, s: initial(p), ceiling: frontier ? book.ceiling : 3, log: [], bonus };
 }
 export function secondClue(run) {
-  const { p, s, penalty } = run;
+  const { p, s } = run;
   if (!s.solved || !levels[p.id - 1][p.part + 1]) return run;
   const next = puzzle(p.id, p.part + 1, p.variant);
-  return { p: next, s: initial(next), penalty: penalty || s.assisted || s.wrong, log: [], bonus: run.bonus };
+  return {
+    p: next,
+    s: initial(next),
+    ceiling: scoreOf(run),
+    log: [],
+    bonus: run.bonus,
+    ...(run.reel ? { reel: true } : {}),
+  };
 }
 // A child can spin a tile hundreds of times or look at a memory row again.
 // Keep the same visible state with a short, independently replayable log.
@@ -137,25 +196,63 @@ export function input(run, key) {
     return { ...run, s, log: log.slice(0, -1) };
   return { ...run, s, log: [...log, key] };
 }
+// A visit to the cinema can pause a live case. Keep the two tiny input
+// logs together so a reload can restore the replay AND the main clue.
+// Ordinary surprise rounds still give priority to the active journey.
+export function tripNote(run, paused) {
+  const next = run?.reel && run.s.solved ? secondClue(run) : run;
+  if (!paused) return note(next);
+  if (!next?.reel || next.s.solved) return note(paused);
+  return JSON.stringify([note(paused), note(next)]);
+}
+export function openTrip(book, raw) {
+  if (typeof raw !== "string" || raw[0] !== "[") return { run: resume(book, raw), paused: null };
+  try {
+    if (raw.length <= 2400) {
+      const pair = JSON.parse(raw);
+      if (pair.length === 2) {
+        const original = resume(book, pair[0]);
+        const replay = resume(book, pair[1]);
+        const paused = original?.p.id === book.marks.length + 1 ? original : null;
+        if (replay?.reel) return { run: replay, paused };
+        return { run: paused, paused: null };
+      }
+    }
+  } catch {
+    /* A corrupt session can't invalidate the saved journey. */
+  }
+  return { run: null, paused: null };
+}
 export function note(run) {
   if (!run || run.s.solved) return "";
   const {
     p: { id, variant, part },
-    penalty,
+    ceiling,
     log,
     bonus,
   } = run;
   // At most 96 interactions are replayed on load, never arbitrary state.
-  return JSON.stringify({ id, variant, part, penalty, log, bonus });
+  return JSON.stringify({
+    id,
+    variant,
+    part,
+    ceiling,
+    log,
+    bonus,
+    shown: run.s.shown,
+    ...(run.reel ? { reel: true } : {}),
+  });
 }
 export function resume(book, raw) {
   if (typeof raw !== "string" || !raw || raw.length > 1024) return null;
   try {
-    const { id, part, variant, penalty, log, bonus = false } = JSON.parse(raw);
+    const { id, part, variant, ceiling, log, bonus = false, shown = false, reel = false } = JSON.parse(raw);
     if (
       !Number.isInteger(variant) ||
       !Number.isInteger(part) ||
       typeof bonus !== "boolean" ||
+      typeof reel !== "boolean" ||
+      (reel && (bonus || !isLevel(id) || Math.ceil(id / perWorld) * perWorld > book.marks.length)) ||
       (bonus && !canRemix(book, id))
     )
       return null;
@@ -164,17 +261,31 @@ export function resume(book, raw) {
       id > nextStop(book) ||
       !Array.isArray(log) ||
       log.length > 96 ||
-      typeof penalty !== "boolean"
+      !isScore(ceiling) ||
+      (part === 0 && ceiling !== 3) ||
+      typeof shown !== "boolean"
     )
       return null;
     const frontier = id === book.marks.length + 1;
     if (frontier && (variant !== 0 || part !== book.step)) return null;
     const p = puzzle(id, part, variant);
-    let run = { p, s: initial(p), penalty: penalty || (frontier && book.helped), log: [], bonus };
+    let run = {
+      p,
+      s: initial(p),
+      ceiling: frontier ? Math.min(ceiling, book.ceiling) : ceiling,
+      log: [],
+      bonus,
+      ...(reel ? { reel: true } : {}),
+    };
     for (const k of log) {
       const next = input(run, k);
       if (next === run || next.s.solved) return null;
       run = next;
+    }
+    // A condensed wire log can omit a Show from before the last rotation.
+    if (shown && !run.s.shown) {
+      if (p.kind !== "wire" || !run.s.assisted) return null;
+      run = { ...run, s: { ...run.s, shown: true } };
     }
     return run;
   } catch {

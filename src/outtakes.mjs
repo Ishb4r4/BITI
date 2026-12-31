@@ -1,0 +1,155 @@
+// A place has one small scene after you light its lantern. Its punchline
+// belongs to that place alone. Never use these scores to lock the trail.
+// Guest, prop before/after, then setup, player action and punchline.
+export const outtakes = [
+  [
+    8,
+    "banana",
+    "banana",
+    ["A banana da Noa tocou de novo. Biti atendeu.", "Noa’s banana rang again. Biti picked up."],
+    ["Dizer “Alô?”", "Say “Hello?”"],
+    ["“Seu aparelho está fora de cacho.”", "“Sorry, you’ve reached the wrong bunch.”"],
+  ],
+  [
+    1,
+    "duck",
+    "duck",
+    ["Nino pôs um pato de borracha na ponta do farol.", "Nino put a rubber duck on top of the lighthouse."],
+    ["Acender o farol", "Turn on the light"],
+    [
+      "A sombra cobriu o porto. Os barcos responderam “QUÁ!”",
+      "A giant duck shadow fell over the harbor. The boats went QUACK!",
+    ],
+  ],
+  [
+    3,
+    "bell",
+    "bell",
+    ["Caju pediu silêncio no Bosque dos Ecos.", "Caju asked for silence in Echo Woods."],
+    ["Sussurrar “Psiu!”", "Whisper “Shh!”"],
+    [
+      "“PSIU! PSIU! PSIU!” Biti deu uma bronca no próprio eco.",
+      "“SHH! SHH! SHH!” Biti told his own echo to be quiet.",
+    ],
+  ],
+  [
+    0,
+    "apple",
+    "donut",
+    ["Rita trocou uma maçã por uma rosquinha.", "Rita swapped an apple for a doughnut."],
+    ["Conferir o troco", "Check the change"],
+    ["Biti guardou o buraco. “Uma lupa de bolso!”", "Biti kept the hole. “A pocket magnifying glass!”"],
+  ],
+  [
+    6,
+    "ball",
+    "fish",
+    [
+      "Algo redondo pulou da água e pediu um passe.",
+      "Something round jumped out of the water and asked for a pass.",
+    ],
+    ["Jogar a bola", "Pass the ball"],
+    [
+      "Um baiacu defendeu com a barriga. Goleiro do ano!",
+      "A pufferfish made a belly save. Keeper of the year!",
+    ],
+  ],
+  [
+    5,
+    "mug",
+    "rocket",
+    ["Zeca ligou o ventilador para esfriar o chocolate.", "Zeca turned on a fan to cool his cocoa."],
+    ["Ligar no máximo", "Turn it up"],
+    ["A caneca entrou em órbita. Ainda está quente.", "The mug is in orbit. The cocoa’s still hot."],
+  ],
+  [
+    4,
+    "ice",
+    "ice",
+    ["Lua trouxe sorvete ao Pico da Aurora.", "Lua brought ice cream to Aurora Peak."],
+    ["Dar uma lambida", "Take a lick"],
+    ["“Biti, onde foi parar a sua língua?” “Num thei!”", "“Biti, where’s your tongue?” “It’th thtuck!”"],
+  ],
+  [
+    2,
+    "bow",
+    "bow",
+    ["Olívia escolheu Biti para o papel de árvore.", "Olivia cast Biti as a tree."],
+    ["Abrir a cortina", "Raise the curtain"],
+    [
+      "“Esqueci a fala!” “Biti, você é uma árvore.” “Ufa.”",
+      "“I forgot my lines!” “Biti, you’re a tree.” “Phew.”",
+    ],
+  ],
+  [
+    9,
+    "flower",
+    "flower",
+    ["Biti convidou o reflexo dele para dançar.", "Biti asked his reflection to dance."],
+    ["Dar uma volta", "Do a spin"],
+    ["“Ei! Quem te ensinou TODOS os meus passos?”", "“Hey! Who taught you ALL my moves?”"],
+  ],
+  [
+    7,
+    "star",
+    "bell",
+    ["Sol achou uma estrela com um botão embaixo.", "Sol found a star with a button underneath."],
+    ["Apertar o botão", "Push the button"],
+    ["Dlim-dom! A Lua abriu a janela. “Quem é?”", "Ding-dong! The moon opened a window. “Who’s there?”"],
+  ],
+  [
+    3,
+    "gift",
+    "melon",
+    ["Caju trouxe uma caixa de nuvens para o voo.", "Caju brought a box of clouds along for the flight."],
+    ["Pesar a caixa", "Weigh the box"],
+    [
+      "“Pesam dez quilos?” “Tá bom, é uma melancia.”",
+      "“Twenty pounds of clouds?” “Okay, it’s a watermelon.”",
+    ],
+  ],
+  [
+    0,
+    "cake",
+    "cake",
+    ["Rita jurou que ninguém tinha provado o bolo.", "Rita swore nobody had tasted the cake."],
+    ["Olhar o bico do Biti", "Check Biti’s beak"],
+    [
+      "“Isso aqui? É bigode de chantili. Tá na moda!”",
+      "“This? It’s a whipped cream mustache. Very stylish!”",
+    ],
+  ],
+  [
+    8,
+    "gift",
+    "fish",
+    ["Uma carta da Noa chegou com cheiro de mar.", "A letter from Noa smelled like the sea."],
+    ["Abrir a carta", "Open the letter"],
+    ["“Querido Biti, segue em anexo o jantar.”", "“Dear Biti, please find dinner attached.”"],
+  ],
+  [
+    6,
+    "gem",
+    "duck",
+    [
+      "Pingo achou uma concha que repetia o som do mar.",
+      "Pingo found a shell that played the sound of the sea.",
+    ],
+    ["Chegar mais perto", "Listen closely"],
+    ["“QUÁ!” O pato do farol aprendeu a mergulhar.", "“QUACK!” That lighthouse duck learned to dive."],
+  ],
+  [
+    1,
+    "star",
+    "cake",
+    [
+      "Nino pediu um autógrafo para a estrela do filme.",
+      "Nino asked the star of the movie for an autograph.",
+    ],
+    ["Virar a câmera", "Turn the camera"],
+    [
+      "É você! O Biti até guardou um pedaço do bolo. Desta vez, inteiro.",
+      "It’s you! Biti saved you a slice of cake. A whole one this time.",
+    ],
+  ],
+];

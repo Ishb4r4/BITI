@@ -18,7 +18,7 @@ const btn = (p, id) => p.locator(`[data-lx="${id}"]`);
 const tap = (p, id) => btn(p, id).tap();
 const at = (p, id, part = 0) => p.locator(`#platform[data-level="${id}"][data-part="${part}"]`).waitFor();
 const read = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), trailKey);
-const bookOf = (solved, step = 0, rank = "2") => ({ marks: rank.repeat(solved), step, helped: false });
+const bookOf = (solved, step = 0, rank = "3") => ({ marks: rank.repeat(solved), step, ceiling: 3 });
 const muted = async (p) => {
   if ((await btn(p, "sound").getAttribute("aria-pressed")) === "true") await tap(p, "sound");
 };
@@ -130,10 +130,11 @@ async function wholeJourney() {
       steps += actions(data).length;
       clues++;
       const end = part === parts.length - 1;
+      assert.equal(await p.locator(".dt-scoreline .earned").count(), end ? 3 : 0, label + " stars");
       const wanted = end ? bookOf(id) : bookOf(id - 1, part + 1);
       assert.deepEqual(await read(p), wanted, label + " persisted before departure");
       if (!end) {
-        if (id === 120 && part === 1) {
+        if ((id === 120 && part === 1) || (id === 150 && [3, 7, 11].includes(part))) {
           await p.reload();
           await at(p, id, part + 1);
         } else await tap(p, "next");
@@ -142,11 +143,11 @@ async function wholeJourney() {
       if (id === total) {
         await tap(p, "next");
         await p.locator(".lx-celebrate").waitFor();
-        assert.equal(await p.locator(".lx-candles .lx-light").count(), 12);
-        assert.equal(await p.locator(".lx-ending strong").textContent(), "120 fases · 12 luzes · 120 ★");
+        assert.equal(await p.locator(".lx-candles .lx-light").count(), 15);
+        assert.equal(await p.locator(".lx-ending strong").textContent(), "150 fases · 15 luzes · 450 ★");
         await tap(p, "bonus");
         await p.locator('[data-screen="puzzle"]').waitFor();
-        assert.deepEqual(await read(p), bookOf(120));
+        assert.deepEqual(await read(p), bookOf(150));
         break;
       }
       if (id % 10 === 0 || id === 1) {
@@ -158,7 +159,7 @@ async function wholeJourney() {
         assert.equal(await ready.getAttribute("aria-current"), "step");
         assert.equal(
           await p.locator(".lx-destination small").textContent(),
-          "Lugar " + (getWorld(id + 1) + 1) + " / 12",
+          "Lugar " + (getWorld(id + 1) + 1) + " / 15",
         );
         assert.equal(await p.locator(".lx-stop").count(), 10);
         await ready.tap();
@@ -166,7 +167,7 @@ async function wholeJourney() {
     }
     if (id % 10 === 0) console.log(engine, "level", id, "complete");
   }
-  assert.equal(clues, 312);
+  assert.equal(clues, 450);
   await p.context().close();
   console.log(
     engine,
@@ -175,7 +176,7 @@ async function wholeJourney() {
     clues,
     "puzzles",
     steps,
-    "answer taps, 12 maps, party and surprise replay passed",
+    "answer taps, 15 maps, party and surprise replay passed",
   );
 }
 async function first() {
@@ -237,7 +238,7 @@ async function first() {
       ),
     );
   await p.keyboard.press(String(other + 1));
-  assert.equal((await read(p)).marks, "2");
+  assert.equal((await read(p)).marks, "3");
   await p.keyboard.press("Enter");
   await btn(p, "play").waitFor();
   await tap(p, "play");
@@ -323,7 +324,7 @@ async function portable() {
   const p = await create({ lang: "en", w: 844, h: 390 });
   await enter(p, "#map");
   await tap(p, "album");
-  assert.equal(await p.locator(".lx-post").count(), 12);
+  assert.equal(await p.locator(".lx-post").count(), 15);
   await p.locator(".lx-backup summary").click();
   assert.ok(await btn(p, "save-trip").isDisabled());
   const load = (raw) =>
@@ -342,7 +343,7 @@ async function portable() {
   assert.deepEqual(await read(p), older);
   await load(exportTrail(bookOf(19)));
   await tap(p, "accept");
-  const expected = { ...older, marks: "2".repeat(19) + "1".repeat(44) };
+  const expected = { ...older, marks: "3".repeat(19) + "1".repeat(44) };
   assert.deepEqual(await read(p), expected);
   const received = p.waitForEvent("download");
   await tap(p, "save-trip");
@@ -394,7 +395,7 @@ async function cluesAndKeys() {
         trailKey,
         tripKey,
         bookOf(variant ? n : n - 1),
-        variant ? { id: n, variant, part: 0, penalty: false, log: [] } : null,
+        variant ? { id: n, variant, part: 0, ceiling: 3, log: [], shown: false } : null,
       ],
     );
     await p.reload();
@@ -493,6 +494,7 @@ async function storageLimits() {
   await tap(p, "pick-0");
   assert.equal(await read(p), null);
   assert.equal(await p.locator(".lx-unsaved").innerText(), "Não salvo");
+  assert.equal(await p.locator(".dt-scoreline .dt-star.earned").count(), 3);
   await geometry(p, "no permanent storage");
   await tap(p, "map");
   assert.match(await p.locator("#lx-caption").innerText(), /Não salvou.*lanterna/);
@@ -515,11 +517,11 @@ async function storageLimits() {
   const received = p.waitForEvent("download");
   await tap(p, "save-trip");
   const download = await received;
-  assert.deepEqual(importTrail(await readFile(await download.path(), "utf8")), { ...bookOf(2), marks: "21" });
+  assert.deepEqual(importTrail(await readFile(await download.path(), "utf8")), { ...bookOf(2), marks: "32" });
   await p.evaluate(() => sessionStorage.setItem("allow-storage", "yes"));
   await p.reload();
   await btn(p, "level-3").waitFor();
-  assert.deepEqual(await read(p), { ...bookOf(2), marks: "21" });
+  assert.deepEqual(await read(p), { ...bookOf(2), marks: "32" });
   assert.equal(await p.evaluate((key) => sessionStorage.getItem(key), trailKey), null);
   assert.doesNotMatch(await p.locator("#lx-caption").textContent(), /Não salvou/);
   await p.context().close();

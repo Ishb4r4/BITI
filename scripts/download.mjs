@@ -69,17 +69,17 @@ footer a:hover,.switch:hover{background:#443357}
 </nav>
 <article class="ticket">
 <div class="top">
-<div class="stamp">${icon("moon")}<span lang="pt">As 12 lanternas</span><span lang="en">The 12 lanterns</span></div>
+<div class="stamp">${icon("moon")}<span lang="pt">As 15 lanternas</span><span lang="en">The 15 lanterns</span></div>
 <h1><span lang="pt">Leve o Biti com você</span><span lang="en">Take Biti with you</span></h1>
-${portrait(9,"happy")}
+${portrait(9, "happy")}
 </div>
 <div class="stub">
 <p lang="pt" data-local>Você já tem o jogo. Toque na mala com um desenho trocado. A história também funciona offline.</p>
 <p lang="en" data-local>You already have the game. Tap the bag that doesn’t match its bubble. The story works offline too.</p>
 <a class="btn" data-local href="index.html?lang=pt" lang="pt">${icon("play")}Abrir o jogo</a>
 <a class="btn" data-local href="index.html?lang=en" lang="en">${icon("play")}Play offline</a>
-<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. Leve as 120 fases, a partida rápida, a história e a música com você.</p>
-<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take all 120 levels, quick play, the story and the music with you.</p>
+<p data-remote lang="pt">Sem sinal no trem? Abra <strong>BITI.html</strong> no navegador. Leve as 150 fases, a partida rápida, a história e a música com você.</p>
+<p data-remote lang="en">No signal on the train? Open <strong>BITI.html</strong> in your browser. Take all 150 levels, quick play, the story and the music with you.</p>
 <a data-remote class="btn" id="save" href="index.html?offline=1" download="BITI.html">${icon("download")}<span lang="pt">Baixar o jogo</span><span lang="en">Download the game</span></a>
 <div class="actions"><b data-remote>BITI.html</b><b data-local>index.html</b><span>${size} KB · <span lang="pt">PT e EN</span><span lang="en">EN &amp; PT</span></span></div>
 <p class="small" data-local lang="pt">Quer levar só o jogo? Copie o arquivo <strong>index.html</strong> desta pasta. Guarde a trilha na lanterna do mapa e o passaporte da história no Ateliê.</p>

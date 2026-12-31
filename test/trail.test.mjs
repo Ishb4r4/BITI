@@ -22,6 +22,7 @@ import {
   empty,
   nextStop,
   collect,
+  scoreOf,
   mergeBook,
   readBook,
   importTrail,
@@ -40,6 +41,48 @@ const unique = (a) => new Set(a).size === a.length;
 // Derive all answers a second way, using the data a player is shown.
 function derive(p) {
   switch (p.kind) {
+    case "mail":
+      return indices(p.options, (x) => p.letters.every((row) => row.includes(x)));
+    case "sonar": {
+      // Independent breadth-first distances, including empty water squares.
+      const valid = new Set(p.shells);
+      for (const b of p.buoys) {
+        const visited = new Set([b.at]);
+        let wave = [b.at];
+        for (let step = 0; step < b.distance; step++) {
+          const next = [];
+          for (const pos of wave) {
+            for (const i of [
+              pos - p.n,
+              pos + p.n,
+              pos % p.n ? pos - 1 : -1,
+              pos % p.n < p.n - 1 ? pos + 1 : -1,
+            ]) {
+              if (i >= 0 && i < p.n * p.n && !visited.has(i)) {
+                visited.add(i);
+                next.push(i);
+              }
+            }
+          }
+          wave = next;
+        }
+        for (const i of valid) if (!wave.includes(i)) valid.delete(i);
+      }
+      return [...valid];
+    }
+    case "film": {
+      const remaining = p.cuts.slice();
+      const first = p.options.filter((x) => !remaining.some((pair) => pair[1] === x));
+      assert.equal(first.length, 1);
+      const order = [first[0]];
+      while (remaining.length) {
+        const at = remaining.findIndex((pair) => pair[0] === order.at(-1));
+        assert.ok(at >= 0);
+        order.push(remaining.splice(at, 1)[0][1]);
+      }
+      assert.equal(new Set(order).size, p.options.length);
+      return order.map((x) => p.options.indexOf(x));
+    }
     case "bag":
     case "double":
       return indices(p.rows, (r) => !equal(r.said, r.bag));
@@ -115,8 +158,8 @@ function derive(p) {
       throw Error(p.kind);
   }
 }
-test("120 different stops, 13 families, 12 endings, no reused board, one new family per place after the train", () => {
-  assert.equal(levels.length, 120);
+test("150 different stops, 16 families, 15 endings, no reused board, one new family per place after the train", () => {
+  assert.equal(levels.length, 150);
   const types = new Set(),
     seen = new Set();
   for (const id of list) {
@@ -147,15 +190,15 @@ test("120 different stops, 13 families, 12 endings, no reused board, one new fam
       seen.add(identity);
     }
   }
-  assert.equal(types.size, 13);
-  assert.equal(seen.size, 312);
+  assert.equal(types.size, 16);
+  assert.equal(seen.size, 450);
   assert.deepEqual(puzzle(1).rows[0], { id: 0, said: ["apple"], bag: ["cake"] });
   assert.deepEqual(
     list.slice(0, 5).map((n) => puzzle(n).answers[0]),
     [0, 2, 1, 1, 0],
   );
 });
-test("Visible evidence independently solves all 312 investigations across 100 complete trips", () => {
+test("Visible evidence independently solves all 450 investigations across 100 complete trips", () => {
   for (let variant = 0; variant < 100; variant++) {
     for (const id of list)
       for (let i = 0; i < levels[id - 1].length; i++) {
@@ -163,7 +206,7 @@ test("Visible evidence independently solves all 312 investigations across 100 co
         if (p.kind === "wire") continue;
         assert.deepEqual(p.answers, derive(p), `phase ${id}.${i} trip ${variant} ${p.kind}`);
         assert.ok(p.answers.every((x) => Number.isInteger(x) && x >= 0 && x < span(p)));
-        if (!["grid", "echo", "double"].includes(p.kind)) assert.equal(p.answers.length, 1);
+        if (!["grid", "echo", "double", "film"].includes(p.kind)) assert.equal(p.answers.length, 1);
         if (p.kind === "double") assert.equal(p.answers.length, 2);
         if (p.options) assert.equal(new Set(p.options.map((x) => JSON.stringify(x))).size, p.options.length);
         if (p.kind === "walk") assert.notEqual(p.start, p.answers[0]);
@@ -269,7 +312,7 @@ test("Walk through every level, resume at every tap, carry the checkpoint across
         r = input(r, target(p, r.s));
       }
       assert.ok(r.s.solved);
-      b = collect(b, id, k, !r.penalty && gold(r.s));
+      b = collect(b, id, k, scoreOf(r));
       assert.deepEqual(importTrail(exportTrail(b)), b);
       if (k + 1 < levels[id - 1].length) {
         r = secondClue(r);
@@ -277,15 +320,15 @@ test("Walk through every level, resume at every tap, carry the checkpoint across
       }
     }
   }
-  assert.equal(b.marks, "21".repeat(60));
-  assert.equal(nextStop(b), 120);
-  const plus = collect(b, 20, 2, true);
-  assert.equal(plus.marks[19], "2");
+  assert.equal(b.marks, "32".repeat(75));
+  assert.equal(nextStop(b), 150);
+  const plus = collect(b, 20, 2, 3);
+  assert.equal(plus.marks[19], "3");
   assert.deepEqual(mergeBook(b, plus), plus);
   assert.deepEqual(mergeBook(plus, b), plus);
   assert.deepEqual(mergeBook(b, b), b);
   assert.deepEqual(mergeBook(b, empty()), b);
-  assert.deepEqual(collect(plus, 20, 2, false), plus);
+  assert.deepEqual(collect(plus, 20, 2, 1), plus);
 });
 test("Malformed saves, locked levels, fake choices, incomplete gates and invalid variants are rejected", () => {
   const b = empty();
@@ -300,6 +343,9 @@ test("Malformed saves, locked levels, fake choices, incomplete gates and invalid
     JSON.stringify({ marks: "22x", step: 0, helped: false }),
     JSON.stringify({ marks: "2".repeat(121), step: 0, helped: false }),
     JSON.stringify({ marks: "2", step: 1, helped: true }),
+    JSON.stringify({ marks: "3".repeat(151), step: 0, ceiling: 3 }),
+    JSON.stringify({ marks: "2", step: 0, ceiling: 2 }),
+    JSON.stringify({ marks: "24", step: 0, ceiling: 3 }),
     " ".repeat(1800),
   ]) {
     assert.equal(readBook(raw), null);
@@ -308,16 +354,16 @@ test("Malformed saves, locked levels, fake choices, incomplete gates and invalid
   }
   assert.equal(importTrail(JSON.stringify({ ...b, format: "BITI-2" })), null);
   assert.equal(importTrail(JSON.stringify({ ...b, marks: "2", format: "BITI-LIGHTS-1", extra: 1 })), null);
-  for (const id of [0, -1, 121, NaN, "1", null, 3.5]) assert.throws(() => puzzle(id));
+  for (const id of [0, -1, 151, NaN, "1", null, 3.5]) assert.throws(() => puzzle(id));
   assert.throws(() => stageRun(b, 2));
   assert.throws(() => puzzle(1, 0, -1));
-  assert.equal(collect(b, 2, 0, true), b);
-  assert.equal(collect(b, 1, 1, true), b);
+  assert.equal(collect(b, 2, 0, 3), b);
+  assert.equal(collect(b, 1, 1, 3), b);
   for (const patch of [
     { id: 5 },
     { log: [6] },
     { part: -1 },
-    { penalty: "false" },
+    { ceiling: "false" },
     { variant: 55 },
     { log: [0] },
     { log: ["hint", "hint", "hint"] },
@@ -327,7 +373,7 @@ test("Malformed saves, locked levels, fake choices, incomplete gates and invalid
 });
 
 test("Long wire sessions and repeated memory previews resume at the exact turn", () => {
-  const profile = { marks: "2".repeat(total), step: 0, helped: false };
+  const profile = { marks: "3".repeat(total), step: 0, ceiling: 3 };
   for (let seed = 0; seed < 35; seed++) {
     let r = stageRun(profile, 89, seed, true);
     const spin = r.p.editable.filter((k) => k !== r.p.editable.at(-1));
@@ -355,7 +401,7 @@ test("Long wire sessions and repeated memory previews resume at the exact turn",
   assert.ok(r.s.solved && !gold(r.s));
   assert.throws(() => stageRun(empty(), 1, 0, true));
   const malformed = JSON.parse(note(stageRun(profile, 113, 3)));
-  for (const value of ["part", "variant", "id", "log", "penalty"]) {
+  for (const value of ["part", "variant", "id", "log", "ceiling"]) {
     const save = { ...malformed };
     delete save[value];
     assert.equal(resume(profile, JSON.stringify(save)), null);
@@ -387,7 +433,7 @@ test("silhouettes offer different clues without naming the object in either lang
   }
 });
 
-test("twelve distinct trails leave room for a walker, level numbers and 44px controls", () => {
+test("fifteen distinct trails leave room for a walker, level numbers and 44px controls", () => {
   for (const [w, h] of [
     [390, 602],
     [480, 173],
@@ -395,11 +441,11 @@ test("twelve distinct trails leave room for a walker, level numbers and 44px con
     [970, 354],
     [844, 236],
   ]) {
-    assert.equal(new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(track(w, h, i).path))).size, 12);
+    assert.equal(new Set(Array.from({ length: 15 }, (_, i) => JSON.stringify(track(w, h, i).path))).size, 15);
   }
   for (let w = 320; w < 2049; w += 40) {
     for (let h = w < 480 ? 257 : 173; h < 1480; h += 14) {
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 15; i++) {
         const { path, d } = track(w, h, i);
         const radius = Math.max(44, d) / 2;
         assert.equal(path.length, 10);

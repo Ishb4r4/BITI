@@ -593,7 +593,7 @@ export function nightAudio() {
       schedule();
     },
     score(n, level = 0) {
-      const next = Math.max(0, Math.min(11, n | 0));
+      const next = Math.max(0, Math.min(14, n | 0));
       tension = Math.max(0, Math.min(2, level | 0));
       if (next === station) return;
       station = next;

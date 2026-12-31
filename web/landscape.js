@@ -85,8 +85,8 @@ const bough = (x, y, flip, tint) =>
     )}</g>`,
   );
 function setting(i, c) {
-  if ([0, 3, 7, 11].includes(i)) return borough(i + 2, c[2]) + g(0, 46, 1, borough(i + 1, c[3]));
-  if (i === 1 || i === 4)
+  if ([0, 3, 7, 11, 14].includes(i)) return borough(i + 2, c[2]) + g(0, 46, 1, borough(i + 1, c[3]));
+  if (i === 1 || i === 4 || i === 13)
     return (
       path(
         "M-10 220Q62 103 155 168Q186 140 299 211Q422 139 499 220Q684 107 763 208L832 189L902 220Q1110 111 1210 186V316H-10Z",
@@ -94,7 +94,7 @@ function setting(i, c) {
       ) +
       path("M0 210L117 169L239 216L370 191L548 229L742 206L821 231L978 156L1101 210L1200 165V251H0Z", c[3])
     );
-  if (i === 10)
+  if (i === 10 || i === 12)
     return (
       g(0, 60, 1, borough(i, c[2])) +
       list(8, (j) => g(178 * j - 85, 256 + 22 * Math.sin(j), 1.5, cloud, "opacity='.6'"))
@@ -134,7 +134,7 @@ function floorArt(i, c) {
   function harbor() {
     return water() + stroke("M14 676Q172 594 381 593M809 427Q951 383 1174 467", lit, 5);
   }
-  if (i === 1 || i === 4) return harbor();
+  if (i === 1 || i === 4 || i === 13) return harbor();
   if (i === 7)
     return (
       path("M-20 174L326 731L682 734L160 173ZM1230 200L907 223L406 805L719 815Z", lit) +
@@ -163,7 +163,7 @@ function floorArt(i, c) {
         ),
       )
     );
-  if (i === 10)
+  if (i === 10 || i === 12)
     return list(14, (k) =>
       g(((k * 149 + 933) % 1701) - 310, 330 + ((k * 67) % 591), 0.85 + ((k * 17) % 15) / 8, cloud),
     );
@@ -248,8 +248,8 @@ export function panorama(i, detailed = false) {
   const key = 2 * i + Number(detailed);
   if (skies.has(key)) return skies.get(key);
   const c = colors[i],
-    sea = [1, 4].includes(i),
-    night = [0, 6, 7, 9, 11].includes(i);
+    sea = [1, 4, 13].includes(i),
+    night = [0, 6, 7, 9, 11, 13, 14].includes(i);
   const sparkle = list(night ? 96 : 28, (k) => {
     const x = (k * 531 + i * 156 + k * k * 17) % 1200,
       y = (k * 17 + i * 91 + k * k) % 213;
@@ -269,17 +269,45 @@ export function panorama(i, detailed = false) {
     ? list(9, (k) => stroke(`M${865 + k * 4} ${235 + k * 7}h${120 - k * 10}`, "#fff8bd", 4, "opacity='.58'"))
     : "";
   const effects =
-    i === 6
-      ? path("M0 0H1200V170Q1055 205 914 104Q732 40 627 144Q409 224 173 96Q76 38 0 198Z", "url(#lxAurora)")
-      : i === 9
-        ? stroke(
-            "M87 107L160 60L254 109L293 54L382 41M680 37L831 89L914 51L966 84L1129 55",
-            "#dae4ff",
-            1.8,
-            "opacity='.6'",
-          ) +
-          list(3, (s) => stroke(`M${103 + s * 461} ${164 - s * 19}l137 -72`, "#ffe4bb", 2.2, "opacity='.65'"))
-        : "";
+    i === 14
+      ? path(
+          "M164 263L73 0H278L190 263M980 266L704 0H859L999 266M992 269L1086 0H1200L1005 269",
+          "#ffeabe",
+          "opacity='.22'",
+        )
+      : i === 13
+        ? list(41, (k) =>
+            g(
+              18 + ((k * 83) % 1122),
+              6 + ((k * 131) % 255),
+              0.38 + (k % 6) / 8,
+              stroke("M0-7A7 7 0 1 1-1-7", "#c8ffff", 2) + oval(-2, -3, 1.8, 1.5, "#dffff7"),
+              "opacity='.54'",
+            ),
+          )
+        : i === 12
+          ? stroke(
+              "M-25 183Q194 2 316 70T536 88Q700 -11 797 88T1230 47",
+              "#fff6dc",
+              4,
+              "stroke-dasharray='8 17' opacity='.56'",
+            )
+          : i === 6
+            ? path(
+                "M0 0H1200V170Q1055 205 914 104Q732 40 627 144Q409 224 173 96Q76 38 0 198Z",
+                "url(#lxAurora)",
+              )
+            : i === 9
+              ? stroke(
+                  "M87 107L160 60L254 109L293 54L382 41M680 37L831 89L914 51L966 84L1129 55",
+                  "#dae4ff",
+                  1.8,
+                  "opacity='.6'",
+                ) +
+                list(3, (s) =>
+                  stroke(`M${103 + s * 461} ${164 - s * 19}l137 -72`, "#ffe4bb", 2.2, "opacity='.65'"),
+                )
+              : "";
   const skyArt = `<svg class="lx-countryside" viewBox="0 0 1200 900" preserveAspectRatio="none" aria-hidden="true"><defs>
   ${gradient("Sky", c[0], c[1])}${gradient("Ground", c[5], c[6])}
   <linearGradient id="lxAurora" x2="0" y2="1"><stop stop-color="#37cdd0" stop-opacity="0"/><stop offset="1" stop-color="#49ffd4" stop-opacity=".75"/></linearGradient>

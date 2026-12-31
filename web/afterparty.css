@@ -1,0 +1,635 @@
+/* One card per letter, one shell per cell and one cut per arrow.
+   The board and the choices remain on the same side after rotation. */
+#platform.lx:is([data-kind="mail"], [data-kind="film"]) .lx-options[data-count="5"] {
+  --choice: clamp(44px, min(16.3vw, 11.6svh), 115px);
+  gap: min(2.3vw, 1.8svh, 16px);
+}
+.dt-mailbag,
+.dt-studio {
+  display: grid;
+  gap: clamp(6px, 1.3svh, 15px);
+  justify-items: center;
+}
+.dt-letter,
+.dt-cut {
+  position: relative;
+  border-radius: clamp(9px, 2svh, 18px);
+  background: linear-gradient(#fffbdf, #ffd997);
+  border: 2px solid #fff9c7;
+  box-shadow:
+    0 0 0 2px #492442,
+    0 4px #954451,
+    0 7px 10px #22124169;
+}
+.dt-letter {
+  --stamp: min(7.1svh, 13.6vw, 84px);
+  padding: clamp(4px, 1svh, 10px) clamp(12px, 3vw, 35px);
+  gap: min(3vw, 1.8svh, 17px);
+  isolation: isolate;
+}
+.dt-letter:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    128deg,
+    #e45251 0 8px,
+    #fff6cb 8px 14px,
+    #4183b7 14px 22px,
+    #fff6cb 22px 28px
+  );
+  clip-path: polygon(0 0, 4% 0, 4% 100%, 96% 100%, 96% 0, 100% 0, 100% 100%, 0 100%);
+}
+.dt-letter > i {
+  width: calc(var(--stamp) * 0.73);
+  min-width: 21px;
+  aspect-ratio: 1;
+  color: #fff8ce;
+  background: linear-gradient(#f15362, #b7204f);
+  border: 2px solid #852946;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 870 clamp(14px, calc(var(--stamp) * 0.45), 30px)/1 var(--body);
+  text-shadow: 0 1px #61143d;
+  box-shadow:
+    0 2px #7f3657,
+    inset 0 0 0 2px #ffe1a66b;
+}
+.dt-letter .lx-chip {
+  width: var(--stamp);
+  background: #fff9eb;
+  border: 2px dashed #bb8660;
+  padding: 2%;
+  border-radius: 18%;
+}
+.dt-letter .lx-chip.counted {
+  border-style: solid;
+}
+.dt-letter.dt-empty {
+  outline: 4px dashed #ff8d7a;
+  outline-offset: 1px;
+}
+.dt-reef {
+  --tile: clamp(
+    44px,
+    min(
+      calc(
+        (93vw - 6px - clamp(20px, 3.8svh, 44px) - (var(--cols) - 1) * clamp(7px, 1.35svh, 16px)) / var(--cols)
+      ),
+      calc(48svh / var(--cols))
+    ),
+    122px
+  );
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--tile));
+  grid-auto-rows: var(--tile);
+  gap: clamp(7px, 1.35svh, 16px);
+  background: linear-gradient(147deg, #29b9c9, #176d99 53%, #133369);
+  padding: clamp(10px, 1.9svh, 22px);
+  border-radius: 8%;
+  border: 3px solid #83fff2;
+  box-shadow:
+    0 0 0 3px #232247,
+    0 6px #125572,
+    0 10px #201d43,
+    0 16px 25px #081d4477,
+    inset 0 4px #c7ffff5e;
+}
+.dt-water,
+.dt-buoy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 24%;
+  background: #00477944;
+  box-shadow:
+    inset 0 3px 7px #013c694d,
+    0 2px #abfff454;
+}
+.dt-water:before {
+  content: "";
+  width: 42%;
+  height: 12%;
+  border: solid #7de5ed;
+  border-width: 3px 0;
+  border-radius: 45%;
+}
+.dt-buoy b {
+  display: grid;
+  place-items: center;
+  width: 96%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #2d1d42;
+  background:
+    radial-gradient(circle, #fffbdc 0 47%, #832343 48% 52%, transparent 53%),
+    repeating-conic-gradient(from 22.5deg, #fff6e6 0 45deg, #ee4358 45deg 90deg);
+  box-shadow:
+    0 0 0 2px #382346,
+    0 4px #123c6d;
+  font: 920 calc(var(--tile) * 0.47)/1 var(--body);
+}
+.dt-buoy.wrong b,
+.dt-buoy.first b {
+  outline: 3px dashed #ffef80;
+  outline-offset: 1px;
+}
+.dt-buoy.matched b {
+  outline: 3px solid #5dffdb;
+}
+.dt-hop {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  left: -5%;
+  bottom: -4%;
+  width: clamp(16px, calc(0.29 * var(--tile)), 35px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #fffdd6;
+  color: #132842;
+  background: linear-gradient(#dffff3, #53e6e2);
+  box-shadow:
+    0 0 0 1.5px #172752,
+    0 3px 5px #08235bcc;
+  font: 900 clamp(11px, calc(0.2 * var(--tile)), 23px)/1 var(--body);
+}
+.dt-hop::before {
+  content: attr(data-step);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dt-hop {
+    animation: dt-ripple 0.24s ease-out calc((var(--i) - 1) * 0.14s) backwards;
+  }
+  @keyframes dt-ripple {
+    from {
+      opacity: 0.1;
+      transform: translateY(18%) scale(0.3);
+    }
+    72% {
+      transform: translateY(-4%) scale(1.16);
+    }
+  }
+}
+.dt-reef .dt-shell {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 2px #302049,
+    0 4px #af5a52,
+    0 6px #3b2344;
+  background: linear-gradient(#fffde6, #ffd8ab);
+}
+.dt-shell .dt-valve {
+  width: 100%;
+  height: 100%;
+}
+.dt-shell .lx-chip {
+  position: absolute;
+  width: 53%;
+  left: 23.5%;
+  top: 26%;
+}
+.dt-shell.dt-near:not([disabled]) {
+  outline: 3px dashed #ffeb74;
+  outline-offset: 2px;
+}
+.dt-shell.dt-pearl .lx-chip {
+  border-radius: 50%;
+  background: #fffde3;
+  box-shadow: 0 0 15px 8px #fff9a4;
+  border: 1px solid white;
+}
+.dt-studio {
+  --frame: min(8.6svh, 13.8vw, 83px);
+  gap: clamp(11px, 2.5svh, 26px);
+}
+.dt-cuts {
+  display: grid;
+  gap: clamp(7px, 1.5svh, 17px) clamp(8px, 2vw, 19px);
+  grid-template-columns: repeat(2, auto);
+}
+.dt-cuts[data-cuts="1"] {
+  grid-template-columns: auto;
+}
+.dt-cuts[data-cuts="3"] .dt-cut:last-child {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.dt-cut {
+  padding: clamp(3px, 0.7svh, 7px) clamp(5px, 1.1svh, 13px);
+  gap: 2px;
+}
+.dt-cut .lx-chip,
+.dt-filmstrip .lx-chip {
+  width: var(--frame);
+}
+.dt-cut .ic {
+  width: calc(var(--frame) * 0.58);
+  height: calc(var(--frame) * 0.58);
+  color: #753d66;
+}
+.dt-cut.fitted {
+  background: linear-gradient(#d3f598, #54dfc0);
+  border-color: #bfffd9;
+}
+.dt-cut.guided {
+  outline: 3px solid #fff59a;
+  outline-offset: 3px;
+}
+.dt-filmstrip {
+  background: linear-gradient(155deg, #432d5a, #191537 60%);
+  padding: clamp(10px, 2svh, 20px) 10px;
+  border-radius: 10px;
+  border: 2px solid #160e32;
+  position: relative;
+  box-shadow: 0 4px 10px #200e347c;
+  justify-self: center;
+  gap: 4px;
+}
+.dt-filmstrip:before,
+.dt-filmstrip:after {
+  content: "";
+  position: absolute;
+  height: min(0.9svh, 8px);
+  width: 96%;
+  top: 3px;
+  background: repeating-linear-gradient(90deg, #fff7d0 0 7px, transparent 7px 13px);
+}
+.dt-filmstrip:after {
+  top: auto;
+  bottom: 3px;
+}
+.dt-filmstrip .lx-chip {
+  border-radius: 13%;
+  border: 1px solid #e8d3ff77;
+  background: #867eb533;
+}
+.dt-filmstrip .spliced {
+  background: #fff1c5;
+}
+.dt-filmstrip .lx-gap b {
+  color: #fff4c1;
+  text-shadow: 0 2px 2px #191232;
+  font-size: calc(var(--frame) * 0.62);
+}
+#platform.lx .q-hint.dt-assist {
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.05;
+  min-width: 62px;
+  min-height: 44px;
+  padding: 3px clamp(8px, 1.6vw, 20px);
+  border-radius: 17px;
+}
+.dt-assist .dt-max {
+  font-size: clamp(12px, 1.6svh, 16px);
+  font-weight: 720;
+  color: #fff2bd;
+}
+/* The level, map and album use the same stamp. */
+.dt-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.055em;
+  line-height: 1;
+  vertical-align: middle;
+}
+.dt-stars .dt-star {
+  width: 1em;
+  aspect-ratio: 1;
+  display: block;
+  overflow: visible;
+}
+.dt-star.earned > path:first-child {
+  fill: #ffc12f;
+  stroke: #fff2a3;
+}
+.dt-star.empty > path:first-child {
+  fill: #251c41;
+  stroke: #baacd4;
+}
+#platform.lx .q-rail .dt-scoreline {
+  font-size: clamp(17px, 2.4svh, 25px);
+  display: flex;
+  margin: 2px auto 0;
+  line-height: 1;
+}
+.dt-scoreline .dt-stars {
+  filter: drop-shadow(0 2px 1px #371138);
+  gap: 0.11em;
+}
+#platform .lx-stop:is(.gold, .solved) > i {
+  bottom: -12%;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 109%;
+  height: max(16px, calc(var(--pad) * 0.36));
+  font-size: max(10px, calc(var(--pad) * 0.248));
+  border-radius: 40px;
+  background: #281d48;
+  border: 1px solid #fff3b8;
+}
+#platform .lx-stop.gold > i {
+  border-color: #ffdb65;
+  background: #713640;
+}
+.lx-stop .dt-stars {
+  gap: 0.12em;
+}
+.lx-speaker .dt-stars {
+  font-size: 13px;
+}
+.lx-destination small,
+.lx-destination .dt-place-score {
+  display: inline-block;
+  letter-spacing: 0;
+}
+.lx-destination .dt-place-score {
+  color: #fff5b3;
+  font: 820 clamp(11px, 1.7svh, 17px)/1.1 var(--body);
+  margin-left: 0.6em;
+}
+.dt-small-score {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  color: #ffe189;
+  background: #23173c;
+  border-radius: 16px;
+  padding: 3px 7px;
+  font: 790 clamp(12px, 1.7svh, 16px)/1.1 var(--body);
+}
+.lx-post.dt-full .dt-small-score {
+  background: #ffe27a;
+  color: #431b40;
+}
+.lx-page .dt-rules {
+  display: grid;
+  gap: 6px;
+  margin: 14px auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px clamp(10px, 3vw, 30px);
+  background: #160d325e;
+  border-radius: 16px;
+}
+.lx-page .dt-rules p {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+  font: 600 clamp(14px, 2svh, 19px)/1.25 var(--body);
+  color: #fff4d6;
+  text-align: left;
+}
+.lx-page .dt-rules .dt-stars {
+  font-size: 1.1em;
+}
+.lx-page .dt-chase {
+  min-height: 44px;
+  padding: 8px 17px;
+  background: #412754;
+  color: #ffeb96;
+  border-color: #ffde81;
+}
+.lx-candles .lx-light {
+  width: min(5.9vw, 44px);
+}
+#platform .q-act .dt-retry {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dt-scoreline .dt-star.earned {
+    animation: dtEarn 410ms cubic-bezier(0.2, 0.84, 0.32, 1.33) calc(90ms + var(--i) * 130ms) backwards;
+  }
+  @keyframes dtEarn {
+    from {
+      transform: translateY(11px) rotate(-25deg) scale(0.32);
+      opacity: 0.2;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (min-width: 791px) and (min-height: 621px) {
+  #platform.lx:is([data-kind="mail"], [data-kind="sonar"], [data-kind="film"]) .lx-play {
+    --pitch: min(1.8svh, 24px);
+  }
+  .dt-letter {
+    --stamp: min(6.5svh, 86px);
+    padding-block: min(0.8svh, 10px);
+  }
+  .dt-reef {
+    --tile: clamp(44px, min(calc((91vw - 98px) / var(--cols)), calc(43svh / var(--cols))), 122px);
+  }
+}
+@media (max-width: 560px) {
+  .lx-bar > span {
+    font-size: 14px;
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  .lx-destination small,
+  .lx-destination .dt-place-score {
+    font-size: 11px;
+  }
+  .lx-destination .dt-place-score {
+    margin-left: 0.37em;
+  }
+  .dt-letter {
+    --stamp: min(7.2svh, 13vw);
+  }
+}
+/* A retry is a second action. On the train the controls share a single
+   row. In a narrow compartment the note belongs above this pair. */
+#platform.lx[data-earned] .q-dock .q-act:has(.dt-retry) {
+  flex-direction: row;
+  gap: 8px;
+}
+@media (max-width: 790px) and (min-height: 621px), (max-width: 479px) {
+  #platform.lx[data-earned] .q-dock .dt-retry + .q-next {
+    width: min(48vw, 240px);
+  }
+}
+@media (max-width: 479px) and (max-height: 566px) {
+  #platform.lx[data-earned] .q-dock:has(.dt-retry) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 3px 6px 6px;
+  }
+  #platform.lx[data-earned] .q-dock:has(.dt-retry) .q-note {
+    font-size: 14px;
+    text-align: center;
+  }
+  #platform.lx[data-earned] .q-dock:has(.dt-retry) .q-buddy {
+    display: none;
+  }
+}
+@media (max-width: 479px) and (max-height: 510px) {
+  #platform.lx[data-earned] .q-dock:has(.dt-retry) {
+    gap: 3px;
+    padding: 2px 6px 5px;
+  }
+  #platform.lx[data-earned] .q-dock:has(.dt-retry) .q-note {
+    width: 100%;
+    max-width: none;
+  }
+  #platform.lx[data-earned][data-kind="walk"] .lx-play {
+    --pitch: 6px;
+  }
+  #platform.lx[data-earned][data-kind="walk"] .lx-bench {
+    margin-top: 0;
+  }
+  #platform.lx[data-earned][data-kind="walk"] .dt-ledger {
+    padding-block: 2px;
+  }
+  #platform.lx[data-earned][data-kind="walk"] .lx-question {
+    padding-top: 1px;
+  }
+}
+@media (min-width: 480px) and (max-height: 620px) {
+  #platform.lx[data-earned] .lx-stage .q-dock:has(.dt-retry) {
+    flex-wrap: wrap;
+  }
+  #platform.lx[data-earned] .q-console .q-rail:has(.dt-scoreline) {
+    flex-direction: row;
+    gap: 5px;
+  }
+  #platform.lx[data-earned] .q-console .dt-scoreline .dt-star {
+    width: 13px;
+    height: 13px;
+  }
+  #platform.lx[data-earned] .q-console .q-dock:has(.dt-retry) .q-buddy {
+    display: none;
+  }
+  #platform.lx[data-earned] .q-dock .q-act:has(.dt-retry) .q-next {
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 480px) and (max-width: 555px) and (max-height: 620px) {
+  #platform.lx .lx-stage .q-cap {
+    grid-template-columns: 44px 1fr 88px;
+    gap: 1px;
+  }
+  #platform.lx .lx-stage .q-rail .q-score {
+    font-size: 14px;
+  }
+  #platform.lx .lx-stage .q-rail .dt-act {
+    font-size: 11px;
+  }
+  #platform.lx .lx-stage .q-controls {
+    gap: 0;
+  }
+  #platform.lx .lx-stage {
+    --right: 55vw;
+  }
+}
+@media (max-width: 479px) and (max-height: 620px) {
+  .dt-studio {
+    --frame: min(7svh, 13vw);
+    gap: 12px;
+  }
+  .dt-letter {
+    --stamp: min(6.5svh, 12vw);
+    padding-block: 3px;
+  }
+  .dt-reef {
+    --tile: clamp(44px, min(calc(79vw/var(--cols)), calc(42svh/var(--cols))), 114px);
+    gap: 7px;
+    padding: 9px;
+  }
+
+  #platform.lx[data-earned] .q-dock .q-act:has(.dt-retry) button {
+    font-size: 15px;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 480px) and (max-height: 620px) {
+  .dt-reef {
+    --tile: clamp(44px, min(calc(45vw / var(--cols)), calc(72svh / var(--cols))), 88px);
+    padding: 9px;
+    gap: max(7px, 1.9svh);
+  }
+  .dt-studio {
+    --frame: min(10.7svh, 8.5vw);
+    gap: 3.5svh;
+  }
+  .dt-letter {
+    --stamp: min(11svh, 8vw);
+    padding-block: 3px;
+  }
+  .dt-mailbag {
+    gap: max(6px, 1.5svh);
+  }
+  .dt-filmstrip {
+    padding: 10px 7px;
+  }
+  #platform.lx:is([data-kind="mail"], [data-kind="film"]) .lx-options[data-count="5"] {
+    --choice: clamp(44px, min(9.2vw, 16svh), 100px);
+    gap: min(1.7vw, 3svh);
+  }
+  .lx-destination .dt-place-score,
+  .lx-destination small {
+    display: none;
+  }
+  .lx-candles .lx-light {
+    width: min(2.4vw, 6.6svh);
+  }
+  #platform.lx[data-earned] .dt-retry {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 480px) and (max-width: 640px) and (max-height: 360px) {
+  #platform.lx .lx-stage .lx-question {
+    padding-block: 3px;
+  }
+  #platform.lx .lx-stage .q-dock {
+    padding-block: 5px;
+  }
+  #platform.lx .q-rail .q-score {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 378px) and (min-width: 480px) {
+  .dt-letter {
+    --stamp: min(10.2svh, 8vw);
+    padding-block: 2px;
+  }
+  .dt-studio {
+    --frame: min(10.2svh, 8vw);
+  }
+}
+@media (forced-colors: active) {
+  .dt-stars .dt-star.earned path:first-child {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+  .dt-stars .dt-star.empty path:first-child {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .dt-star.earned path + path {
+    display: none;
+  }
+  .dt-buoy b {
+    outline: 2px solid CanvasText;
+  }
+  .dt-buoy.wrong b,
+  .dt-buoy.first b,
+  .dt-letter.dt-empty {
+    outline: 3px dashed Highlight;
+  }
+}

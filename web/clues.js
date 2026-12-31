@@ -3,6 +3,7 @@
 import { things, different } from "../src/platform.mjs";
 import { passenger } from "../src/night-cases.mjs";
 import { sceneText } from "../src/mystery.mjs";
+import { stepsApart } from "../src/afterparty.mjs";
 import { target, levels, total } from "../src/trail.mjs";
 
 export const nameOf = (item, tr) => tr(...things[item]);
@@ -156,6 +157,84 @@ function question(p, s, tr) {
   const seq = p.answers?.length,
     step = s.hits.length;
   switch (p.kind) {
+    case "mail":
+      return [
+        tr("Qual selo se repete?", "Which stamp repeats?"),
+        tr("Toque no desenho que está em todas as cartas.", "Tap the picture on every letter."),
+        first
+          ? tr(
+              "Olhe a primeira carta. Qual selo também está na outra?",
+              "Look at the first letter. Which stamp is on both?",
+            )
+          : tr("Faltou em uma carta? Tente outro selo.", "Missing from a letter? Try another stamp."),
+        tr("Comece pelos selos da carta de cima.", "Start with the stamps on the top letter."),
+      ];
+    case "sonar": {
+      const one = p.buoys.length === 1;
+      return [
+        tr("Cadê a pérola?", "Where’s the pearl?"),
+        first
+          ? tr("Toque na concha a 1 passo da boia.", "Tap the shell 1 step from the buoy.")
+          : one
+            ? tr("Ache a concha a 2 passos da boia.", "Find the shell 2 steps from the buoy.")
+            : tr(
+                "Cada boia mostra quantos passos até a concha.",
+                "Each buoy shows how many steps to the shell.",
+              ),
+        first
+          ? tr(
+              "Comece na boia. Ande uma casa, sem ir na diagonal.",
+              "Start at the buoy. Move one square. No diagonals.",
+            )
+          : one
+            ? tr(
+                "Um passo para o lado e outro para cima ou para baixo.",
+                "One step sideways, then one up or down.",
+              )
+            : tr(
+                "Sem diagonais! Conte o caminho mais curto de cada boia.",
+                "No diagonals! Count the shortest path from each buoy.",
+              ),
+        one
+          ? tr("Conte as casas. A boia é o zero.", "Count squares. The buoy is zero.")
+          : tr(
+              "Marquei as conchas que servem para a primeira boia.",
+              "I marked shells that fit the first buoy.",
+            ),
+      ];
+    }
+    case "film": {
+      const previous = step ? nameOf(p.options[s.hits.at(-1)], tr) : "";
+      return [
+        tr("Monte o filme!", "Make the movie!"),
+        first
+          ? tr(
+              "Toque nas duas figuras na ordem da seta.",
+              "Tap the two pictures in the order shown by the arrow.",
+            )
+          : tr("Toque nas cenas em ordem. Siga as setas.", "Tap the pictures in order. Follow the arrows."),
+        step
+          ? tr("Depois de " + previous + ", qual vem?", "What comes after " + previous + "?")
+          : first
+            ? tr(
+                "Veja o par lá em cima. Toque primeiro na figura antes da seta.",
+                "Look at the pair above. Tap the picture before the arrow first.",
+              )
+            : tr(
+                "Comece pela cena que nunca vem depois de outra.",
+                "Start with the picture that never follows another.",
+              ),
+        step
+          ? tr(
+              "Veja a seta que sai de " + previous + ".",
+              "Follow the arrow that starts at " + previous + ".",
+            )
+          : tr(
+              "Qual desenho só aparece à esquerda das setas?",
+              "Which picture only appears to the left of arrows?",
+            ),
+      ];
+    }
     case "bag":
       return [
         tr("Quem mentiu?", "Who lied?"),
@@ -403,6 +482,26 @@ function explanation(p, s, tr) {
   const k = p.answers?.[0];
   const answer = p.options?.[k];
   switch (p.kind) {
+    case "mail":
+      return [
+        tr("Correio entregue!", "Mail delivered!"),
+        tr(
+          "O selo de " + nameOf(answer, tr) + " aparece em todas!",
+          "Every letter has the " + nameOf(answer, tr) + " stamp!",
+        ),
+      ];
+    case "sonar":
+      return [
+        tr("Achou a pérola!", "Found the pearl!"),
+        p.buoys.length === 1
+          ? tr("A pérola estava bem nessa concha.", "The pearl was inside that shell.")
+          : tr("Todas as distâncias batem.", "Every distance fits."),
+      ];
+    case "film":
+      return [
+        tr("Luz, câmera, ação!", "Lights, camera, action!"),
+        tr("Cada cena encaixou na próxima.", "Each picture leads to the next."),
+      ];
     case "bag":
       return [passenger(p.rows[k].id, tr) + tr(" mentiu!", " lied!"), pairing(p, k, tr)];
     case "lost":
@@ -524,6 +623,40 @@ function tryAgain(p, s, tr) {
       tr(" disse a verdade. Os desenhos são iguais.", " told the truth. The pictures match.")
     );
   switch (p.kind) {
+    case "mail": {
+      const i = p.letters.findIndex((row) => !row.includes(p.options[k])) + 1;
+      return tr(
+        "Faltou esse selo na carta " + i + ". Compare de novo.",
+        "That stamp is missing from letter " + i + ". Look again.",
+      );
+    }
+    case "sonar": {
+      const b = p.buoys.find(({ at, distance }) => stepsApart(at, k, p.n) !== distance);
+      const d = stepsApart(b.at, k, p.n);
+      return tr(
+        "Da boia marcada até aí " +
+          (d === 1 ? "é 1 passo" : "são " + d + " passos") +
+          ". Precisa dar " +
+          b.distance +
+          ".",
+        "That’s " +
+          d +
+          (d === 1 ? " step" : " steps") +
+          " from the marked buoy. You need " +
+          b.distance +
+          ".",
+      );
+    }
+    case "film":
+      return !s.hits.length
+        ? tr(
+            "Outra cena vem antes dessa. Veja as setas.",
+            "Something comes before that one. Check the arrows.",
+          )
+        : tr(
+            "Veja a última cena que você pôs. Para onde vai a seta?",
+            "Look at your last picture. Where does its arrow go?",
+          );
     case "lost":
       return tr("Ainda está lá embaixo. Qual sumiu?", "That one is still below. Which is gone?");
     case "shade":
@@ -577,6 +710,12 @@ function carry(p, tr) {
       "O pedido leva " + mark + ". Vamos conferir as caixas.",
       "We need " + mark + ". Let’s check the boxes.",
     );
+  if (p.id === 150 && p.part === 3)
+    return tr("O trem partiu! Agora, a carta no bolo.", "The train is off! Next, the letter on the cake.");
+  if (p.id === 150 && p.part === 7)
+    return tr("Já temos os ingressos. Vamos ao recife!", "We have our tickets. On to the reef!");
+  if (p.id === 150 && p.part === 11)
+    return tr("Pegamos o filme! Vamos para o cinema.", "We have the film! Let’s go to the cinema.");
   if (p.id === 120 && p.part === 3)
     return tr("Quatro luzes! Vamos subir ao pico.", "Four lights! Next stop, the peak.");
   if (p.id === 120 && p.part === 7)
@@ -610,6 +749,9 @@ function carry(p, tr) {
       "One clue for the bag! Let’s find the other.",
     );
   const follow = {
+    mail: ["Chegou uma carta! Vamos conferir os selos.", "Mail time! Let’s check the stamps."],
+    sonar: ["O mar está brilhando. Onde está a pérola?", "The sea is glowing. Where’s the pearl?"],
+    film: ["Ué, misturaram as cenas. Vamos pôr em ordem!", "The scenes got mixed up. Let’s sort them out!"],
     bag: ["Quem escondeu a próxima pista na mala?", "Who hid our next clue in a bag?"],
     lost: ["Espera… tem um desenho sumindo!", "Wait… a picture is disappearing!"],
     shade: ["Olha aquela sombra! O que será?", "Wait, what’s that shadow?"],
@@ -635,7 +777,7 @@ export function promptFor({ p, s }, tr) {
     const note = !lastPart(p)
       ? carry(p, tr)
       : p.id === total
-        ? tr("Vamos descobrir o segredo da praça!", "Let’s find the secret of the square!")
+        ? tr("Lá vem a nossa cena! Vamos ver?", "Here comes our scene. Shall we watch?")
         : !p.variant
           ? sceneText(p.id, tr)
           : tr("Boa! Você resolveu a nova versão.", "You solved the new version!");

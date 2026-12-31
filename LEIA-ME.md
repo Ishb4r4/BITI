@@ -1,4 +1,4 @@
-# BITI · As 12 lanternas
+# BITI · As 15 lanternas
 
 **[Jogar agora](https://ishb4r4.github.io/BITI/?lang=pt)** · [Play in English](https://ishb4r4.github.io/BITI/?lang=en) · [Baixar o jogo offline](https://ishb4r4.github.io/BITI/download.html?lang=pt) · [English guide](README.md)
 
@@ -10,15 +10,32 @@ O bolo do Biti sumiu no trem. Compare o balão de cada passageiro com a mala log
 
 ## A trilha do Biti
 
-Depois do primeiro acerto, Biti caminha até a próxima casa. No [mapa](https://ishb4r4.github.io/BITI/?lang=pt#map), toque na **casa dourada** para continuar. Cada dez fases acendem uma lanterna e revelam uma parte da história. Resolva as 120 para descobrir o que aconteceu com o bolo.
+Depois do primeiro acerto, Biti caminha até a próxima casa. No [mapa](https://ishb4r4.github.io/BITI/?lang=pt#map), toque na **casa dourada** para continuar. Cada dez fases acendem uma lanterna e revelam uma parte da história. Depois da festa na fase 120, falta descobrir quem é a estrela do filme que estreia na fase 150.
 
 - No trem, compare as malas e procure o que sumiu. No porto, combine sombras. No bosque, descubra padrões. A primeira fase de cada lugar ensina uma regra por vez.
 - Em algumas fases, uma resposta vira **selo**. Na pista seguinte, procure o mesmo desenho ou número antes de resolver. Na feira, por exemplo, o selo escolhe a barraca e a lista diz o que contar. Você sempre pode olhar de novo.
-- A trilha tem 312 pistas. São 85 fases com mais de uma pista. A primeira dupla chega na fase 8. A última festa reúne 12 pistas em três atos de quatro. O jogo registra cada pista resolvida para você poder parar no meio.
-- Em cada fase, leia a pergunta, olhe os desenhos e toque na resposta. Se errar, tente outra vez. **Dica** ajuda a começar. Peça mais ajuda para ver onde tocar. Não há relógio nem vidas.
-- A estrela é opcional. Para ganhar uma, acerte tudo de primeira, sem **Dica** ou **Rever**. Na memória, observe a fila sem pressa antes de tocar em **Pronto** pela primeira vez. Depois de terminar uma fase, toque na casa resolvida para jogar com outras pistas. Uma tentativa em andamento continua de onde parou. A partir da primeira lanterna, abra o álbum pelo mapa e escolha **Enigma surpresa**. Biti procura uma estrela que faltou e evita repetir a mesma fase até acabar a rodada. A fase da trilha continua guardada.
-- Toque na lanterna do mapa para rever o que descobriu e visitar outros lugares. O jogo guarda o avanço neste navegador, quando permitido. Se aparecer **Não salvo**, abra a lanterna e guarde o arquivo antes de sair. Em **Levar a trilha para outro aparelho**, use **Guardar arquivo**. No outro aparelho, use **Abrir arquivo** e **Juntar**. Você fica com a fase mais avançada e as melhores estrelas dos dois. É um arquivo separado do passaporte do modo História.
-- Já jogava a versão 2.3? Suas fases concluídas e estrelas continuam valendo neste navegador ou no arquivo de progresso. A fase que estava pela metade recomeça na primeira pista porque o caso mudou.
+- A trilha tem **150 fases** e **450 pistas**. Você combina enigmas em 109 fases. A primeira dupla aparece na fase 8. Na 35, guarde dois achados para fazer a encomenda da feira. O jogo registra cada pista resolvida, inclusive nos quatro atos de quatro pistas da estreia.
+- No Correio do Céu (121), ache o selo que aparece em todas as cartas. No Recife das Pérolas (131), conte o caminho mais curto saindo de cada boia, uma casa por vez, sem diagonais. No Cinema da Lua (141), use as setas para montar as cenas na ordem certa.
+- Jogue sem pressa. **Dica** dá uma pista de onde começar. **Mostrar** indica a próxima resposta. Antes de tocar, veja no próprio botão quantas estrelas você ainda pode ganhar com essa ajuda. Não há relógio nem vidas.
+
+### Três estrelas por fase
+
+| Melhor resultado | Como ganhar |
+| --- | --- |
+| ★☆☆ | Termine a fase, mesmo usando **Mostrar**. Uma estrela abre a próxima fase. |
+| ★★☆ | Resolva sem **Mostrar**. Pode errar, pedir **Dica** ou usar **Rever**. |
+| ★★★ | Acerte tudo de primeira sem pedir ajuda. |
+
+Contam todas as pistas da fase. Girar peças dos fios e observar a fila antes do primeiro **Pronto** na memória são livres. Toque numa casa concluída para tentar de novo com outros desenhos. Vale sempre o seu melhor resultado.
+
+Abra a lanterna no mapa para buscar estrelas, reler pistas e visitar lugares. Depois das dez primeiras fases, experimente o **Enigma surpresa** ou abra **Cenas do Biti**. Cada lugar concluído ganha uma cena. Junte as 30 estrelas daquele lugar para revelar o final interativo. Você pode seguir viagem a qualquer momento.
+
+### Guarde sua viagem
+
+O jogo salva neste navegador quando permitido. Se aparecer **Não salvo**, abra a lanterna antes de sair. Em **Levar a trilha para outro aparelho**, use **Guardar arquivo**. No outro aparelho, use **Abrir arquivo** e **Juntar**. Você mantém a fase mais avançada e as melhores estrelas dos dois. O passaporte do modo História é separado.
+
+Na versão 2.4, você mantém as fases resolvidas e o número da próxima pista. Terminou a 120? Siga para a 121. Na versão 2.3, a fase inacabada recomeça na primeira pista. As duas versões antigas registravam apenas se o resultado era perfeito. Ele vale três estrelas. As outras conclusões valem uma, porque o arquivo antigo não informa o tipo de ajuda usado.
+
 - No teclado, escolha uma opção pelas **setas** e confirme com **Enter**. Na contagem e na balança, digite o número da resposta. Nos outros enigmas, **1 a 9** escolhem uma posição. **Esc** abre o mapa e **M** liga ou desliga o som. A trilha respeita a redução de movimento do aparelho.
 
 ## [Viagem rápida](https://ishb4r4.github.io/BITI/?lang=pt#quick)
@@ -133,7 +150,7 @@ npm run cover
 node scripts/build.mjs --check
 ```
 
-`npm run test:trail` percorre as 120 fases, a festa, a repetição, a transferência de progresso e as interrupções. Um segundo teste resolve as 312 pistas em português e inglês a partir dos desenhos e controles da tela, sem importar respostas do motor do jogo. O teste de selos verifica também a leitura de partidas antigas, a receita da feira, as malas com objetos invertidos, as doze lanternas e a retomada depois de fechar a aba.
+`npm run test:trail` percorre as 150 fases, a festa, a repetição, a transferência de progresso e as interrupções. Um segundo teste resolve as 450 pistas em português e inglês a partir dos desenhos e controles da tela, sem importar respostas do motor do jogo. O teste de selos verifica também a leitura de partidas antigas, a receita da feira, as malas com objetos invertidos, as quinze lanternas, as estrelas, as quinze cenas extras e a retomada depois de fechar a aba.
 
 `npm run test:platform` resolve a partida pelas figuras na tela. Testa toque, teclado, retomada, erros, revanche, jogo offline e troca para a campanha. O teste de carregamento só entrega as quatro folhas de ilustrações depois do primeiro acerto.
 

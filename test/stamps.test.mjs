@@ -31,6 +31,9 @@ const widths = [
   [1, 1, 2, 3, 4, 2, 4, 5, 3, 7],
   [1, 1, 2, 3, 4, 2, 4, 5, 3, 8],
   [1, 1, 2, 3, 4, 2, 4, 6, 3, 12],
+  [1, 1, 2, 3, 5, 4, 5, 7, 4, 10],
+  [1, 1, 2, 3, 5, 4, 6, 8, 4, 11],
+  [1, 1, 2, 3, 5, 4, 6, 9, 4, 16],
 ];
 const at = (id, variant = 0) => levels[id - 1].map((_, i) => puzzle(id, i, variant));
 const options = (p, keep) => p.options.flatMap((v, i) => (keep(v) ? [i] : []));
@@ -81,13 +84,13 @@ test("Campaign has the planned climb, followed by a shorter breather before each
     levels.map((stops) => stops.length),
     widths.flat(),
   );
-  assert.equal(levels.filter((x) => x.length > 1).length, 85);
-  assert.equal(levels.flat().filter((x) => x.linked).length, 121);
+  assert.equal(levels.filter((x) => x.length > 1).length, 109);
+  assert.equal(levels.flat().filter((x) => x.linked).length, 177);
   assert.deepEqual(
     widths.map((row) => row[9]),
-    [2, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 12],
+    [2, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 12, 10, 11, 16],
   );
-  for (const stop of [6, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101, 111]) {
+  for (const stop of [6, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101, 111, 121, 131, 141]) {
     assert.equal(at(stop).length, 1);
     assert.equal(at(stop)[0].rank, 1);
   }
@@ -126,13 +129,13 @@ test("On the first journey, a fixed slot cannot solve three single-answer questi
       previous = k;
     }
   }
-  assert.equal(openings.size, 10);
+  assert.equal(openings.size, 12);
 });
 
-test("Seventeen pairs survive their middle step and end up in the matching receipt or witness list", () => {
+test("Thirty-seven pairs survive their middle step and end up in the matching receipt or witness list", () => {
   for (const v of [0, 1, 17, 71, 301, 931, 0xdeadbeef, 0xffffffff]) {
     let pairs = 0;
-    for (let id = 1; id <= 120; id++) {
+    for (let id = 1; id <= 150; id++) {
       const group = at(id, v);
       for (const [i, p] of group.entries()) {
         if (!p.save) continue;
@@ -149,14 +152,14 @@ test("Seventeen pairs survive their middle step and end up in the matching recei
         }
       }
     }
-    assert.equal(pairs, 17);
+    assert.equal(pairs, 37);
   }
 });
 
 test("The player's last stamp actually selects the evidence. Every false strip gives a distinct playable answer", () => {
   for (let trial = 0; trial < 128; trial++) {
     let linked = 0;
-    for (let id = 1; id <= 120; id++) {
+    for (let id = 1; id <= 150; id++) {
       const cases = at(id, trial);
       for (const [index, p] of cases.entries()) {
         const anchor = id + "." + index + " / " + trial;
@@ -180,6 +183,24 @@ test("The player's last stamp actually selects the evidence. Every false strip g
         if (bins) {
           const ours = bins.filter((row) => row.mark === key);
           assert.equal(ours.length, 2, anchor);
+          assert.ok(
+            bins.every((b) => b.items.length <= 4 && b.items.every((x) => things[x])),
+            anchor,
+          );
+          const extras = ours.map((b) => b.items.filter((v) => v !== p.wanted[0]));
+          assert.equal(extras.flat().length, p.rank < 3 ? 1 : 2, anchor);
+          if (p.rank >= 3)
+            assert.ok(
+              extras.every((row) => row.length === 1),
+              anchor,
+            );
+          assert.equal(new Set(extras.flat()).size, p.rank === 4 ? 2 : 1, anchor);
+          assert.equal(ours.flatMap((b) => b.items).length, p.link.bulk, anchor);
+          assert.equal(
+            bins.flatMap((b) => b.items).filter((x) => x === p.wanted[0]).length,
+            p.link.all,
+            anchor,
+          );
           const expected = ours.flatMap((r) => r.items).filter((item) => item === p.wanted[0]).length;
           assert.ok(expected >= 2 && things[p.wanted[0]]);
           assert.notEqual(p.wanted[0], key);
@@ -222,7 +243,7 @@ test("The player's last stamp actually selects the evidence. Every false strip g
         assert.equal(move(p, missed, correct).solved, true);
       }
     }
-    assert.equal(linked, 121);
+    assert.equal(linked, 177);
   }
 });
 
@@ -245,26 +266,26 @@ test("Every reachable legacy checkpoint keeps earned lights and stars but never 
       width = id === 120 ? 4 : [90, 100, 110].includes(id) ? 3 : id >= 20 && id % 10 === 0 ? 2 : 1;
     for (let step = 0; step < width; step++) {
       const old = { marks, step, helped: step > 0 };
-      const upgraded = { marks, step: 0, helped: false };
+      const upgraded = { marks: marks.replaceAll("2", "3"), step: 0, ceiling: 3 };
       assert.deepEqual(readBook(JSON.stringify(old), true), upgraded);
       if (count) assert.deepEqual(importTrail(JSON.stringify({ format: "BITI-LIGHTS-1", ...old })), upgraded);
     }
     assert.equal(readBook(JSON.stringify({ marks, step: width, helped: false }), true), null);
     if (count) {
-      const now = { marks, step: 0, helped: false };
+      const now = { marks, step: 0, ceiling: 3 };
       assert.deepEqual(importTrail(exportTrail(now)), now);
     }
   }
   for (const part of seq(12, (i) => i)) {
-    const final = { marks: "2".repeat(119), step: part, helped: part > 0 };
+    const final = { marks: "3".repeat(119), step: part, ceiling: part > 0 ? 1 : 3 };
     assert.deepEqual(importTrail(exportTrail(final)), final);
   }
 });
 
 test("Remixes draw without replacement, favor missing stars and cannot touch the frontier", () => {
-  const make = (n) => ({ marks: "2".repeat(n), step: 0, helped: false });
+  const make = (n) => ({ marks: "3".repeat(n), step: 0, ceiling: 3 });
   for (let i = 0; i < 10; i++) assert.equal(remix(make(i), [], null), null);
-  for (let count = 10; count <= 120; count++) {
+  for (let count = 10; count <= 150; count++) {
     const book = make(count);
     const missing = 1 + (count % 10);
     book.marks = book.marks.slice(0, missing - 1) + "1" + book.marks.slice(missing);
@@ -282,11 +303,11 @@ test("Remixes draw without replacement, favor missing stars and cannot touch the
       const r = stageRun(book, id, k + 5, true);
       previous = r.p;
       assert.deepEqual(resume(book, note(r)), r);
-      assert.deepEqual(collect(book, id, levels[id - 1].length - 1, false), book);
+      assert.deepEqual(collect(book, id, levels[id - 1].length - 1, 1), book);
     }
     assert.equal(ids.size, count);
     assert.equal(cards.length, 0);
-    const upgraded = collect(book, missing, levels[missing - 1].length - 1, true);
+    const upgraded = collect(book, missing, levels[missing - 1].length - 1, 3);
     assert.deepEqual(upgraded, make(count));
   }
 });
@@ -322,7 +343,7 @@ test("Help, study, recoveries and later acknowledgements all have two readable t
     }
   };
   for (const variant of [0, 1, 79, 0xffffffff])
-    for (let id = 1; id <= 120; id++)
+    for (let id = 1; id <= 150; id++)
       for (const p of at(id, variant)) {
         let s = initial(p);
         let taps = 0;

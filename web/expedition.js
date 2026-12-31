@@ -1,6 +1,11 @@
-import { total, getWorld, gold, canTap, target, isLevel } from "../src/trail.mjs";
+import { cinema } from "./cinema.js";
+import { total, perWorld, getWorld, settingOf, canTap, target, isLevel } from "../src/trail.mjs";
 import {
   oldTrailKey,
+  priorTrailKey,
+  scoreOf,
+  missingStar,
+  starCount,
   trailKey,
   tripKey,
   empty,
@@ -12,8 +17,8 @@ import {
   importTrail,
   stageRun,
   input,
-  note,
-  resume,
+  tripNote,
+  openTrip,
   secondClue,
   remix,
 } from "../src/fieldbook.mjs";
@@ -23,7 +28,7 @@ import { atlas, layAtlas, album, celebration, noMotion } from "./atlas.js";
 import { lastPart, promptFor } from "./clues.js";
 import { investigate, soundLabel, showMotion, carryOver } from "./investigation.js";
 
-const same = (a, b) => a && b && a.marks === b.marks && a.step === b.step && a.helped === b.helped;
+const same = (a, b) => a && b && a.marks === b.marks && a.step === b.step && a.ceiling === b.ceiling;
 const freshVariant = () => 1 + Math.floor(Math.random() * 0xfffffffe);
 const actionId = (el) => el?.closest?.("[data-lx]")?.dataset.lx;
 const clickNumber = (id) => Number(id.slice(id.indexOf("-") + 1));
@@ -43,6 +48,8 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     revisit = false,
     world = 0,
     report = null;
+  let frame = 0,
+    revealed = false;
   let page = "",
     pending = null,
     dispose = null,
@@ -67,7 +74,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   }
   function setLang() {
     document.documentElement.lang = tr("pt-BR", "en");
-    document.title = "BITI · " + tr("As 12 lanternas", "The 12 lanterns");
+    document.title = "BITI · " + tr("As 15 lanternas", "The 15 lanterns");
   }
   function flush() {
     cancel();
@@ -96,6 +103,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       "stamped",
       "carry",
       "finished",
+      "earned",
     ])
       delete root.dataset[key];
     window.scrollTo(0, 0);
@@ -133,8 +141,9 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     let reconcile = false;
     for (const where of ["localStorage", "sessionStorage"]) {
       try {
-        const old = readBook(window[where].getItem(oldTrailKey), true);
-        if (old) {
+        for (const key of [oldTrailKey, priorTrailKey]) {
+          const old = readBook(window[where].getItem(key), key);
+          if (!old) continue;
           const merged = mergeBook(book, old);
           if (!same(merged, book)) reconcile = true;
           book = merged;
@@ -156,7 +165,10 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   }
   function readSession() {
     try {
-      return resume(book, sessionStorage.getItem(tripKey));
+      const restored = openTrip(book, sessionStorage.getItem(tripKey));
+      paused = restored.paused;
+      revisit = !!restored.run && restored.run.p.id <= book.marks.length;
+      return restored.run;
     } catch {
       return null;
     }
@@ -164,9 +176,8 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   function checkpoint() {
     // Victories are stored first. This log only restores an unfinished clue
     // in this tab. Replaying an earlier level must not evict a live clue.
-    const draft = (revisit && paused) || run;
     try {
-      sessionStorage.setItem(tripKey, note(draft));
+      sessionStorage.setItem(tripKey, tripNote(run, revisit ? paused : null));
     } catch {
       /* Still playable in memory. */
     }
@@ -184,6 +195,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     if (same(book, before)) return;
     clearStale();
     // Do not replace the current puzzle or its rules under a player's finger.
+    if (page === "cinema") return showCinema(frame, revealed);
     if (page === "map") {
       const prev = actionId(document.activeElement);
       showMap(world === getWorld(nextStop(before)) ? here() : world, null, false, false);
@@ -195,14 +207,15 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       change("puzzle");
       report = null;
       entering();
-      const setting = run.p.id === total ? [0, 6, 11][Math.floor(run.p.part / 4)] : run.p.world;
+      const setting = settingOf(run.p);
       audio.score(setting, Math.min(2, Math.floor(run.p.rank / 2) + (run.p.part > 1 ? 1 : 0)));
     }
     const text = investigate(root, run, tr, muted(), revisit, fresh);
     if (!saved && run.s.solved) {
-      const flag = find(".q-rail small");
+      const flag = document.createElement("strong");
       flag.className = "lx-unsaved";
       flag.textContent = tr("Não salvo", "Not saved");
+      find(".lx-comment").replaceChildren(flag, tr(". Abra a lanterna no mapa.", ". Tap the map lantern."));
       text.note += tr(
         " Não salvou aqui. Abra a lanterna no mapa para guardar.",
         " Not saved here. Open the map’s lantern to save a file.",
@@ -217,6 +230,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   function play(id = current(), moveFocus = true, bonus = false) {
     if (!isLevel(id) || id > current()) return;
     cancel();
+    const fromReel = page === "cinema" || (page === "puzzle" && run?.reel && run.p.id === id);
     // Opening a replay is safe even during a partly solved final investigation.
     if (live() && run.p.id === id && !bonus) {
       if (partlyClosed()) run = secondClue(run);
@@ -228,6 +242,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
         paused = null;
       } else run = stageRun(book, id, id <= book.marks.length ? freshVariant() : 0, bonus);
     }
+    if (fromReel) run = { ...run, reel: true, bonus: false };
     revisit = id <= book.marks.length;
     world = run.p.world;
     checkpoint();
@@ -253,7 +268,8 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   }
   function showAlbum(status = "", detail = false) {
     change("album");
-    root.innerHTML = enamel + album({ book, tr, status, pending, saved, muted: muted() });
+    root.innerHTML = enamel + album({ book, tr, status, pending, saved });
+    audio.score(world, 0);
     soundLabel(root, muted(), tr);
     if (detail) {
       const anchor = button("accept") || find("#lx-feedback");
@@ -266,26 +282,46 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       say(find(".lx-backup p").textContent);
     } else focus(find("h1"));
   }
+  function showCinema(index, end = false, anchor = "") {
+    const lit = Math.floor(book.marks.length / perWorld);
+    if (!lit || pending) return;
+    frame = index === undefined ? Math.min(world, lit - 1) : (index + lit) % lit;
+    revealed = end && starCount(book, frame) === perWorld * 3;
+    change("cinema");
+    root.innerHTML = enamel + cinema(book, frame, revealed, tr);
+    soundLabel(root, muted(), tr);
+    audio.score(frame, 1);
+    const heading = find("h1");
+    focus((anchor && button(anchor)) || heading);
+    say(
+      heading.textContent +
+        ". " +
+        find(".dt-script p").textContent +
+        " " +
+        find(".dt-script small").textContent,
+    );
+  }
   function party() {
     if (!finished()) return;
     change("party");
     world = here();
     report = null;
     root.innerHTML = enamel + celebration({ book, tr, saved });
-    audio.score(11, 2);
+    audio.score(places.length - 1, 2);
     focus(find("h1"));
     say(find(".lx-ending p").textContent);
   }
   function present() {
     const { p, s } = run;
     const data = promptFor(run, tr);
-    const star = gold(s) && !run.penalty;
+    const star = scoreOf(run);
     const note = p.variant ? data.sub : data.note;
     return { id: p.id, note, star };
   }
   function travel(auto = false) {
     if (!run?.s.solved || !lastPart(run.p)) return;
     const { p } = run;
+    if (run.reel) return showCinema(p.world);
     if (run.bonus) return showMap(here());
     if (revisit || p.id !== book.marks.length) return showMap(p.world);
     if (finished()) return party();
@@ -328,8 +364,11 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     const { p, s } = run;
     if (s.solved) {
       // Crossing a boundary never depends on a timeout, CSS or motion.
-      book = collect(book, p.id, p.part, gold(s) && !run.penalty);
+      const before = starCount(book, p.world);
+      book = collect(book, p.id, p.part, scoreOf(run));
       store();
+      run.best = Number(book.marks[p.id - 1]) || 0;
+      run.encore = lastPart(p) && before < perWorld * 3 && starCount(book, p.world) === perWorld * 3;
       clearStale();
     }
     checkpoint();
@@ -340,7 +379,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       audio.cue(end ? (p.id % 10 === 0 ? "final" : "win") : "stamp", p.part % 4);
       say(text.title + " " + text.sub + " " + text.note);
       focus(button("next"));
-      if (end && !keyboard && !revisit) after(2100, () => travel());
+      if (end && !keyboard && !revisit && (scoreOf(run) === 3 || p.id === 1)) after(2100, () => travel());
     } else {
       const assist = key === "hint" || key === "look";
       const miss = s.misses.includes(key);
@@ -434,15 +473,28 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     if (id === "language") return language();
     if (page === "puzzle") {
       if (id === "next") return onward();
+      if (id === "retry" && run.s.solved && lastPart(run.p)) return play(run.p.id, true, run.bonus);
       if (id === "map") return returnMap();
       if (id.startsWith("pick-")) return tick(clickNumber(id), keyboard);
       if (["hint", "look", "study"].includes(id)) return tick(id, keyboard);
       return;
     }
     if (id === "album") return showAlbum();
+    if (page === "cinema") {
+      if (id === "rewind" || id === "forward")
+        return showCinema(frame + (id === "rewind" ? -1 : 1), false, id);
+      if (id === "practice") return play(missingStar(book, frame));
+      if (id === "screening") {
+        audio.cue(revealed ? "tap" : "win");
+        showCinema(frame, !revealed, "screening");
+      }
+      return;
+    }
     if (id === "bonus") return surprise();
     if (page === "album") {
       if (id === "unfold") return showMap(world, report);
+      if (id === "cinema") return showCinema();
+      if (id === "chase" && !pending) return play(missingStar(book));
       if (id.startsWith("place-")) return showMap(clickNumber(id));
       if (id === "save-trip") return download();
       if (id === "accept") return addTrip();
@@ -578,6 +630,9 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       if (/^[1-9]$/.test(k)) id = "pick-" + (+k - 1);
       if (k === "enter" && !e.target.closest("button"))
         id = run.s.solved ? "next" : run.s.preview ? "study" : null;
+    } else if (page === "cinema" && Math.floor(book.marks.length / perWorld) > 1) {
+      if (k === "arrowleft") id = "rewind";
+      if (k === "arrowright") id = "forward";
     } else if (page === "map") {
       if (k === "arrowleft") id = "previous";
       if (k === "arrowright") id = "following";
@@ -627,6 +682,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       setLang();
       if (page === "puzzle") render();
       else if (page === "album") showAlbum();
+      else if (page === "cinema") showCinema(frame, revealed);
       else if (page === "map") showMap(world);
       else party();
       focus(button("language"));

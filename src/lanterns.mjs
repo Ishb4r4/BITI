@@ -1,4 +1,4 @@
-// Twelve lanterns lead from the missing cake to the surprise at the end.
+// Fifteen lanterns lead from a missing cake to the premiere of a mystery.
 // The first line of each place is the reason to investigate it. The second
 // is earned by finishing the location. No diary is required to keep playing.
 export const places = [
@@ -107,6 +107,33 @@ export const places = [
     lead: ["Meus amigos estão escondendo alguma coisa…", "My friends are hiding something…"],
     clue: ["Surpresa! O bolo era para a minha festa!", "Surprise! The cake was for my party!"],
   },
+  {
+    name: ["Correio do Céu", "Sky Post"],
+    mark: "postoffice",
+    extra: "glider",
+    lead: ["Caiu uma carta no bolo! Quem mandou isso?", "A letter landed on the cake! Who sent it?"],
+    clue: ["O convite diz “Procure o filme no recife”.", "The invitation says “Find the film on the reef.”"],
+  },
+  {
+    name: ["Recife das Pérolas", "Pearl Reef"],
+    mark: "shell",
+    extra: "sub",
+    lead: [
+      "Uma pérola guarda o filme. As boias sabem onde!",
+      "A pearl holds the film. The buoys know where!",
+    ],
+    clue: ["A pérola se abriu! O filme está todo picado.", "The pearl opened! The film is in pieces."],
+  },
+  {
+    name: ["Cinema da Lua", "Moon Cinema"],
+    mark: "cinema",
+    extra: "camera",
+    lead: [
+      "A sessão já vai começar. Qual cena vem primeiro?",
+      "It’s nearly showtime. Which scene goes first?",
+    ],
+    clue: ["Olha quem está na tela. Somos nós dois!", "Look who's on the screen. It's the two of us!"],
+  },
 ];
 // Top and bottom sky, far ridge, near ridge, sun, ground and shadows,
 // luminous rim, foliage, and light. Shared by map and investigation screens.
@@ -123,4 +150,7 @@ export const colors = [
   ["130f47", "644ec0", "46369d", "211b67", "ffe8b9", "443681", "181344", "9780ec", "342770", "77f0ff"],
   ["4846a4", "ffa899", "9d78b5", "584195", "fff9bf", "9774cd", "483478", "ffe1bc", "524096", "ffe16d"],
   ["0c1745", "cb436a", "86265c", "391c55", "ffdc8e", "823355", "281642", "ff8d51", "1e4c67", "ffd342"],
+  ["3657af", "ffd8ab", "af8cbc", "614d97", "fff3ae", "9c82cf", "453587", "ffd3ac", "7959a4", "ffe879"],
+  ["052e69", "40d9da", "147499", "154077", "c2fbff", "1398ab", "0b315f", "72faea", "197b80", "ffe392"],
+  ["0e1045", "af5092", "702d82", "351856", "ffefaf", "633883", "221444", "ef809a", "292059", "ffda69"],
 ].map((row) => row.map((hex) => "#" + hex));

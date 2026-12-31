@@ -1,22 +1,26 @@
 // BITI · Each row is one place. The number is the challenge within a
 // family. A "+" changes tools, ">" means the previous answer chooses
 // the evidence to read next. The route is fixed even on an offline replay.
+import { postage, sounding, cuttingRoom } from "./afterparty.mjs";
 import { things, deal } from "./platform.mjs";
 import { connect, souvenir, distinguish, reserveFor } from "./trail-links.mjs";
 
 const lessons = [
   "b1 b1 b1 b2 b2 l1 l2 b2>l2 b3 b3>l3",
-  "s1 s2 l2>s1 s3 b2>s2 s3 s2>l3 b3>l2>s3 s3>l2 l3+b3>s3",
-  "p1 p2 s1>p1 p3>l2 b2>l3+p2 p3 l3>p2 p3+l3>s3 p2>s2 b3>l3+s3>p3",
-  "c1 c2 p2>c1 c3>s2 s1+p3>c2 p3>c2 b3+s2>c3 l3>p3>c3 c2>s3 b3>l4+p3>c3",
-  "w1 w2 c2>w1 s2>l3+w2 p3+s2>w2 w2>p3 c2+w3>s3 w3>l3+p3>c3 s3>w2 b3>s3+c3>w3",
-  "r1 r2 r2>w2 r3+s3>l3 c3>p2+r3 r2>s3 p3+r3>w3 r3>l3+w3>p3 r3>c2 w3>p3+s3>c3+r4",
-  "e1 e2 e2>l3 e2+p3>w3 e2>c3+r3>s3 e3 e3>w2 s3>p3+e3>c3 r3+e3>l3 p3>s3+r3>c3+e4",
-  "a1 a2 e2>a2 a2+l3>s3 p3>c3+e2>a2 a3 s3>a3+w3 r3>w3+e3>a3 s3+l4>a3 p4>l3+w3>c3+e3>a4",
-  "m1 m2 a3>m1 m2+s3>p3 w3>a3+e3>m2 m3>l3 c3+w4>m3 e3>a4+l4>s3+m3 r4>p3+m3 b3>m3+e4>s4+w4>a4",
-  "g1 g2 c4>s3 g3+l3>m2 a3>p4+g3>w3 g4>s2 g4>m3+r3>a3 w4>s3+g4>c3+e4 p4+g3>l4 r4>p4+g4>m3+w4>a4+e4",
-  "k1 k2 g2>k2 k3+a3>m3 e4>k3+w4>p3 k4>l2 r4>k3+g4>a3 m4>w3+e3>a4+k4 s4+g4>k3 a4>p4+g4>c4+r5>m4+e4>k4",
-  "d1 d2 r4>s3 d2+e3>a4 e4>m4+d2>w4 d3>l3 d3>p4+w4>k4 e4>a4+r5>s3+g4+d4 k4>w3+d3 b3>s3+p4>c3+w4+r4+e4>a4+m4+g4>k4+d4",
+  "s1 s2 l2>s1 s3 b3>s2 s3 s2>l3 b3>l3>s3 s3>l3 l4+b3>s3",
+  "p1 p2 s2>p1 p3>l3 b3>l3+p2 p3 l3>p3 p3+l4>s3 p3>s3 b3>l4+s3>p3",
+  "c1 c2 p2>c1 c3>s2 s1+p3>c2 p3>c2 b3+s3>c3 l4>p3>c3 c3>s3 b3>l4+p4>c3",
+  "w1 w2 c2>w1 s3>l3+w2 p3+s3>w2 w2>p3 c3+w3>s3 w3>l4+p3>c3 s3>w3 b3>s4+c3>w3",
+  "r1 r2 r2>w2 r3+s3>l3 c3>p3+r3 r2>s3 p3+r3>w3 r3>l4+w3>p3 r3>c3 w3>p4+s3>c3+r4",
+  "e1 e2 e2>l3 e2+p3>w3 e2>c3+r3>s3 e3 e3>w3 s3>p4+e3>c3 r3+e3>l4 p3>s4+r3>c3+e4",
+  "a1 a2 e2>a2 l4+s3>a2 p4>c3+e3>a2 a3 s3>a3+w4 r4>w3+e3>a3 s4+e3>a3 p4>l4+r4>w4+e4>a4",
+  "m1 m2 a3>m1 m2+e3>p4 w3>a3+e3>m2 m3>l4 r4+w4>m3 m3>w4+e4>a4+l4 r4>p4+m3 b3>m4+e4>s4+w4>a4",
+  "g1 g2 c4>s3 g3+l4>m3 a3>p4+g3>w4 g4>s3 g4>m3+r4>a3 w4>s4+g4>c4+e4 p4+g3>l4 r4>p4+g4>m4+w4>a4+e4",
+  "k1 k2 g3>k2 k3+a3>m3 e4>k3+w4>p4 k4>l4 r4>k3+g4>a4 m4>w4+e3>a4+k4 s4+g4>k3 a4>p4+g4>c4+r5>m4+e4>k4",
+  "d1 d2 r4>s4 d2+e3>a4 e4>m4+d2>w4 d3>l4 d3>p4+w4>k4 e4>a4+r5>s4+g4+d4 k4>w4+d3 b3>s4+p4>c4+w4+r5+e4>a4+m4+g4>k4+d4",
+  "h1 h2 h2>l4 h3+e3>c4 h3>p4+d3+g4>a4 h4>m4+s4>l4 h4+w4>c4+r5>k4 h4+g4>c4+e4>w4+a4>m4 d4+h4>p4>k4 h4+e4>a4+r5>s4+g4>c4>w4+d4>p4",
+  "u1 u2 u2>s4 u3+e4>a4 u3>m4+h4+w4>c4 u4>l4+d4>p4 u4+g4>c4+e4>p4+r5 u4+w4>a4+r5>k4+h4>m4+d4 h4+u4>p4>s4 u4+g4>a4+h4+e4>c4>m4+r5>k4+d4>p4",
+  "f1 f2 f2>m4 f3+e4>c4 f3+w4>a4+h4>p4 f4>l4+u4>s4 f4+g4>c4+e4>w4+d4 f4+u4>a4+h4+e4>c4+r5>m4+d4 u4+f4>p4>k4 b3>l4+s4>p4+h4+e4>c4>w4+u4>a3+r5>m4+f4+g4>k4+d4",
 ];
 const families = {
   b: "bag",
@@ -32,6 +36,9 @@ const families = {
   g: "grid",
   k: "scale",
   d: "double",
+  h: "mail",
+  u: "sonar",
+  f: "film",
 };
 export const levels = lessons.flatMap((row) =>
   row.split(" ").map((stage) =>
@@ -45,6 +52,24 @@ export const levels = lessons.flatMap((row) =>
 export const perWorld = 10;
 export const total = levels.length;
 export const getWorld = (id) => Math.floor((id - 1) / perWorld);
+// Long chapter endings change scenery after four clues. Never use a
+// recap to interrupt an exchange between two consecutive puzzles.
+const finales = {
+  120: [
+    [0, "Trilho", "Rail"],
+    [6, "Pico", "Peak"],
+    [11, "Praça", "Square"],
+  ],
+  150: [
+    [0, "Trem", "Train"],
+    [12, "Correio", "Mail"],
+    [13, "Recife", "Reef"],
+    [14, "Cinema", "Cinema"],
+  ],
+};
+export const actFor = (p) => finales[p.id]?.[Math.floor(p.part / 4)];
+export const settingOf = (p) => actFor(p)?.[0] ?? p.world;
+export const changesAct = (p) => Boolean(actFor(p) && p.part % 4 === 3 && levels[p.id - 1][p.part + 1]);
 export const isLevel = (id) => Number.isInteger(id) && id > 0 && id <= total;
 const items = Object.keys(things);
 const array = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
@@ -180,6 +205,12 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
   const deck = mix(items);
   const animals = mix(digits(0, 8));
   switch (kind) {
+    case "mail":
+      return postage(rank, deck, mix);
+    case "sonar":
+      return sounding(rank, deck, draw, mix);
+    case "film":
+      return cuttingRoom(rank, deck, mix);
     case "bag":
     case "double": {
       // The opening two mysteries keep the approved apple/cake and key/banana.
@@ -399,9 +430,9 @@ export function puzzle(id, part = 0, variant = 0) {
   return prev;
 }
 export const span = (p) =>
-  p.kind === "walk" ? p.n ** 2 : p.kind === "wire" ? p.n ** 2 : (p.rows || p.options).length;
+  ["walk", "wire", "sonar"].includes(p.kind) ? p.n ** 2 : (p.rows || p.options).length;
 export const multi = (p) => p.kind === "double";
-export const serial = (p) => p.kind === "echo" || p.kind === "grid";
+export const serial = (p) => p.kind === "echo" || p.kind === "grid" || p.kind === "film";
 export const target = (p, s) =>
   p.kind === "wire"
     ? p.path.find((k) => p.editable.includes(k) && s.masks[k] !== p.reference[k])
@@ -414,6 +445,7 @@ export function initial(p) {
     misses: [],
     help: 0,
     assisted: false,
+    shown: false,
     solved: false,
     preview: p.kind === "echo" && p.rank >= 3,
     masks: p.initial || [],
@@ -431,7 +463,8 @@ export function canTap(p, s, key) {
     !s.misses.includes(key) &&
     (p.kind !== "wire" || p.editable.includes(key)) &&
     (p.kind !== "walk" || p.start !== key) &&
-    (!multi(p) || !s.hits.includes(key))
+    (p.kind !== "sonar" || p.shells.includes(key)) &&
+    (!(multi(p) || p.kind === "film") || !s.hits.includes(key))
   );
 }
 export function move(p, s, key) {
@@ -440,7 +473,7 @@ export function move(p, s, key) {
   if (key === "look" && !s.preview && p.kind === "echo" && p.rank >= 3)
     return { ...s, preview: true, last: null, assisted: true };
   if (key === "hint" && !s.preview && s.help < 2)
-    return { ...s, help: s.help + 1, assisted: true, last: null };
+    return { ...s, help: s.help + 1, assisted: true, shown: s.shown || s.help === 1, last: null };
   if (!canTap(p, s, key)) return s;
   if (p.kind === "wire") {
     const masks = s.masks.slice();
@@ -466,4 +499,6 @@ export function move(p, s, key) {
     last: key,
   };
 }
-export const gold = (s) => s.solved && !s.wrong && !s.assisted;
+export const potential = (s) => (s.shown ? 1 : s.wrong || s.assisted ? 2 : 3);
+export const award = (s) => (s.solved ? potential(s) : 0);
+export const gold = (s) => award(s) === 3;

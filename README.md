@@ -1,4 +1,4 @@
-# BITI · The 12 lanterns
+# BITI · The 15 lanterns
 
 **[Play in English](https://ishb4r4.github.io/BITI/?lang=en)** · [Jogar em português](https://ishb4r4.github.io/BITI/?lang=pt) · [Leia em português](LEIA-ME.md) · [Download the offline game](https://ishb4r4.github.io/BITI/download.html?lang=en)
 
@@ -10,15 +10,32 @@ On the train, Biti’s cake has gone missing. Look at the pictures above and bel
 
 ## Follow Biti
 
-Solve the first puzzle and watch Biti walk to the next stop. On the [map](https://ishb4r4.github.io/BITI/?lang=en#map), tap the **gold spot** to continue. Every ten levels light a lantern and reveal more of the story. Solve all 120 to find out what happened to the cake.
+Solve the first puzzle and watch Biti walk to the next stop. On the [map](https://ishb4r4.github.io/BITI/?lang=en#map), tap the **gold spot** to continue. Every ten levels light a lantern and reveal more of the story. The party at level 120 leads to one last mystery. Who is the star of the film at level 150?
 
 - On the train, check the bags and look for missing objects. At the harbor, match shadows. In the woods, spot patterns. The first level in each place introduces one rule at a time.
 - Sometimes an answer becomes a **stamp**. Look for the same picture or number in the next clue. At the market, the stamp tells you which stall to check and the shopping list shows what to count. Both stay in sight.
-- The trail has 312 clues. You’ll combine clues across 85 levels, starting with a pair at level 8. The last party brings together twelve clues in three acts of four. Each solved clue is saved so you can take a break.
-- Read each question, look at the pictures and tap your answer. Missed one? Try again. **Hint** helps you start. Ask again to see where to tap. No timer or lives.
-- Stars are optional. Earn one by getting every answer right on your first try without **Hint** or **Peek**. In the memory game, take as long as you like before the first **Ready**. Tap a completed spot after you finish for a fresh deal. An unfinished attempt picks up where you left off. Once you’ve lit your first lantern, open the album on the map and pick **Surprise puzzle**. Biti looks for missed stars and avoids repeating a level until the deck runs out. Your main trail stays on hold.
-- Tap the lantern on the map to read earlier discoveries and visit other places. The game saves locally when your browser allows it. If you see **Not saved**, open the lantern and save a file before leaving. Under **Move the trail to another device**, choose **Save file**. On the other device, choose **Open file** and **Add progress**. You keep your furthest level and the best stars from both devices. The story passport is separate.
-- Played version 2.3? Completed levels and stars carry over in the same browser or via a progress file. An unfinished level starts at its first clue because the case has changed.
+- The trail has **150 levels** and **450 clues**. You’ll combine puzzles in 109 levels, beginning with two at level 8. The market order at level 35 needs two earlier discoveries. Each solved clue is saved, including the four acts of four clues at the premiere.
+- At Sky Post (121), look for a stamp shared by every letter. At Pearl Reef (131), count the shortest path from each buoy, one square at a time, without diagonals. At Moon Cinema (141), use the arrows to put the pictures in order.
+- Take as long as you like. **Hint** shows where to start. **Show** points to the next answer. Each help button tells you how many stars you can still earn if you tap it. There are no lives to lose.
+
+### Three stars for every level
+
+| Best result | How to earn it |
+| --- | --- |
+| ★☆☆ | Finish the level, even if you use **Show**. One star opens the next level. |
+| ★★☆ | Finish without **Show**. Mistakes, **Hint** and **Peek** are fine. |
+| ★★★ | Get every answer right on the first try without asking for help. |
+
+All the clues in a level count together. Turning pieces in the circuit and studying a memory row before the first **Ready** are free. You can always tap a solved stop to try a new deal. Only your best result counts.
+
+Tap the lantern on the map to find missed stars, reread clues or revisit a place. After ten levels, try a **Surprise puzzle** or open **Biti’s outtakes**. A completed place has a scene. Earn all 30 stars there to unlock its interactive ending. The trail stays open either way.
+
+### Keep your trip
+
+The game saves locally when your browser allows it. If you see **Not saved**, open the lantern before leaving. Under **Move the trail to another device**, choose **Save file**. On the new device, choose **Open file** and **Add progress**. You keep your furthest level and the best stars from both devices. The story passport is separate.
+
+A 2.4 save keeps your completed levels and the number of the next clue. Finished level 120? Head to 121. The original 2.3 format restarts an unfinished level at the first clue. Both earlier formats award three stars for a perfect result and one for other completions, since they didn’t record which hint you used.
+
 - Use the **arrow keys** to focus a choice and **Enter** to select it. When counting or weighing, type the answer itself. For other puzzles, use **1–9** to choose by position. **Esc** opens the map and **M** toggles sound. The trail respects your device’s reduced motion setting.
 
 ## [Quick play](https://ishb4r4.github.io/BITI/?lang=en#quick)
@@ -130,7 +147,7 @@ npm run cover
 node scripts/build.mjs --check
 ```
 
-`npm run test:trail` covers 120 levels, the ending, replays, save transfers and interrupted sessions. A second solver reads on-screen pictures and controls to complete all 312 clues in English and Portuguese without importing answers from the game engine. The stamp suite also checks older saves, the market order, swapped items in bags, all twelve lanterns and recovery after closing the tab.
+`npm run test:trail` covers 150 levels, the ending, replays, save transfers and interrupted sessions. A second solver reads on-screen pictures and controls to complete all 450 clues in English and Portuguese without importing answers from the game engine. The stamp suite also checks older saves, the market order, swapped items in bags, all fifteen lanterns, star upgrades and the fifteen outtakes. It checks that an interrupted trip resumes after closing the tab.
 
 `npm run test:platform` solves the quick game from the pictures on screen. It checks taps, keyboard controls, saved rounds, recovery from mistakes, replay, offline play and switching to the campaign. The streaming test holds back the four illustration sheets until the first puzzle is solved.
 

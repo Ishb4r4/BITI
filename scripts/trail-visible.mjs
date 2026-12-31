@@ -152,7 +152,45 @@ function playFromClues({ limit, rematches }) {
   function solve() {
     const receipt = readEnvelope();
     const strip = receipt?.strip;
-    if (one(".q-seat") || one(".lx-said")) {
+    if (one(".dt-mailbag")) {
+      const letters = all(".dt-letter").map(stickers);
+      const valid = letters[0].filter((x) => letters.every((row) => row.includes(x)));
+      pick(match([exact(valid, "one stamp in every letter")]));
+    } else if (one(".dt-reef")) {
+      const cells = [...one(".dt-reef").children];
+      const n = Math.sqrt(cells.length);
+      check(Number.isInteger(n), "square water grid");
+      const readings = numbers(cells).filter((k) => cells[k].matches(".dt-buoy"));
+      check(readings.length > 0, "no buoy");
+      const valid = numbers(cells).filter(
+        (k) =>
+          cells[k].nodeName === "BUTTON" &&
+          readings.every(
+            (i) =>
+              Math.abs((k % n) - (i % n)) + Math.abs(Math.floor(k / n) - Math.floor(i / n)) ===
+              +cells[i].textContent,
+          ),
+      );
+      pick(exact(valid, "pearl position"));
+    } else if (one(".dt-studio")) {
+      const pieces = all(".dt-cut").map(stickers);
+      const optionsList = options().map(item);
+      const head = exact(
+        optionsList.filter((x) => !pieces.some(([, y]) => x === y)),
+        "first frame",
+      );
+      const line = [head];
+      while (line.length < optionsList.length) {
+        const next = exact(
+          pieces.filter(([a]) => a === line.at(-1)),
+          "next shot",
+        )[1];
+        check(!line.includes(next), "loop in film");
+        line.push(next);
+      }
+      for (const shot of line) pick(match([shot]));
+      check(same(stickers(one(".dt-filmstrip")), line), "film is out of order");
+    } else if (one(".q-seat") || one(".lx-said")) {
       const duo = !!one(".lx-said");
       const rows = all(duo ? ".lx-person" : ".q-seat");
       const caught = numbers(rows).filter(
@@ -280,16 +318,16 @@ try {
     await p.goto("https://game.test/BITI/?lang=" + lang + "#case-1");
     await p.evaluate(() => document.fonts.ready);
     let count = 0;
-    for (let i = 0; i < 39; i++) {
-      const result = await p.evaluate(playFromClues, { limit: 8 });
+    for (let i = 0; i < 45; i++) {
+      const result = await p.evaluate(playFromClues, { limit: 10 });
       count += result.picks;
-      assert.equal(result.finished, i === 38);
+      assert.equal(result.finished, i === 44);
     }
     assert.equal(
       await p.locator(".lx-ending strong").textContent(),
-      lang === "pt" ? "120 fases · 12 luzes · 120 ★" : "120 levels · 12 lights · 120 ★",
+      lang === "pt" ? "150 fases · 15 luzes · 450 ★" : "150 levels · 15 lights · 450 ★",
     );
-    console.log(engine, lang, "312 puzzles solved from displayed evidence with " + count + " answers only");
+    console.log(engine, lang, "450 puzzles solved from displayed evidence with " + count + " answers only");
     const more = await p.evaluate(playFromClues, { limit: 16, rematches: true });
     console.log("16 extra rounds from artwork", more.solved, "solved");
     await p.context().close();

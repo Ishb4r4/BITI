@@ -1,7 +1,8 @@
 import { furnish } from "./habitats.js";
 import { track } from "../src/paths.mjs";
 import { getWorld, perWorld, total } from "../src/trail.mjs";
-import { nextStop, cleanStops, canRemix } from "../src/fieldbook.mjs";
+import { stars, starLabel, rules } from "./rewards.js";
+import { nextStop, starCount, missingStar, canRemix } from "../src/fieldbook.mjs";
 import { places, colors } from "../src/lanterns.mjs";
 import { sceneText } from "../src/mystery.mjs";
 import { icon } from "./night-art.js";
@@ -43,34 +44,19 @@ const labelOf = (k, book, tr) => {
   return (
     levelWord(k, tr) +
     ". " +
-    (mark === "2"
-      ? tr("Estrela de ouro", "Gold star")
-      : mark
-        ? tr("Concluída", "Solved")
-        : k === n + 1
-          ? tr("Jogar", "Play")
-          : tr("Resolva a fase " + (k - 1) + " antes", "Solve level " + (k - 1) + " first"))
+    (mark
+      ? tr("Concluída. ", "Solved. ") + starLabel(Number(mark), tr)
+      : k === n + 1
+        ? tr("Jogar", "Play")
+        : tr("Resolva a fase " + (k - 1) + " antes", "Solve level " + (k - 1) + " first"))
   );
 };
 function buttons(book, world, tr) {
   return repeat(perWorld, (i) => {
     const k = world * perWorld + i + 1;
-    const status =
-      book.marks[k - 1] === "2"
-        ? "gold"
-        : book.marks[k - 1] === "1"
-          ? "solved"
-          : k === book.marks.length + 1
-            ? "ready"
-            : "locked";
-    const symbol =
-      status === "gold"
-        ? icon("star")
-        : status === "solved"
-          ? icon("check")
-          : status === "locked"
-            ? lock
-            : "";
+    const mark = Number(book.marks[k - 1]) || 0;
+    const status = mark === 3 ? "gold" : mark ? "solved" : k === book.marks.length + 1 ? "ready" : "locked";
+    const symbol = mark ? stars(mark, tr) : status === "locked" ? lock : "";
     return control(
       "level-" + k,
       `<span>${k}</span>${symbol ? `<i>${symbol}</i>` : ""}${k % perWorld === 0 ? `<b class="dt-goal">${lantern(k <= book.marks.length)}</b>` : ""}`,
@@ -102,7 +88,7 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
         : report
           ? report.note
           : end
-            ? tr("Você acendeu as 12 lanternas!", "All 12 lanterns are lit!")
+            ? tr("Você acendeu as 15 lanternas!", "All 15 lanterns are lit!")
             : book.step
               ? tr(
                   "Guardei sua pista. Vamos continuar na parte " + (book.step + 1) + "?",
@@ -115,7 +101,7 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
     arrived && !visiting
       ? lantern(true)
       : report && !visiting && report.star
-        ? icon("star")
+        ? stars(report.star, tr)
         : portrait(9, report ? "happy" : "idle");
   const primary = visiting
     ? tr("Voltar à fase ", "Back to level ") + current
@@ -125,10 +111,10 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
   return `<div class="lx-map" data-lamp="${complete ? "lit" : "off"}" data-breeze="${amount > 1 ? "on" : "off"}" data-place="${world}" style="--sunrise:${amount / 10}">
   ${panorama(world, true)}
   <div class="lx-crown">
-   ${control("album", lantern(true) + `<span>${countLamps(book)}/12</span>`, "lx-album-btn", tr("Álbum das lanternas", "Lantern album"))}
+   ${control("album", lantern(true) + `<span>${countLamps(book)}/${places.length}</span>`, "lx-album-btn", tr("Álbum das lanternas", "Lantern album"))}
    <div class="lx-destination">
     ${control("previous", icon("back"), "lx-fringe", tr("Lugar anterior", "Previous place"), world === 0 ? "disabled" : "")}
-    <div><small>${tr("Lugar", "Place")} ${world + 1} / 12</small><h1 class="lx-world-name" tabindex="-1">${place(world, tr)}</h1></div>
+    <div><small>${tr("Lugar", "Place")} ${world + 1} / ${places.length}</small><span class="dt-place-score">★ ${starCount(book, world)}/30</span><h1 class="lx-world-name" tabindex="-1">${place(world, tr)}</h1></div>
     ${control("following", icon("arrow"), "lx-fringe", tr("Próximo lugar", "Next place"), world === places.length - 1 ? "disabled" : "")}
    </div>
    ${control(inside ? "resume" : "sound", icon(inside ? "x" : "sound"), "lx-x", inside ? tr("Retomar enigma", "Resume puzzle") : tr("Desligar som", "Mute sound"))}
@@ -281,14 +267,15 @@ function stamps(book, tr) {
     .map((site, i) => {
       const count = Math.min(10, Math.max(0, book.marks.length - i * 10)),
         lit = count === 10;
+      const earned = starCount(book, i);
       const words = lit ? tr(...site.clue) : tr(...site.lead);
-      const note = `<span class="lx-tag">${lit ? lantern(true) : ""}${count}/10</span>`;
+      const note = `<span class="lx-tag">${lit ? lantern(true) : ""}${count}/10</span>${earned ? `<span class="dt-small-score">★ ${earned}/30</span>` : ""}`;
       return control(
         "place-" + i,
         `<span class="lx-thumbnail" data-lamp="${lit ? "lit" : "off"}" data-breeze="${count > 1 ? "on" : "off"}" style="--tint:${colors[i][0]};--sky:${colors[i][1]}">${landmark(site.mark)}${note}</span>
      <span class="lx-inscription">${place(i, tr)}</span>`,
-        "lx-post " + (lit ? "lit" : ""),
-        place(i, tr) + ". " + count + " / 10. " + words,
+        "lx-post " + (lit ? "lit" : "") + (earned === 30 ? " dt-full" : ""),
+        place(i, tr) + ". " + count + " / 10. " + starLabel(earned, tr) + ". " + words,
         i === getWorld(nextStop(book)) ? 'aria-current="location"' : "",
       );
     })
@@ -311,7 +298,26 @@ function notebook(book, tr) {
   })}</details>`;
 }
 export function album({ book, tr, status = "", pending = null, saved = true }) {
-  const missing = book.marks.includes("1");
+  const missing = missingStar(book);
+  const lit = countLamps(book);
+  const complete = places.filter((_, i) => starCount(book, i) === perWorld * 3).length;
+  const reel =
+    lit && !pending
+      ? control(
+          "cinema",
+          icon("play") +
+            "<b>" +
+            tr("Cenas do Biti", "Biti’s outtakes") +
+            "</b><small>" +
+            tr("Finais liberados", "Endings unlocked") +
+            " " +
+            complete +
+            "/" +
+            places.length +
+            "</small>",
+          "dt-cinema-link",
+        )
+      : "";
   const practice =
     canRemix(book) && !pending
       ? '<section class="dt-remix">' +
@@ -330,10 +336,13 @@ export function album({ book, tr, status = "", pending = null, saved = true }) {
       : "";
   return `<div class="lx-collection">
    <div class="lx-page">
-   <div class="lx-bar">${control("unfold", icon("back") + tr("Mapa", "Map"), "lx-leave")}<span>${cleanStops(book)} ${icon("star")}</span><div class="q-controls">${control("sound", "")}${control("language", tr("EN", "PT"), "", tr("Play in English", "Jogar em português"))}</div></div>
-   <h1 tabindex="-1">${tr("As 12 lanternas", "The 12 lanterns")}</h1>
+   <div class="lx-bar">${control("unfold", icon("back") + tr("Mapa", "Map"), "lx-leave")}<span>${starCount(book)}/${total * 3} ${icon("star")}</span><div class="q-controls">${control("sound", "")}${control("language", tr("EN", "PT"), "", tr("Play in English", "Jogar em português"))}</div></div>
+   <h1 tabindex="-1">${tr("As 15 lanternas", "The 15 lanterns")}</h1>
    <p>${book.marks.length}/${total} ${tr("fases resolvidas", "levels solved")}. ${tr("Acenda uma luz a cada 10 fases.", "Light a lantern every 10 levels.")}</p>
-   <p class="lx-guide">${tr("Toque num lugar para ver o mapa. Ganhe uma estrela acertando tudo sem usar Dica ou Rever.", "Pick a place to see its map. Get every answer right without Hint or Peek to earn a star.")}</p>
+   <p class="lx-guide">${tr("Uma estrela já abre a próxima fase. Vale sempre seu melhor resultado.", "One star opens the next level. Your best score always counts.")}</p>
+   ${rules(tr)}
+   ${missing && !pending ? control("chase", tr("Buscar estrelas na fase ", "Try for stars on level ") + missing, "lx-border dt-chase") : ""}
+   ${reel}
    ${practice}
    ${notebook(book, tr)}
    <div class="lx-stamps">${stamps(book, tr)}</div>
@@ -354,21 +363,21 @@ export function album({ book, tr, status = "", pending = null, saved = true }) {
 }
 export function celebration({ book, tr, saved = true }) {
   return `<div class="lx-celebrate">
-   ${panorama(11)}
+   ${panorama(places.length - 1)}
    <div class="lx-showers" aria-hidden="true">${repeat(4, (j) => `<div style="--s:${j}">${repeat(14, (i) => `<i style="--angle:${(i * 360) / 14}deg"></i>`)}</div>`)}</div>
    <div class="lx-ending">
-    <div class="lx-candles" aria-hidden="true">${repeat(12, () => lantern(true))}</div>
-    <h1 tabindex="-1">${tr("Surpresa, Biti!", "Surprise, Biti!")}</h1>
+    <div class="lx-candles" aria-hidden="true">${repeat(places.length, () => lantern(true))}</div>
+    <h1 tabindex="-1">${tr("A estrela é você!", "You’re the star!")}</h1>
     <div class="lx-crew" aria-hidden="true">${[4, 1, 9, 0, 2].map((id) => portrait(id, "happy")).join("")}</div>
     <div class="lx-party-cake" aria-hidden="true"><svg viewBox="0 0 150 106"><g stroke="#4a1c45" stroke-width="3" stroke-linejoin="round">
     <ellipse fill="url(#lite-gold)" cx="75" cy="91" rx="71" ry="12"/><path fill="url(#lite-wood)" d="M15 45H135V84Q95 103 15 84Z"/>
     <path fill="url(#lite-pink)" d="M15 64Q78 82 135 64V76Q85 93 15 76Z"/><path fill="url(#lite-snow)" d="M13 54V40C13 17 137 17 137 40V54Q135 64 126 58Q109 51 103 65Q91 69 86 59Q79 54 72 66Q66 74 54 60Q49 56 43 62Q29 66 26 55Z"/>
     ${repeat(5, (i) => `<g transform="translate(${37 + i * 19} 28)"><rect y="-9" width="7" height="22" fill="url(#lite-roof)"/><path fill="url(#lite-gold)" d="M3-10Q-7-15 4-26Q15-14 3-10Z" stroke-width="2"/></g>`)}
     </g></svg></div>
-    <p>${tr("Rita guardou o bolo para a sua festa de detetive. Cada luz que vocês acenderam trouxe um amigo de volta à praça.", "Rita saved the cake for your detective party. Every lantern you lit led another friend back to the square.")}</p>
-    <strong>${total} ${tr("fases", "levels")} · 12 ${tr("luzes", "lights")} · ${cleanStops(book)} ★</strong>
+    <p>${tr("Biti apontou para a tela. “Era a sua mão! Você resolveu o caso comigo. Guardei a última fatia pra você.”", "Biti pointed to the screen. “That was your hand! You solved the case with me. I saved you the last slice.”")}</p>
+    <strong>${total} ${tr("fases", "levels")} · ${places.length} ${tr("luzes", "lights")} · ${starCount(book)} ★</strong>
     ${control("bonus", icon("spark") + tr("Enigma surpresa", "Surprise puzzle"), "lx-go")}
-    ${control("album", saved ? tr("Rever os lugares", "Visit places again") : tr("Não salvou aqui. Guardar arquivo", "Not saved here. Save a file"), "lx-border")}
+    ${control("album", saved ? tr("Álbum e cenas do Biti", "Album and outtakes") : tr("Não salvou aqui. Guardar arquivo", "Not saved here. Save a file"), "lx-border")}
    </div>
  </div>`;
 }

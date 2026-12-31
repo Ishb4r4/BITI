@@ -1,9 +1,9 @@
 {
   "name": "biti-midnight-line",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
-  "description": "Follow Biti through 120 offline mysteries and connect 312 clues in 12 illustrated places",
+  "description": "Follow Biti through 150 offline mysteries and connect 450 clues in 15 illustrated places",
   "engines": {
     "node": ">=22.12"
   },

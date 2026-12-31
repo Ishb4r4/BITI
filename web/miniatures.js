@@ -533,7 +533,167 @@ function castle() {
   );
 }
 
+// Episode II. The letter, the pearl and the projector recur in
+// the foreground, then in miniature along each path.
+function envelope(x, y, k, tilt = 0) {
+  return at(
+    x,
+    y,
+    k,
+    box("snow", -30, -19, 60, 40, 4) +
+      line("#bf685e", "M-26 16L-6-1M26 16L6-1", 2.4) +
+      path("cloud", "M-28-17L-3 4Q0 7 3 4L28-17Z", 1.5) +
+      round("roof", 0, 5, 6, 6, 1.6) +
+      goldStar(0, 5, 0.19),
+    tilt,
+  );
+}
+function post() {
+  const wing =
+    path("snow", "M64 73Q24 73 4 50Q3 75 29 78L13 78Q11 93 37 95H25Q35 111 63 106Z") +
+    line("#cf7e65", "M22 68Q37 81 53 80M27 88L49 93", 2.7);
+  return (
+    island("cloud") +
+    pair(wing) +
+    box("roof", 45, 54, 110, 86, 22) +
+    box("gold", 42, 109, 116, 13, 5) +
+    box("wood", 43, 122, 114, 19, 5) +
+    box("blue", 50, 45, 100, 68, 14) +
+    path("roof", "M37 64Q46 25 100 22Q156 25 163 64L156 69H44Z") +
+    box("gold", 35, 57, 130, 11, 4) +
+    door(100, 140, 0.89) +
+    pair(windowAt(66, 89, 0.89)) +
+    at(100, 80, 0.86, box("ink", -19, -5, 38, 10, 5)) +
+    flag(100, 25, 0.82) +
+    envelope(100, 50, 1.02, -5) +
+    glint(51, 64) +
+    glint(138, 38, 0.84)
+  );
+}
+function glider() {
+  return (
+    at(
+      98,
+      79,
+      1.04,
+      line("#fff2c5", "M-89-4L-41 1M-80 17L-35 13M-88 34L-61 28", 3) +
+        path("snow", "M-81-30L87-28L-11 52L-20 15Z") +
+        path("blue", "M-20 15L87-28L-35 45Z") +
+        path("glass", "M-35 45L-8 22L-20 15Z") +
+        line("#d95a65", "M-56-21L49-24M-3 20L43-5", 3) +
+        goldStar(-29, -7, 0.48),
+      -12,
+    ) +
+    glint(160, 115) +
+    glint(40, 45, 0.7)
+  );
+}
+function shell() {
+  const fin =
+    path("pink", "M102 115Q40 129 19 86C4 64 14 45 37 52Q29 21 65 30Q74 3 102 22Z") +
+    line("#ffdace", "M35 50Q51 76 92 103M65 29Q72 61 96 102M25 75Q46 94 87 110", 4);
+  return (
+    island("glass") +
+    pair(fin) +
+    path("lilac", "M80 109Q62 30 100 16Q138 30 120 109Z") +
+    round("ink", 100, 118, 79, 22) +
+    round("pink", 100, 122, 75, 16) +
+    round("glow", 100, 84, 70, 69, 0) +
+    round("snow", 100, 88, 35) +
+    round("#fff", 88, 75, 10, 8, 0) +
+    goldStar(107, 93, 0.7) +
+    path(
+      "pink",
+      "M20 111Q100 139 180 111Q182 134 155 136Q146 150 126 141Q100 156 74 141Q54 150 45 136Q18 134 20 111Z",
+    ) +
+    line("#fff6cd", "M34 122Q100 141 166 122", 3) +
+    glint(73, 68, 1.3) +
+    glint(135, 95, 0.75) +
+    glint(147, 45, 0.75)
+  );
+}
+function sub() {
+  return (
+    line(edge, "M89 60V36Q89 24 99 24H121", 14) +
+    line("#ffcb54", "M89 60V36Q89 24 99 24H121", 8) +
+    box("blue", 115, 15, 12, 19, 2) +
+    path("roof", "M56 78L13 58L24 87L12 115L55 101Z") +
+    box("roof", 66, 48, 68, 30, 16) +
+    round("gold", 108, 91, 66, 40) +
+    path("wood", "M44 100Q108 119 172 100C167 136 55 147 44 100Z") +
+    box("gold", 61, 121, 91, 13, 6) +
+    rep(
+      3,
+      (j) =>
+        round("ink", 74 + j * 33, 86, 14) +
+        round("glass", 74 + j * 33, 86, 10) +
+        round("#ffffef", 71 + j * 33, 82, 3, 3, 0),
+    ) +
+    round("light", 171, 93, 9) +
+    splash(105, 130, 1.4) +
+    rep(3, (j) => round("glass", 25 + (j % 2) * 14, 45 - 14 * j, 6 - j, 6 - j, 1.7))
+  );
+}
+function reel(x, y, k) {
+  return at(
+    x,
+    y,
+    k,
+    round("ink", 0, 0, 30) +
+      round("lilac", 0, 0, 26) +
+      rep(5, (j) => at(0, 0, 1, round("ink", 0, -16, 6.3, 6.3, 1.2), 72 * j)) +
+      round("gold", 0, 0, 5.5) +
+      glint(-15, -16, 0.6),
+  );
+}
+function cinema() {
+  const facade =
+    box("roof", 31, 53, 138, 89, 6) +
+    pair(
+      box("roof", 19, 49, 28, 90, 8) +
+        box("gold", 15, 53, 34, 9, 4) +
+        box("gold", 15, 128, 35, 10, 3) +
+        windowAt(32, 108, 0.82) +
+        round("gold", 32, 46, 10),
+    );
+  return (
+    island("lilac") +
+    facade +
+    box("ink", 57, 49, 86, 91, 4) +
+    pair(door(81, 138, 1.1)) +
+    path("lilac", "M54 65L61 27H139L146 65Z") +
+    box("gold", 70, 19, 60, 44, 4) +
+    box("ink", 79, 10, 42, 47, 5) +
+    goldStar(100, 31, 0.78) +
+    box("gold", 6, 56, 188, 35, 8) +
+    box("roof", 12, 62, 176, 22, 6) +
+    rep(12, (j) => round("light", 22 + j * 14.2, 73, 4.5, 4.5, 1.2)) +
+    reel(100, 68, 0.88) +
+    pair(glint(47, 56, 0.84) + glint(31, 98, 0.75))
+  );
+}
+function camera() {
+  return (
+    line(edge, "M100 85L65 150M100 85L135 150M100 97V143", 9) +
+    line("#ffb84f", "M100 85L65 150M100 85L135 150M100 97V143", 4) +
+    box("gold", 47, 52, 89, 59, 9) +
+    path("roof", "M130 76L174 54V109L130 92Z") +
+    box("blue", 169, 51, 11, 61, 4) +
+    reel(73, 42, 1.04) +
+    reel(127, 44, 0.88) +
+    box("ink", 60, 80, 59, 19, 5) +
+    round("roof", 72, 89, 6) +
+    line("#ffdc62", "M84 89H110", 3) +
+    glint(146, 28)
+  );
+}
 const makers = {
+  postoffice: post,
+  glider,
+  shell,
+  sub,
+  cinema,
+  camera,
   train,
   tower,
   beacon,
@@ -797,6 +957,9 @@ const triptych = [
     cargo(14, 13, 0.64, "blue", 8) +
     glint(-36, 6, 0.7),
   () => pool("gold") + bunting(true) + cargo(-12, 26, 0.79, "blue", -10) + cargo(15, 23, 0.67, "roof", 6),
+  () => pool("cloud") + envelope(-17, 4, 1.12, -12) + envelope(17, 12, 0.87, 13) + glint(30, -18, 0.9),
+  () => splash(0, 9) + at(-52, -49, 0.51, shell()),
+  () => pool("roof") + reel(-14, -1, 0.99) + reel(19, 13, 0.65) + glint(15, -17),
 ];
 
 const minor = [
@@ -836,6 +999,9 @@ const minor = [
     glint(39, -17, 0.9),
   () => cargo(-10, 14, 1.1, "blue", -10) + glint(26, 1, 1.1),
   () => chalice("roof", 1.35) + glint(-25, -14, 0.7) + glint(26, 12, 0.97),
+  () => at(-51, -45, 0.52, glider()),
+  () => at(-58, -43, 0.58, sub()),
+  () => at(-51, -42, 0.52, camera()),
 ];
 const library = new Map();
 export function vignette(world, index) {
@@ -846,9 +1012,9 @@ export function vignette(world, index) {
         ? triptych[world]()
         : index === 1
           ? minor[world]()
-          : world === 1 || world === 4
+          : world === 1 || world === 4 || world === 13
             ? splash(-6, 0) + glint(7, 6, 1.1) + glint(-22, -7, 0.65) + glint(19, -20, 0.63)
-            : world === 9 || world === 10
+            : world === 9 || world === 10 || world === 12 || world === 14
               ? glint(-21, 4, 1.5) + glint(5, -17, 0.9) + glint(28, 12, 0.74)
               : world === 2 || world === 6
                 ? icePine(0, 20, 0.9, world === 6) + stone(-18, 23, 0.62)

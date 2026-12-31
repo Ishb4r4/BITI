@@ -7,8 +7,8 @@ const chapters = [
   [
     ["Só uma fatia! Rita, cadê o resto do bolo?", "Just a slice! Rita, where’s the rest of the cake?"],
     [
-      "Noa atendeu a banana. Alguém pediu doze lanternas!",
-      "Noa picked up the banana. Someone ordered twelve lanterns!",
+      "Noa atendeu a banana. Pediram doze lanternas pra praça!",
+      "Noa picked up the banana. Someone ordered twelve lanterns for the square!",
     ],
     ["Olívia viu doze luzes se apagarem, uma por uma.", "Olivia saw twelve lights go out, one by one."],
     ["O pato de borracha tem um recado na barriga!", "The rubber duck has a note on its belly!"],
@@ -237,6 +237,87 @@ const chapters = [
       "Lua trouxe o bolo! Falta uma fatia. Lembra da Rita?",
       "Lua brought the cake! One slice is missing. Remember Rita?",
     ],
+  ],
+  [
+    [
+      "Um envelope pousou na minha fatia. Ainda bem que eu vi!",
+      "An envelope landed on my slice. Good thing I saw it!",
+    ],
+    ["Duas cartas com o mesmo selo. Uma delas mia!", "Two letters share a stamp. One of them meows!"],
+    ["Era a Noa! Ela veio escondida na bolsa do carteiro.", "It was Noa! She hid in the mailbag."],
+    ["No fundo da bolsa havia um ingresso molhado.", "There was a soggy ticket in the bottom of the bag."],
+    [
+      "O outro ingresso tem o seu nome. Você vem comigo?",
+      "The other ticket has your name on it. Coming with me?",
+    ],
+    ["Zeca soprou o papel e apareceu um mapa de sal.", "Zeca blew on the paper. A map of salt appeared."],
+    [
+      "Tem um X no meio do mar. Mas o mapa está secando!",
+      "There’s an X in the sea. But the map is drying up!",
+    ],
+    [
+      "Mergulhei o mapa no suco. Voltou! E ficou roxo.",
+      "I dipped the map in juice. It came back! Now it’s purple.",
+    ],
+    [
+      "Rita fez um avião de papel e pulou dentro. Segure firme!",
+      "Rita made a paper plane and jumped in. Hang on!",
+    ],
+  ],
+  [
+    ["Pousamos na água. Alguma coisa piscou lá embaixo.", "Splashdown! Something flashed under the water."],
+    [
+      "Mergulhei. Minha lupa virou óculos de mergulho!",
+      "I dived in. My magnifying glass makes great goggles!",
+    ],
+    [
+      "Um caranguejo pediu nossos ingressos. Que lugar é esse?",
+      "A crab asked for our tickets. Where are we?",
+    ],
+    [
+      "É uma sala de cinema cheia de peixes. E sem filme!",
+      "It’s a theater full of fish. But there’s no movie!",
+    ],
+    ["O polvo me deu oito abraços. Ele é o diretor!", "The octopus gave me eight hugs. He’s the director!"],
+    ["Ele perdeu a última cópia quando espirrou.", "He sneezed and lost the last copy of his movie."],
+    [
+      "Segui as bolhas. Alguém está rindo dentro da concha.",
+      "I followed the bubbles. Someone is giggling in that shell.",
+    ],
+    ["A risada é minha! Como ela foi parar ali?", "That’s my laugh! How did it get in there?"],
+    [
+      "A pérola brilha toda vez que a gente ri. Faz uma careta!",
+      "The pearl glows when we laugh. Pull a funny face!",
+    ],
+  ],
+  [
+    [
+      "Rita pendurou duas cenas no varal. Parecem familiares…",
+      "Rita hung two scenes up to dry. They look familiar…",
+    ],
+    [
+      "Uma cena mostra uma mala. A outra, uma fatia de bolo!",
+      "One scene shows a bag. The other shows a slice of cake!",
+    ],
+    [
+      "O polvo filmou a viagem inteira pela janela do trem.",
+      "The octopus filmed the whole trip through a train window.",
+    ],
+    [
+      "Na tela, o meu chapéu voou. Nem eu tinha visto isso!",
+      "My hat flew off on screen. Even I missed that!",
+    ],
+    ["Volta um pouquinho. Tem alguém atrás de mim.", "Rewind a little. There’s someone behind me."],
+    ["É uma mão apontando as pistas. Reconhece essa mão?", "A hand is pointing at the clues. Recognize it?"],
+    [
+      "A última cena está em branco. O diretor me deu um lápis.",
+      "The last frame is blank. The director handed me a pencil.",
+    ],
+    [
+      "Desenhei duas cadeiras. Uma pra mim e outra pra você.",
+      "I drew two seats. One for me and one for you.",
+    ],
+    ["Apaguem as luzes! Vamos montar a nossa última cena.", "Lights out! Let’s put our last scene together."],
   ],
 ];
 export const scenes = chapters.flatMap((row, i) => [...row, places[i].clue]);

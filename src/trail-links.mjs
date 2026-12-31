@@ -16,15 +16,18 @@ export function souvenir(p) {
     }
     case "shade":
       return p.wanted[0];
+    case "mail":
     case "pattern":
     case "lost":
     case "count":
     case "scale":
       return answer(p);
+    case "sonar":
     case "walk":
       return p.cells[p.answers[0]];
     case "wire":
       return p.lamp;
+    case "film":
     case "echo":
     case "grid":
       return p.options[p.answers.at(-1)];
@@ -53,15 +56,15 @@ export function distinguish(p, prev, next, mix, silhouettes) {
   if (!reserveFor(prev, next)) return;
   if (p.kind === "wire") {
     p.lamp = mix(without(stamps, prev.find))[0];
-  } else if (p.kind === "walk") {
+  } else if (p.kind === "walk" || p.kind === "sonar") {
     const dest = p.answers[0],
       free = mix(p.cells.map((_, k) => k).filter((k) => k !== dest && k !== p.start))[0];
     [p.cells[free], p.cells[dest]] = [p.cells[dest], p.cells[free]];
-  } else if (["grid", "echo", "pattern", "shade"].includes(p.kind)) {
+  } else if (["grid", "echo", "pattern", "shade", "mail", "film"].includes(p.kind)) {
     const pool = p.kind === "shade" ? silhouettes : stamps;
-    const substitute = mix(without(pool, ...p.options.flat()))[0];
+    const substitute = mix(without(pool, ...p.options.flat(), ...(p.letters?.flat() || [])))[0];
     const update = exchange(p.find, substitute);
-    for (const f of ["options", "grid", "chain", "wanted"]) {
+    for (const f of ["options", "grid", "chain", "wanted", "letters", "cuts"]) {
       if (p[f]) p[f] = p[f].map((x) => (Array.isArray(x) ? x.map(update) : update(x)));
     }
     if (p.link?.rows) for (const row of p.link.rows) row.line = row.line.map(update);
@@ -126,13 +129,23 @@ function receipt(p, prev, older, { mix, draw }) {
     1 + draw(p.rank >= 3 ? 3 : 2),
   ];
   const total = amounts[0] + amounts[1];
-  const outsiders = 2 + draw(first ? 1 : 2);
-  const others = 1;
+  // The introductory market has a single decoy. Later, both matching
+  // boxes contain something to ignore. The last tier uses two different
+  // decoys, so merely dropping every copy of one shape no longer works.
+  // Keep the misleading counts distinct, and each box within four slots.
+  const advanced = p.rank >= 3;
+  const otherSpare = p.rank === 4 ? stock.pop() : spare;
+  const others = advanced ? 2 : 1;
+  const outsiders = advanced ? 3 : 2 + draw(first ? 1 : 2);
   const row = (mark, n, extra) => ({
     mark,
-    items: mix([...Array(n).fill(product), ...Array(extra).fill(spare)]),
+    items: mix([...Array(n).fill(product), ...(extra ? [extra] : [])]),
   });
-  const bins = mix([row(stall, amounts[0], others), row(stall, amounts[1], 0), row(alt, outsiders, draw(2))]);
+  const bins = mix([
+    row(stall, amounts[0], spare),
+    row(stall, amounts[1], advanced && otherSpare),
+    row(alt, outsiders, draw(2) && spare),
+  ]);
   const one = Math.max(...amounts);
   const numbers = mix([one, total, total + others, total + outsiders]);
   p.link = {
@@ -154,7 +167,7 @@ function receipt(p, prev, older, { mix, draw }) {
 // opening layouts so the same slot cannot answer both first lessons or
 // three single-answer questions in a row. The regression test checks the
 // whole route. Keep the passenger, stamp, decoys and remixes unchanged.
-const openingSlot = { 7: 0, 9: 0, 20: 3, 44: 2, 82: 0, 104: 3, 106: 2 };
+const openingSlot = { 7: 0, 9: 0, 20: 3, 40: 1, 44: 2, 82: 0, 104: 3, 106: 1, 122: 2 };
 
 function authored(p, { mix }, silhouettes) {
   // This market case is the first true two-stamp deduction. The first
@@ -182,8 +195,15 @@ function authored(p, { mix }, silhouettes) {
     }
   }
   if (p.variant) return;
-  const seat = openingSlot[p.id];
-  if (p.part === 0 && seat !== undefined) {
+  const seat =
+    p.part === 0
+      ? openingSlot[p.id]
+      : p.id === 128 && p.part === 5
+        ? 1
+        : p.id === 135 && p.part === 2
+          ? 2
+          : undefined;
+  if (seat !== undefined) {
     const choices = p.rows || p.options;
     const [prior] = p.answers;
     [choices[prior], choices[seat]] = [choices[seat], choices[prior]];

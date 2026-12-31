@@ -1,5 +1,7 @@
+import { stars, starLabel, improve } from "./rewards.js";
 import { firstLook } from "./coach.js";
-import { levels, target, total } from "../src/trail.mjs";
+import { scoreOf, afterHelp } from "../src/fieldbook.mjs";
+import { levels, target, total, actFor, settingOf, changesAct } from "../src/trail.mjs";
 import { places } from "../src/lanterns.mjs";
 import { pin, pins } from "./luggage.js";
 import { portrait } from "./night-faces.js";
@@ -17,16 +19,8 @@ const nameClue = (part, tr) => tr("Pista ", "Clue ") + (part + 1);
 function step(p, tr) {
   const count = levels[p.id - 1].length;
   const place = tr(...places[p.world].name);
-  const act =
-    p.id === 120
-      ? tr(
-          ["Trilho", "Pico", "Praça"][Math.floor(p.part / 4)],
-          ["Rail", "Peak", "Square"][Math.floor(p.part / 4)],
-        ) +
-        " · " +
-        ((p.part % 4) + 1) +
-        "/4"
-      : "";
+  const segment = actFor(p);
+  const act = segment ? tr(segment[1], segment[2]) + " · " + ((p.part % 4) + 1) + "/4" : "";
   return `<span class="q-rail"><span class="q-score">${nameLevel(p.id, tr)}</span>${act ? '<small class="dt-act">' + act + "</small>" : count > 1 ? `<small>${nameClue(p.part, tr)}/${count}</small>` : `<small class="lx-landname">${place}</small>`}</span>`;
 }
 export function soundLabel(root, muted, tr) {
@@ -50,7 +44,7 @@ function shell(root, p, tr) {
   const cap = `<div class="q-cap">${brand ? `<span class="q-brand">${seal}<b>BITI</b></span>` : mapLink(tr, "lx-leave")}${step(p, tr)}${audioRow(tr)}</div>`;
   root.dataset.kind = p.kind;
   root.dataset.chain = p.link ? "yes" : "no";
-  const set = p.id === total ? [0, 6, 11][Math.floor(p.part / 4)] : p.world;
+  const set = settingOf(p);
   root.dataset.room = String(set);
   root.dataset.stamped = String(p.id % 10 || 10);
   root.dataset.finished = "no";
@@ -106,7 +100,7 @@ function action(run, tr, revisit) {
   const { p, s } = run;
   if (s.solved) {
     const destination = !lastPart(p)
-      ? p.id === 120 && [3, 7].includes(p.part)
+      ? changesAct(p)
         ? tr("Avançar", "Next")
         : p.save
           ? tr("Guardar", "Keep clue")
@@ -118,26 +112,48 @@ function action(run, tr, revisit) {
       : run.bonus
         ? tr("Outro", "Another")
         : revisit
-          ? tr("Mapa", "Map")
+          ? run.reel
+            ? tr("Cena", "Scene")
+            : tr("Mapa", "Map")
           : p.id === total
-            ? tr("A festa", "Party")
+            ? tr("A estreia", "Premiere")
             : nameLevel(p.id + 1, tr);
-    return control("next", destination + icon("arrow"), "q-next");
+    const retry = lastPart(p) && scoreOf(run) < 3 && run.best !== 3 && (revisit || p.id !== 1);
+    return (
+      (retry
+        ? control(
+            "retry",
+            tr("Repetir", "Retry"),
+            "q-hint dt-retry",
+            tr("Repetir esta fase e tentar mais estrelas", "Replay this level for more stars"),
+          )
+        : "") + control("next", destination + icon("arrow"), "q-next")
+    );
   }
   if (s.preview) return "";
-  const study = p.kind === "echo" && p.rank >= 3;
-  const peek = study
-    ? control(
-        "look",
-        icon("eye") + tr("Rever", "Peek"),
-        "q-hint",
-        tr("Rever a fila. Conta como dica.", "Peek at the row. Counts as a hint."),
-      )
-    : "";
-  const hint =
-    s.help === 2
-      ? ""
-      : control("hint", icon("light") + (s.help ? tr("Mostrar", "Show") : tr("Dica", "Hint")), "q-hint");
+  // Say what the level will still be worth before the player asks for help.
+  function assist(key, title, label = "") {
+    const n = afterHelp(run, key);
+    const value = tr("até ", "up to ") + n;
+    const detail =
+      tr("Com esta ajuda, a fase vale até ", "With this help you can earn up to ") + starLabel(n, tr) + ".";
+    return control(
+      key,
+      title + `<span class="dt-max" aria-hidden="true">${value} ★</span>`,
+      "q-hint dt-assist",
+      label || title,
+      `aria-description="${detail}"`,
+    );
+  }
+  const peek =
+    p.kind === "echo" && p.rank >= 3
+      ? assist(
+          "look",
+          tr("Rever", "Peek"),
+          tr("Rever a fila. Conta como dica.", "Peek at the row. Counts as a hint."),
+        )
+      : "";
+  const hint = s.help === 2 ? "" : assist("hint", s.help ? tr("Mostrar", "Show") : tr("Dica", "Hint"));
   return peek + hint;
 }
 // Leave the scenery and the selected seat alone during feedback. In particular
@@ -148,7 +164,18 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
     shell(root, p, tr);
     soundLabel(root, muted, tr);
   }
-  const { title, sub, note } = promptFor(run, tr);
+  const data = promptFor(run, tr);
+  const { title, sub } = data;
+  const earned = s.solved && lastPart(p) ? scoreOf(run) : 0;
+  const note = run.encore
+    ? tr("30 estrelas! Veja a cena no álbum.", "30 stars! Watch the scene in your album.")
+    : (earned && improve(earned, run.best, tr)) || data.note;
+  if (earned) {
+    const small = root.querySelector(".q-rail small");
+    small.className = "dt-scoreline";
+    small.innerHTML = stars(earned, tr);
+    root.dataset.earned = earned;
+  } else delete root.dataset.earned;
   const train = p.kind === "bag";
   const missed = s.misses.includes(s.last);
   const first = train && p.id === 1 && !p.variant && !s.solved && !s.help && !missed;
@@ -177,7 +204,7 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
   root.dataset.finished = s.solved && p.id % 10 === 0 && lastPart(p) ? "yes" : "no";
   const stage = select(train ? ".q-console" : ".lx-stage");
   stage.dataset.lamp =
-    root.dataset.finished === "yes" || revisit || (p.id === total && p.part < 8) ? "lit" : "off";
+    root.dataset.finished === "yes" || revisit || (actFor(p) && settingOf(p) !== p.world) ? "lit" : "off";
   stage.dataset.breeze =
     p.id % 10 === 0 || p.id % 10 >= 3 || (p.id % 10 === 2 && s.solved) || revisit ? "on" : "off";
   stage.style.setProperty(
@@ -223,7 +250,7 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
   }
   select(".q-act").innerHTML = action(run, tr, revisit);
   firstLook(root, run, fresh);
-  return { title, sub, note };
+  return { title, sub, note: earned ? starLabel(earned, tr) + ". " + note : note };
 }
 
 // Read the departing positions once before the next scene replaces them.
@@ -330,6 +357,13 @@ export function showMotion(root, run, key) {
       pulse(board.children[cell].querySelector(i === 0 ? ".nt-face" : ".lx-chip"), i * 160);
       if (i) pulse(steps[i - 1], i * 160);
     });
+  } else if (p.kind === "mail" && s.solved) {
+    root.querySelectorAll(".dt-letter .counted").forEach((el, i) => pulse(el, 120 * i));
+  } else if (p.kind === "sonar" && s.solved) {
+    root.querySelectorAll(".dt-buoy b").forEach((el, i) => pulse(el, 120 * i));
+    pulse(box, 120 * p.buoys.length);
+  } else if (p.kind === "film" && !s.misses.includes(key)) {
+    pulse(root.querySelectorAll(".dt-filmstrip .spliced")[s.hits.length - 1]);
   } else if (p.kind === "echo" && !s.misses.includes(key)) {
     pulse(root.querySelectorAll(".lx-echo .lx-chip")[s.hits.length - 1]);
   } else if (s.solved && p.kind === "count") {

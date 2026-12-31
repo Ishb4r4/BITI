@@ -1,6 +1,7 @@
 // All evidence is generated from the same plain puzzle the verifier sees.
 // Labels describe the visible information, including the order, without
 // exposing hidden memory slots or a hidden solution to a screen reader.
+import { stepsApart, countSteps } from "../src/afterparty.mjs";
 import { canTap, target, powered } from "../src/trail.mjs";
 import { passenger } from "../src/night-cases.mjs";
 import { nameOf, list, direction, spot, matchingPassenger, markName } from "./clues.js";
@@ -45,7 +46,10 @@ function button(p, s, k, tr, body, label, cls = "") {
   const hot = s.help === 2 && k === target(p, s),
     miss = s.misses.includes(k);
   const hit =
-    (p.kind === "double" || s.solved) && s.hits.includes(k) && p.kind !== "grid" && p.kind !== "echo";
+    (p.kind === "double" || p.kind === "film" || s.solved) &&
+    s.hits.includes(k) &&
+    p.kind !== "grid" &&
+    p.kind !== "echo";
   const result = hit ? "hit" : miss ? "miss" : hot ? "show" : "";
   const sign = hit ? tick : miss ? cross : hot ? icon("light") : "";
   const mark = sign ? `<i class="lx-sign">${sign}</i>` : "";
@@ -384,6 +388,92 @@ function balance(p, s, tr) {
   );
   return legend + (p.link ? ledger(p, s, tr) : tray);
 }
+// The three places beyond the party. Each board can be read in order,
+// without color, motion or any prior knowledge of the eventual answer.
+function mailbag(p, s, tr) {
+  const wrong = s.misses.includes(s.last) ? p.options[s.last] : null;
+  const rows = join(p.letters, (row, i) => {
+    const absent = wrong && !row.includes(wrong);
+    const line = join(row, (x) =>
+      chip(
+        x,
+        s.solved && x === p.find ? "counted" : s.help && i > 0 && !p.letters[0].includes(x) ? "faded" : "",
+      ),
+    );
+    const name = tr("Carta ", "Letter ") + (i + 1) + ". " + list(row, tr);
+    return rack(`<i aria-hidden="true">${i + 1}</i>${line}`, name, "dt-letter" + (absent ? " dt-empty" : ""));
+  });
+  return `<div class="dt-mailbag" style="--letters:${p.letters.length}">${rows}</div>`;
+}
+const scallop = `<svg class="dt-valve" viewBox="0 0 80 76" aria-hidden="true">
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 58Q-4 38 10 27Q5 14 22 15Q27 3 40 10Q54 3 59 15Q75 14 71 29Q84 40 55 59L58 67Q39 73 22 66Z" fill="url(#lite-pink)" stroke="#773555" stroke-width="3"/>
+<path d="M24 56Q12 41 10 28M29 53L22 15M40 51V10M51 53L59 15M55 55L71 29" fill="none" stroke="#fff2bd" stroke-width="3"/>
+<ellipse cx="40" cy="40" rx="22" ry="21" fill="#fff9db" stroke="#e77e62" stroke-width="2"/></g></svg>`;
+function reef(p, s, tr) {
+  const guide = p.buoys[0];
+  const missed = s.misses.includes(s.last);
+  const mismatch = missed && p.buoys.find((b) => stepsApart(b.at, s.last, p.n) !== b.distance);
+  const tracing = mismatch || (p.buoys.length === 1 && (s.solved || s.help === 2) ? guide : null);
+  const path = tracing ? countSteps(p, tracing.at, mismatch ? s.last : p.answers[0]) : [];
+  const tiles = join(p.cells, (item, at) => {
+    const step = path.indexOf(at) + 1;
+    const hop = step
+      ? '<i class="dt-hop" data-step="' + step + '" style="--i:' + step + '" aria-hidden="true"></i>'
+      : "";
+    const buoy = p.buoys.find((b) => b.at === at);
+    const pos = spot(at, p.n, tr) + ". ";
+    if (buoy) {
+      const highlight =
+        mismatch === buoy ? " wrong" : s.solved ? " matched" : s.help && buoy === guide ? " first" : "";
+      const label =
+        pos +
+        tr("Boia ", "Buoy ") +
+        buoy.distance +
+        (mismatch === buoy ? tr(". Confira esta.", ". Check this one.") : "");
+      return `<span class="dt-buoy${highlight}" role="img" aria-label="${label}"><b>${buoy.distance}</b>${hop}</span>`;
+    }
+    if (!p.shells.includes(at)) return `<span class="dt-water" aria-hidden="true">${hop}</span>`;
+    const near = s.help && p.buoys.length > 1 && stepsApart(at, guide.at, p.n) === guide.distance;
+    const pearl = s.solved && s.hits.includes(at);
+    return button(
+      p,
+      s,
+      at,
+      tr,
+      scallop + chip(item) + hop,
+      pos +
+        tr("Concha, ", "Shell, ") +
+        nameOf(item, tr) +
+        (near ? tr(". Serve para a primeira boia.", ". Fits the first buoy.") : ""),
+      "dt-shell" + (near ? " dt-near" : "") + (pearl ? " dt-pearl" : ""),
+    );
+  });
+  return `<div class="dt-reef" style="--cols:${p.n}" role="group" aria-label="${tr("Conchas e boias. Conte na vertical ou horizontal.", "Shells and buoys. Count vertically or horizontally.")}">${tiles}</div>`;
+}
+function splice(p, s, tr) {
+  const made = s.hits.map((k) => p.options[k]);
+  const tail = made.at(-1);
+  const cuts = join(p.cuts, ([a, b]) => {
+    const matched = made.includes(b);
+    const clue = s.help === 1 && a === tail;
+    const label = nameOf(a, tr) + tr(" vem antes de ", " comes before ") + nameOf(b, tr);
+    return rack(
+      chip(a) + icon("arrow") + chip(b),
+      label,
+      "dt-cut" + (matched ? " fitted" : clue ? " guided" : ""),
+    );
+  });
+  const slots = join(p.options, (_, i) =>
+    made[i]
+      ? chip(made[i], "spliced")
+      : chip(null, i === made.length ? "lx-gap" : "", i === made.length ? hole : ""),
+  );
+  const label = made.length
+    ? tr("Seu filme. ", "Your movie. ") + list(made, tr)
+    : tr("Filme vazio", "Empty film");
+  return `<div class="dt-studio"><div class="dt-cuts" data-cuts="${p.cuts.length}">${cuts}</div>${rack(slots, label, "dt-filmstrip")}</div>`;
+}
 function options(p, s, tr) {
   const reverse = p.kind === "mirror",
     shade = p.kind === "shade";
@@ -404,6 +494,14 @@ export function evidence(p, s, tr) {
   if (p.link && !["walk", "scale", "alibi"].includes(p.kind)) return ledger(p, s, tr) + options(p, s, tr);
   let clue = "";
   switch (p.kind) {
+    case "mail":
+      clue = mailbag(p, s, tr);
+      break;
+    case "sonar":
+      return reef(p, s, tr);
+    case "film":
+      clue = splice(p, s, tr);
+      break;
     case "lost":
       clue = missing(p, s, tr);
       break;

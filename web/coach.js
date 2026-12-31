@@ -30,6 +30,17 @@ const demos = {
   101: [".lx-values>span", ".lx-pan .lx-chip"],
   106: [".lx-values>span", ".lx-pan .lx-chip"],
   111: [".lx-person:first-child .lx-said", ".lx-person:first-child .lx-packed"],
+  121: [".dt-letter:first-child", ".dt-letter:last-child"],
+  131: [".dt-buoy"],
+  132: [".dt-buoy"],
+  134: [".dt-buoy"],
+  141: [
+    ".dt-cut .lx-chip:first-child",
+    ".dt-cut .ic",
+    ".dt-cut .lx-chip:last-child",
+    ".dt-filmstrip .lx-gap",
+  ],
+  143: [".dt-cut .ic"],
   116: [
     ".lx-person:first-child .lx-said .lx-chip:first-child",
     ".lx-person:first-child .lx-packed .lx-chip:first-child",

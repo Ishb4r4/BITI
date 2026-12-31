@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "playwright-core";
 import { puzzle, levels, initial, move, target } from "../src/trail.mjs";
-import { trailKey, tripKey, oldTrailKey } from "../src/fieldbook.mjs";
+import { trailKey, tripKey, oldTrailKey, priorTrailKey } from "../src/fieldbook.mjs";
 const name = process.env.BROWSER_ENGINE || "chromium";
 const browser = await { chromium, firefox, webkit }[name].launch({
   executablePath: process.env[name.toUpperCase() + "_PATH"] || undefined,
@@ -13,7 +13,7 @@ const game = fileURLToPath(new URL("../index.html", import.meta.url));
 const url = "https://play.test/BITI/";
 const errors = [];
 const key = (x) => '[data-lx="' + x + '"]';
-const marks = (n, step = 0) => ({ marks: "2".repeat(n), step, helped: false });
+const marks = (n, step = 0) => ({ marks: "3".repeat(n), step, ceiling: 3 });
 async function page(motion = "reduce", lang = "pt", reopen = null) {
   const ctx =
     reopen ||
@@ -89,21 +89,181 @@ async function migrate() {
     [119, 3],
     [120, 0],
   ]) {
-    const before = { ...marks(n, step), helped: !!step };
+    const before = { marks: "2".repeat(n), step, helped: !!step };
     before.marks = "1" + before.marks.slice(1);
     await seed(tab, null, before);
-    assert.deepEqual(await book(tab), { ...before, step: 0, helped: false });
+    assert.deepEqual(await book(tab), { ...marks(n), marks: before.marks.replaceAll("2", "3") });
     assert.deepEqual(await tab.evaluate((k) => JSON.parse(localStorage.getItem(k)), oldTrailKey), before);
-    if (n < 120) {
-      await click(tab, "play");
-      await at(tab, n + 1);
-    } else await tab.waitForSelector(".lx-ending");
+    await click(tab, "play");
+    await at(tab, n + 1);
   }
-  await seed(tab, null, marks(19, 1), marks(34, 2));
+  await seed(tab, null, { marks: "2".repeat(19), step: 1, helped: false }, marks(34, 2));
   await at(tab, 35, 2);
   assert.deepEqual(await book(tab), marks(34, 2));
   await tab.close();
   console.log(name, "older saves, temporary recovery and v2.3 ending passed");
+}
+// Same origin, same link as a 120-level installation. Nothing is written
+// back to the old storage, even if the player completes another level.
+async function upgradeAndPlay() {
+  const tab = await page();
+  for (const [n, step, helped] of [
+    [34, 2, false],
+    [34, 2, true],
+    [35, 0, false],
+    [119, 11, true],
+    [120, 0, false],
+  ]) {
+    const previous = { marks: "1" + "2".repeat(n - 1), step, helped };
+    await tab.evaluate(
+      ([key, old, session, contents]) => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(session);
+        localStorage.setItem(old, JSON.stringify(contents));
+      },
+      [trailKey, priorTrailKey, tripKey, previous],
+    );
+    await tab.reload();
+    const expected = { marks: "1" + "3".repeat(n - 1), step, ceiling: helped ? 1 : 3 };
+    assert.deepEqual(await book(tab), expected);
+    if (!step) await click(tab, "play");
+    await at(tab, n + 1, step);
+    if (step === levels[n].length - 1) {
+      await solve(tab, puzzle(n + 1, step));
+      assert.equal((await book(tab)).marks, expected.marks + (helped ? "1" : "3"));
+      assert.equal(await has(tab, ".dt-scoreline .dt-star.earned"), helped ? 1 : 3);
+    }
+    assert.deepEqual(await tab.evaluate((k) => JSON.parse(localStorage.getItem(k)), priorTrailKey), previous);
+  }
+  await tab.close();
+  console.log(
+    name,
+    "2.4 migration on level 35, clue 12 on 120, and first new case after the former ending passed",
+  );
+}
+async function medals() {
+  const tab = await page();
+  const stars = async (score, best = score) => {
+    await at(tab, 2, 0, "hit");
+    assert.equal(await has(tab, ".dt-scoreline .dt-star"), 3);
+    assert.equal(await has(tab, ".dt-scoreline .dt-star.earned"), score);
+    assert.equal(await has(tab, ".dt-scoreline .dt-star.empty"), 3 - score);
+    assert.equal((await book(tab)).marks, "3" + best);
+  };
+  await choose(tab, 2);
+  const again = async () => {
+    await at(tab, 2);
+    const { variant } = JSON.parse(await draft(tab));
+    assert.ok(variant > 0);
+    return puzzle(2, 0, variant);
+  };
+  assert.match(await tab.locator(key("hint")).getAttribute("aria-description"), /até 2 estrelas/);
+  assert.equal(await tab.locator(".dt-max").textContent(), "até 2 ★");
+  await click(tab, "hint");
+  assert.match(await tab.locator(key("hint")).getAttribute("aria-description"), /até 1 estrela/);
+  assert.equal(await tab.locator(".dt-max").textContent(), "até 1 ★");
+  await click(tab, "hint");
+  await tab.reload();
+  await at(tab, 2, 0, "show");
+  await solve(tab, puzzle(2));
+  await stars(1);
+  await click(tab, "retry");
+  const p = await again();
+  await click(tab, "pick-" + ((p.answers[0] + 1) % p.rows.length));
+  await solve(tab, p);
+  await stars(2);
+  await click(tab, "next");
+  await click(tab, "album");
+  assert.match(await tab.locator(".lx-bar>span").textContent(), /5\/450/);
+  assert.equal(await has(tab, ".dt-rules p"), 3);
+  await click(tab, "chase");
+  await solve(tab, await again());
+  await stars(3);
+  await click(tab, "next");
+  assert.equal(await has(tab, key("level-2") + " .dt-star.earned"), 3);
+  assert.match(await tab.locator(".dt-place-score").textContent(), /6\/30/);
+  await click(tab, "level-2");
+  const last = await again();
+  await click(tab, "hint");
+  await click(tab, "hint");
+  await solve(tab, last);
+  await stars(1, 3);
+  assert.match(await tab.locator(".lx-comment").textContent(), /recorde.*3 estrelas/);
+  await click(tab, "next");
+  await click(tab, "album");
+  assert.equal(await has(tab, key("chase")), 0);
+  await tab.close();
+  console.log(name, "reveal, retry, error, chase, 1 → 2 → 3, perfect score protected on a weaker replay");
+}
+async function outtakes() {
+  const tab = await page();
+  await seed(tab, marks(9));
+  await click(tab, "album");
+  assert.equal(await has(tab, key("cinema")), 0);
+  await seed(tab, { ...marks(10), marks: "3233333333" });
+  await click(tab, "album");
+  await click(tab, "cinema");
+  assert.equal(await has(tab, key("forward")), 0);
+  assert.equal(await has(tab, key("screening")), 0);
+  assert.match(await tab.locator(".dt-script small").textContent(), /29\/30.*1 estrela/);
+  await click(tab, "practice");
+  await at(tab, 2);
+  const ticket = await draft(tab);
+  await tab.reload();
+  await at(tab, 2);
+  assert.equal(await draft(tab), ticket);
+  await solve(tab, puzzle(2, 0, JSON.parse(await draft(tab)).variant));
+  assert.match(await tab.locator(".lx-comment").textContent(), /30 estrelas/);
+  assert.equal(await tab.locator(key("next")).textContent(), "Cena");
+  await click(tab, "next");
+  await click(tab, "screening");
+  assert.match(await tab.locator(".dt-script p").textContent(), /cacho/);
+  await click(tab, "language");
+  assert.match(await tab.locator(".dt-script p").textContent(), /bunch/);
+  await click(tab, "language");
+  await tab.keyboard.press("Escape");
+  assert.equal(await has(tab, ".lx-page"), 1);
+  await click(tab, "unfold");
+  assert.deepEqual(await book(tab), marks(10));
+  await seed(tab, marks(150));
+  await click(tab, "album");
+  await click(tab, "cinema");
+  const visited = new Set();
+  for (let i = 0; i < 15; i++) {
+    await click(tab, "forward");
+    assert.equal(await has(tab, '[data-shot="' + i + '"]'), 1);
+    const caption = () => tab.locator(".dt-script p").textContent();
+    visited.add(await caption());
+    await click(tab, "screening");
+    assert.equal(await has(tab, ".dt-rolling"), 1);
+    visited.add(await caption());
+    const intact = await tab.evaluate(() => {
+      const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+      if (ids.length !== new Set(ids).size) return false;
+      if ([...document.querySelectorAll("use")].some((n) => !document.querySelector(n.getAttribute("href"))))
+        return false;
+      return [...document.querySelectorAll(".dt-theater button")].every((n) => {
+        const r = n.getBoundingClientRect();
+        return (
+          r.width >= 43.95 &&
+          r.height >= 43.95 &&
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("button") === n
+        );
+      });
+    });
+    assert.ok(intact, "scene " + (i + 1));
+  }
+  assert.equal(visited.size, 30);
+  await tab.keyboard.press("ArrowRight");
+  assert.equal(await has(tab, '[data-shot="0"]'), 1);
+  await tab.keyboard.press("ArrowLeft");
+  assert.equal(await has(tab, '[data-shot="14"]'), 1);
+  assert.deepEqual(await book(tab), marks(150));
+  await tab.close();
+  console.log(
+    name,
+    "all 15 outtakes, 30 illustrated beats, final unlock, arrow keys, translation and return passed",
+  );
 }
 async function linked() {
   const tab = await page();
@@ -147,7 +307,7 @@ async function linked() {
   await solve(tab, p);
   assert.equal(await has(tab, ".dt-order>.dt-seal"), 0);
   assert.equal(await tab.locator("#lx-sub").textContent(), "2 + 1 = 3 bananas.");
-  assert.equal((await book(tab)).marks.at(-1), "1");
+  assert.equal((await book(tab)).marks.at(-1), "2");
   await tab.close();
   console.log(
     name,
@@ -180,7 +340,7 @@ async function replay() {
     ),
   );
   await click(tab, "pick-" + answer);
-  assert.equal((await book(tab)).marks, "2".repeat(65));
+  assert.equal((await book(tab)).marks, "3".repeat(65));
   assert.equal(await draft(tab), original);
   await click(tab, "next");
   assert.ok(+(await tab.locator("#platform").getAttribute("data-level")) <= 65);
@@ -269,14 +429,14 @@ async function lastClue() {
   await at(last, 120, 11);
   await solve(last, puzzle(120, 11));
   await click(last, "next");
-  await last.waitForSelector(".lx-celebrate");
+  await at(last, 121);
   assert.deepEqual(await book(last), marks(120));
   await ctx.close();
   console.log(name, "closed tab and resumed the last act with the right stamp");
 }
 async function light() {
   const tab = await page("reduce", "en");
-  for (let w = 0; w < 12; w++) {
+  for (let w = 0; w < 15; w++) {
     const id = 10 * (w + 1),
       part = levels[id - 1].length - 1;
     await seed(tab, marks(id - 1, part));
@@ -296,7 +456,7 @@ async function light() {
         "1",
       );
     await click(tab, "map");
-    if (id === 120) {
+    if (id === 150) {
       await tab.waitForSelector(".lx-ending");
       break;
     }
@@ -309,7 +469,7 @@ async function light() {
     );
   }
   await tab.close();
-  console.log(name, "12 district rewards, completed maps and reduced motion passed");
+  console.log(name, "15 district rewards, completed maps and reduced motion passed");
 }
 async function shortWindow() {
   const tab = await page("reduce", "en");
@@ -319,6 +479,9 @@ async function shortWindow() {
     [480, 320, 116, 0],
     [480, 615, 115, 3],
     [506, 620, 115, 3],
+    [480, 320, 126, 0],
+    [480, 320, 136, 0],
+    [480, 320, 146, 0],
   ]) {
     await tab.setViewportSize({ width, height });
     await choose(tab, id, part);
@@ -343,6 +506,9 @@ async function shortWindow() {
 try {
   await shortWindow();
   await migrate();
+  await upgradeAndPlay();
+  await medals();
+  await outtakes();
   await linked();
   await replay();
   await handOff();
