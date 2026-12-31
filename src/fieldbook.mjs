@@ -196,14 +196,13 @@ export function input(run, key) {
     return { ...run, s, log: log.slice(0, -1) };
   return { ...run, s, log: [...log, key] };
 }
-// A visit to the cinema can pause a live case. Keep the two tiny input
-// logs together so a reload can restore the replay AND the main clue.
-// Ordinary surprise rounds still give priority to the active journey.
+// Save the next actionable clue at the moment of success. A reload while
+// the feedback is visible must resume at the same place as pressing Next.
+// Keep a paused investigation alongside the replay until it is over.
 export function tripNote(run, paused) {
-  const next = run?.reel && run.s.solved ? secondClue(run) : run;
-  if (!paused) return note(next);
-  if (!next?.reel || next.s.solved) return note(paused);
-  return JSON.stringify([note(paused), note(next)]);
+  const active = note(run?.s.solved ? secondClue(run) : run);
+  const prior = note(paused);
+  return active && prior ? JSON.stringify([prior, active]) : active || prior;
 }
 export function openTrip(book, raw) {
   if (typeof raw !== "string" || raw[0] !== "[") return { run: resume(book, raw), paused: null };
@@ -214,7 +213,7 @@ export function openTrip(book, raw) {
         const original = resume(book, pair[0]);
         const replay = resume(book, pair[1]);
         const paused = original?.p.id === book.marks.length + 1 ? original : null;
-        if (replay?.reel) return { run: replay, paused };
+        if (replay && replay.p.id <= book.marks.length) return { run: replay, paused };
         return { run: paused, paused: null };
       }
     }

@@ -412,6 +412,35 @@ async function twoLiars() {
   await tab.close();
   console.log(name, "order swaps, interruption and substitution feedback passed");
 }
+async function replayBeforeNext() {
+  const tab = await page();
+  await seed(tab, marks(8));
+  await click(tab, "play");
+  await at(tab, 9);
+  await click(tab, "hint");
+  const original = await draft(tab);
+  await click(tab, "map");
+  await click(tab, "level-8");
+  await at(tab, 8);
+  const [, saved] = JSON.parse(await draft(tab));
+  const { variant } = JSON.parse(saved);
+  assert.ok(variant > 0);
+  await click(tab, "hint");
+  await solve(tab, puzzle(8, 0, variant));
+  await tab.reload();
+  await at(tab, 8, 1);
+  assert.equal(await tab.locator(".dt-max").textContent(), "até 2 ★");
+  await solve(tab, puzzle(8, 1, variant));
+  assert.equal(await has(tab, ".dt-scoreline .dt-star.earned"), 2);
+  assert.equal(await draft(tab), original);
+  await click(tab, "next");
+  await click(tab, "play");
+  await at(tab, 9, 0, "help");
+  assert.equal(await draft(tab), original);
+  assert.deepEqual(await book(tab), marks(8));
+  await tab.close();
+  console.log(name, "ordinary map replay, early reload, score and paused main clue preserved");
+}
 async function lastClue() {
   const tab = await page();
   const ctx = tab.context();
@@ -513,6 +542,7 @@ try {
   await replay();
   await handOff();
   await twoLiars();
+  await replayBeforeNext();
   await lastClue();
   await light();
   assert.deepEqual(errors, []);

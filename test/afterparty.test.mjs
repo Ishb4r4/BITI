@@ -74,6 +74,42 @@ test("A scene keeps its return ticket through a reload and never discards the ma
   ])
     assert.equal(resume(b, JSON.stringify({ ...JSON.parse(note(trip)), ...fake })), null);
 });
+test("Any replay survives a reload between correct feedback and Next, including all 15 handoffs on 150", () => {
+  const full = bookAt(total + 1);
+  const interrupted = bookAt(66);
+  const pause = input(stageRun(interrupted), "study");
+  let boundaries = 0;
+  for (let id = 1; id <= total; id++) {
+    for (const bonus of [false, true]) {
+      let turn = stageRun(full, id, 21893, bonus);
+      for (const [i] of levels[id - 1].entries()) {
+        if (!i) {
+          if (turn.s.preview) turn = input(turn, "study");
+          turn = input(turn, "hint");
+        }
+        const done = solved(turn);
+        const record = tripNote(done);
+        if (i === levels[id - 1].length - 1) {
+          assert.equal(record, "");
+          if (id < 66) assert.equal(tripNote(done, pause), note(pause));
+          break;
+        }
+        const next = secondClue(done);
+        assert.equal(next.ceiling, 2);
+        assert.deepEqual(
+          openTrip(full, record),
+          { run: next, paused: null },
+          "after level " + id + " part " + i,
+        );
+        if (id < 66)
+          assert.deepEqual(openTrip(interrupted, tripNote(done, pause)), { run: next, paused: pause });
+        turn = next;
+        boundaries++;
+      }
+    }
+  }
+  assert.equal(boundaries, 2 * (450 - 150));
+});
 test("Every hint advertises the real score without changing the puzzle, including later clues", () => {
   for (let id = 1; id <= total; id++) {
     for (let part = 0; part < levels[id - 1].length; part++) {
