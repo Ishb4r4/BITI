@@ -18,6 +18,21 @@ page.on("pageerror",e=>errors.push(e.message));
 const act=a=>page.locator('[data-act="'+a+'"]').last().tap();
 const hit=a=>page.locator('[data-repair="'+a+'"]').tap();
 const phase=async goal=>page.locator('.repair-play[data-phase="'+goal+'"]').waitFor();
+// One 500 ms poll plus the input latency can miss a 525 ms beat.
+// Watch for the actual visible, accessible highlight on each animation frame.
+const litBeat = (beat) =>
+  page.waitForFunction(
+    (index) => {
+      const view = document.querySelector('.repair-play[data-phase="playing"]');
+      if (view?.dataset.current !== String(index)) return false;
+      const slots = view.querySelectorAll('.repair-lit[aria-current="step"]');
+      if (slots.length !== 1 || slots[0].dataset.slot !== String(index)) return false;
+      const rect = slots[0].getBoundingClientRect();
+      return getComputedStyle(slots[0]).visibility === "visible" && rect.width > 0 && rect.height > 0;
+    },
+    beat,
+    { polling: "raf", timeout: 8000 },
+  );
 const fit=async()=>{
  const width=await page.locator("#sheet").evaluate(el=>el.scrollWidth-el.clientWidth);
  assert.ok(width<2,"repair overflows by "+width);
@@ -36,11 +51,11 @@ try{
   await phase("ready");await fit();
   if(i===2){
    await hit("start");
-   await page.locator('.repair-play[data-current="0"]').waitFor();
+   await litBeat(0);
    await page.keyboard.press("Space");
    await phase("miss");
    await hit("retry");
-   await page.locator('.repair-play[data-current="1"]').waitFor();
+   await litBeat(1);
    await page.keyboard.press("Space");
    await phase("won");await hit("again");
   }
