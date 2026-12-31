@@ -82,7 +82,6 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     root.dataset.screen = view;
     if (view !== "album") pending = null;
     root.removeAttribute("aria-labelledby");
-    root.classList.remove("dt-giving", "dt-pocket");
     for (const key of [
       "state",
       "kind",
@@ -95,6 +94,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       "chain",
       "room",
       "stamped",
+      "carry",
       "finished",
     ])
       delete root.dataset[key];

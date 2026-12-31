@@ -78,10 +78,6 @@
     0 3px #b5613b;
   border-color: #fffae0;
 }
-.dt-giving .q-buddy {
-  isolation: isolate;
-  z-index: 7;
-}
 #platform .q-console .lx-leave {
   pointer-events: auto;
   justify-self: start;
@@ -254,8 +250,9 @@
   text-wrap: balance;
 }
 /* An earlier find survives the middle clue. Both go into the order. */
-#platform.lx.dt-giving .q-buddy,
-#platform.lx .q-buddy.dt-memory {
+#platform.lx[data-carry="yes"] .q-buddy {
+  isolation: isolate;
+  z-index: 7;
   --mark: clamp(32px, min(5.5svh, 9.35vw), 56px);
   width: var(--mark);
   height: var(--mark);
@@ -276,8 +273,7 @@
   transform: rotate(-9deg);
 }
 @media (max-height: 570px), (max-width: 348px) {
-  #platform.lx.dt-giving .q-buddy,
-  #platform.lx .q-buddy.dt-memory {
+  #platform.lx[data-carry="yes"] .q-buddy {
     --mark: 27px;
   }
   #platform.lx .q-buddy.dt-pair + .lx-comment {
@@ -403,10 +399,10 @@
   #platform.lx .q-console .q-cap {
     background: none;
   }
-  #platform.lx.dt-pocket .lx-stage .q-dock {
+  #platform.lx[data-carry="yes"] .lx-stage .q-dock {
     flex-wrap: wrap;
   }
-  #platform.lx.dt-pocket .lx-stage .q-note {
+  #platform.lx[data-carry="yes"] .lx-stage .q-note {
     width: min(100%, 13em);
     flex-grow: 1;
   }

@@ -179,13 +179,11 @@ export function investigate(root, run, tr, muted, revisit, fresh = true) {
   );
 
   const giving = s.solved && sendsMark(p);
-  root.classList.toggle("dt-giving", giving);
   const buddy = select(".q-buddy");
   const pair = missed && train && p.rows[s.last];
   buddy.classList.toggle("q-pair", !!pair);
   const keep = p.kept && (giving || p.link?.key !== p.kept);
-  root.classList.toggle("dt-pocket", Boolean(giving || keep));
-  buddy.classList.toggle("dt-memory", Boolean(keep));
+  root.dataset.carry = giving || keep ? "yes" : "no";
   buddy.classList.toggle("dt-pair", Boolean(keep && giving));
   buddy.classList.toggle(
     "dt-shopping",
