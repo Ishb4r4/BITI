@@ -89,6 +89,12 @@ function derive(p) {
     case "lost":
       return indices(p.options, (x) => p.before.includes(x) && !p.after.includes(x));
     case "shade":
+      if (p.beam)
+        return p.wanted.map((x) => {
+          const match = indices(p.options, (item) => x === item);
+          assert.equal(match.length, 1);
+          return match[0];
+        });
       return indices(p.options, (row) => equal(row, p.wanted));
     case "pattern":
       // Infer the period from the full candidate string independently.
@@ -195,7 +201,7 @@ test("150 different stops, 16 families, 15 endings, no reused board, one new fam
   assert.deepEqual(puzzle(1).rows[0], { id: 0, said: ["apple"], bag: ["cake"] });
   assert.deepEqual(
     list.slice(0, 5).map((n) => puzzle(n).answers[0]),
-    [0, 2, 1, 1, 0],
+    [0, 2, 1, 2, 0],
   );
 });
 test("Visible evidence independently solves all 450 investigations across 100 complete trips", () => {
@@ -204,9 +210,15 @@ test("Visible evidence independently solves all 450 investigations across 100 co
       for (let i = 0; i < levels[id - 1].length; i++) {
         const p = puzzle(id, i, variant);
         if (p.kind === "wire") continue;
-        assert.deepEqual(p.answers, derive(p), `phase ${id}.${i} trip ${variant} ${p.kind}`);
+        assert.deepEqual(
+          p.twoLost ? p.answers.slice().sort((a, b) => a - b) : p.answers,
+          derive(p),
+          `phase ${id}.${i} trip ${variant} ${p.kind}`,
+        );
         assert.ok(p.answers.every((x) => Number.isInteger(x) && x >= 0 && x < span(p)));
-        if (!["grid", "echo", "double", "film"].includes(p.kind)) assert.equal(p.answers.length, 1);
+        if (p.kind === "lost" && p.rank === 4) assert.equal(p.answers.length, 2);
+        else if (p.kind === "shade" && p.rank === 4) assert.equal(p.answers.length, 3);
+        else if (!["grid", "echo", "double", "film"].includes(p.kind)) assert.equal(p.answers.length, 1);
         if (p.kind === "double") assert.equal(p.answers.length, 2);
         if (p.options) assert.equal(new Set(p.options.map((x) => JSON.stringify(x))).size, p.options.length);
         if (p.kind === "walk") assert.notEqual(p.start, p.answers[0]);
@@ -279,7 +291,7 @@ test("A player may recover from every false option, in either order, with clues 
             s = move(p, move(p, s, "hint"), "hint");
             if (p.kind !== "wire") {
               for (let x = 0; x < span(p); x++) {
-                if (p.kind === "double" ? p.answers.includes(x) : x === target(p, s)) continue;
+                if (p.kind === "double" || p.twoLost ? p.answers.includes(x) : x === target(p, s)) continue;
                 if (!canTap(p, s, x)) continue;
                 s = move(p, s, x);
                 assert.ok(!s.solved);
@@ -287,7 +299,8 @@ test("A player may recover from every false option, in either order, with clues 
               }
             }
           }
-          const to = p.kind === "double" && assisted && !s.hits.length ? p.answers[1] : target(p, s);
+          const to =
+            (p.kind === "double" || p.twoLost) && assisted && !s.hits.length ? p.answers[1] : target(p, s);
           assert.ok(canTap(p, s, to));
           s = move(p, s, to);
         }

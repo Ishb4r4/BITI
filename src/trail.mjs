@@ -1,16 +1,17 @@
 // BITI · Each row is one place. The number is the challenge within a
 // family. A "+" changes tools, ">" means the previous answer chooses
 // the evidence to read next. The route is fixed even on an offline replay.
+import { shuffled, missingPair, silhouettesBoard, seatChallenge } from "./close-up.mjs";
 import { postage, sounding, cuttingRoom } from "./afterparty.mjs";
 import { things, deal } from "./platform.mjs";
 import { connect, souvenir, distinguish, reserveFor } from "./trail-links.mjs";
 
 const lessons = [
-  "b1 b1 b1 b2 b2 l1 l2 b2>l2 b3 b3>l3",
-  "s1 s2 l2>s1 s3 b3>s2 s3 s2>l3 b3>l3>s3 s3>l3 l4+b3>s3",
-  "p1 p2 s2>p1 p3>l3 b3>l3+p2 p3 l3>p3 p3+l4>s3 p3>s3 b3>l4+s3>p3",
-  "c1 c2 p2>c1 c3>s2 s1+p3>c2 p3>c2 b3+s3>c3 l4>p3>c3 c3>s3 b3>l4+p4>c3",
-  "w1 w2 c2>w1 s3>l3+w2 p3+s3>w2 w2>p3 c3+w3>s3 w3>l4+p3>c3 s3>w3 b3>s4+c3>w3",
+  "b1 b1 b2 b2 b3 l1 l3 b3>l2 b3 b3>l4",
+  "s1 s3 l3>s3 s3 b3>s3 s4 s3>l4 b3>l3>s4 s4>l3 l4+b3>s4",
+  "p1 p2 s3>p2 p3>l3 b3>l4+p3 p4 l3>p3 p3+l4>s4 p3>s3 b3>l4+s4>p4",
+  "c1 c2 p3>c1 c3>s3 s1+p3>c2 p3>c3 b3+s4>c3 l4>p4>c3 c3>s4 b3>l4+p4>c4",
+  "w1 w2 c3>w1 s3>l4+w2 p3+s3>w3 w3>p3 c3+w3>s4 w3>l4+p3>c3 s3>w3 b3>s4+c3>w3",
   "r1 r2 r2>w2 r3+s3>l3 c3>p3+r3 r2>s3 p3+r3>w3 r3>l4+w3>p3 r3>c3 w3>p4+s3>c3+r4",
   "e1 e2 e2>l3 e2+p3>w3 e2>c3+r3>s3 e3 e3>w3 s3>p4+e3>c3 r3+e3>l4 p3>s4+r3>c3+e4",
   "a1 a2 e2>a2 l4+s3>a2 p4>c3+e3>a2 a3 s3>a3+w4 r4>w3+e3>a3 s4+e3>a3 p4>l4+r4>w4+e4>a4",
@@ -189,6 +190,31 @@ export const silhouettes = [
   "cake",
   "gem",
 ];
+// A short, independent replay. Every two cards agree on a second
+// sticker. Only looking at the third can settle the answer. One seed
+// deals all three rounds; their winning pictures are different.
+export function postcardDeck(seed, round) {
+  if (!Number.isInteger(round) || round < 0 || round > 2) throw RangeError("Unknown postcard");
+  const { mix } = cards(seed);
+  const pool = mix(silhouettes);
+  const shared = pool.splice(round, 1)[0];
+  const [x, y, z, ...rest] = mix(pool);
+  const windows = mix([
+    [shared, x, y],
+    [shared, x, z],
+    [shared, y, z],
+  ]).map((pair, i) => mix([...pair, ...rest.slice(i * round, (i + 1) * round)]));
+  return { seed, round, windows, wrong: [], solved: "" };
+}
+export function stampCard(game, key) {
+  if (game.solved || !Number.isInteger(key) || key < 0 || key >= game.windows.length * game.windows[0].length)
+    return game;
+  const symbol = game.windows.flat()[key];
+  if (game.wrong.includes(symbol)) return game;
+  return game.windows.every((row) => row.includes(symbol))
+    ? { ...game, solved: symbol }
+    : { ...game, wrong: [...game.wrong, symbol] };
+}
 const digits = (lo, hi) => array(hi - lo + 1, (i) => lo + i);
 const permute = (a, i, j) => a.map((v, k) => (k === i ? a[j] : k === j ? a[i] : v));
 function variants(seq, extra, mix) {
@@ -220,13 +246,14 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
         const rows = deal()[id - 1];
         return { rows, answers: rows.flatMap((r, i) => (r.said.some((v, k) => v !== r.bag[k]) ? [i] : [])) };
       }
-      const firstSeats = { 3: 1, 4: 1, 5: 0, 8: 2, 10: 1 };
+      const firstSeats = { 3: 1, 4: 2, 5: 0, 8: 2, 10: 1 };
       const answers =
         !variant && firstSeats[id] !== undefined
           ? [firstSeats[id]]
           : mix(digits(0, count - 1))
               .slice(0, count - 2)
               .sort((a, b) => a - b);
+      if (kind === "bag" && rank > 1) return seatChallenge(id, rank, draw, deck, animals, answers, variant);
       const rows = array(count, (i) => {
         const said = deck.slice(i * size, i * size + size),
           bag = said.slice();
@@ -242,24 +269,15 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
     }
     case "lost": {
       const before = deck.slice(0, rank + 2);
+      if (rank === 4) return missingPair(before, mix, draw);
       const item = before[draw(before.length)];
       const kept = before.filter((x) => x !== item);
-      const after = rank < 3 ? kept : mix(kept);
+      const after = rank < 3 ? kept : shuffled(kept, mix);
       const options = mix([item, ...mix(kept).slice(0, rank >= 3 ? 3 : 2)]);
       return { before, after, ...asSingle(options, item) };
     }
-    case "shade": {
-      const shapes = mix(silhouettes);
-      const n = rank <= 2 ? 1 : rank - 1;
-      const wanted = shapes.slice(0, n);
-      const options =
-        n === 1
-          ? shapes.slice(0, rank === 1 ? 3 : 4).map((x) => [x])
-          : [wanted, wanted.slice().reverse(), wanted.map((x, i) => (i === 0 ? shapes[5] : x))];
-      if (rank === 4) options.push([wanted[0], wanted[2], wanted[1]]);
-      const mixed = mix(options);
-      return { wanted, ...asSingle(mixed, options[0]) };
-    }
+    case "shade":
+      return silhouettesBoard(mix(silhouettes), rank, mix);
     case "pattern": {
       const [a, b, c, d] = deck;
       const block =
@@ -268,7 +286,11 @@ function buildEvidence(id, kind, rank, draw, mix, variant) {
           : rank === 2
             ? [a, b, c]
             : rank === 3
-              ? [a, a, b]
+              ? [
+                  [a, a, b],
+                  [a, b, b],
+                  [a, b, a],
+                ][variant ? draw(3) : id % 3]
               : draw(2)
                 ? [a, b, a, c]
                 : [a, b, c, d];
@@ -431,8 +453,8 @@ export function puzzle(id, part = 0, variant = 0) {
 }
 export const span = (p) =>
   ["walk", "wire", "sonar"].includes(p.kind) ? p.n ** 2 : (p.rows || p.options).length;
-export const multi = (p) => p.kind === "double";
-export const serial = (p) => p.kind === "echo" || p.kind === "grid" || p.kind === "film";
+export const multi = (p) => p.kind === "double" || !!p.twoLost;
+export const serial = (p) => p.kind === "echo" || p.kind === "grid" || p.kind === "film" || !!p.beam;
 export const target = (p, s) =>
   p.kind === "wire"
     ? p.path.find((k) => p.editable.includes(k) && s.masks[k] !== p.reference[k])
@@ -464,7 +486,7 @@ export function canTap(p, s, key) {
     (p.kind !== "wire" || p.editable.includes(key)) &&
     (p.kind !== "walk" || p.start !== key) &&
     (p.kind !== "sonar" || p.shells.includes(key)) &&
-    (!(multi(p) || p.kind === "film") || !s.hits.includes(key))
+    (!(multi(p) || p.kind === "film" || p.beam) || !s.hits.includes(key))
   );
 }
 export function move(p, s, key) {

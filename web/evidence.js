@@ -2,7 +2,7 @@
 // Labels describe the visible information, including the order, without
 // exposing hidden memory slots or a hidden solution to a screen reader.
 import { stepsApart, countSteps } from "../src/afterparty.mjs";
-import { canTap, target, powered } from "../src/trail.mjs";
+import { canTap, target, powered, multi } from "../src/trail.mjs";
 import { passenger } from "../src/night-cases.mjs";
 import { nameOf, list, direction, spot, matchingPassenger, markName } from "./clues.js";
 import { control } from "./atlas.js";
@@ -46,7 +46,7 @@ function button(p, s, k, tr, body, label, cls = "") {
   const hot = s.help === 2 && k === target(p, s),
     miss = s.misses.includes(k);
   const hit =
-    (p.kind === "double" || p.kind === "film" || s.solved) &&
+    (multi(p) || p.kind === "film" || p.beam || s.solved) &&
     s.hits.includes(k) &&
     p.kind !== "grid" &&
     p.kind !== "echo";
@@ -69,12 +69,28 @@ function button(p, s, k, tr, body, label, cls = "") {
 export function postmark(value, tr) {
   return `<span class="dt-seal" role="img" aria-label="${markName(value, tr)}">${typeof value === "number" ? "<b>" + value + "</b>" : pin(value)}</span>`;
 }
+function beamSlots(p, s, values, active) {
+  if (!p.beam) return pins(values);
+  return join(values, (x, i) =>
+    chip(
+      x,
+      active && i < s.hits.length
+        ? "lx-lit"
+        : (active || (!s.help && !s.hits.length && !s.misses.length)) && i === s.hits.length
+          ? "lx-aim"
+          : "",
+    ),
+  );
+}
+function found(p, s, x) {
+  return p.twoLost && s.hits.some((k) => p.options[k] === x);
+}
 function lineDrawing(p, s, tr, values, active) {
   const guide = active && (s.solved || s.help);
   switch (p.kind) {
     case "shade":
       return [
-        `<span class="dt-outline ${active && s.solved ? "open" : ""}">${pins(values)}</span>`,
+        `<span class="dt-outline ${active && s.solved ? "open" : ""}">${beamSlots(p, s, values, active)}</span>`,
         active && s.solved ? list(values, tr) : shapes(values, tr),
       ];
     case "walk":
@@ -113,7 +129,7 @@ function lineDrawing(p, s, tr, values, active) {
           if (p.kind === "lost")
             return chip(
               k,
-              s.solved && active && k === p.find
+              s.solved && active && !p.after.includes(k)
                 ? "recovered"
                 : guide && p.after.includes(k)
                   ? "matched"
@@ -134,13 +150,18 @@ function lineDrawing(p, s, tr, values, active) {
 function ledger(p, s, tr) {
   const bins = p.link.bins;
   const rows = bins || p.link.rows;
-  const lesson = (p.id === 8 || p.id === 33) && !p.variant;
-  const guided = lesson || s.help || s.solved || s.misses.length > 0;
+  const lesson = (p.id === 8 || p.id === 10 || p.id === 33) && !p.variant;
+  const guided = lesson || s.help || s.solved || s.misses.length > 0 || s.hits.length > 0;
   const size = Math.max(p.before?.length || 0, ...rows.map((x) => (x.line || x.items).length));
   const emit = (mark, line, opening = false) => {
     const active = mark === p.link.key;
     const [data, label] = opening
-      ? [join(line, (v) => chip(v, s.help && p.after.includes(v) ? "matched" : "")), list(line, tr)]
+      ? [
+          join(line, (v) =>
+            chip(v, found(p, s, v) ? "recovered" : s.help && p.after.includes(v) ? "matched" : ""),
+          ),
+          list(line, tr),
+        ]
       : lineDrawing(p, s, tr, line, active);
     const stamp = opening ? `<small>${tr("Antes", "Before")}</small>` : postmark(mark, tr);
     const desc = opening ? tr("Antes. ", "Before. ") : tr("Selo ", "Stamp ") + markName(mark, tr) + ". ";
@@ -153,7 +174,13 @@ function missing(p, s, tr) {
   const lost = p.options[p.answers[0]];
   const after = s.solved ? p.before : p.rank < 3 ? p.before.map((x) => (x === lost ? null : x)) : p.after;
   const alpha = (x) =>
-    s.help && p.after.includes(x) ? "matched" : s.solved && !p.after.includes(x) ? "recovered" : "";
+    found(p, s, x)
+      ? "recovered"
+      : s.help && p.after.includes(x)
+        ? "matched"
+        : s.solved && !p.after.includes(x)
+          ? "recovered"
+          : "";
   const strip = (items, label) =>
     rack(
       `<b>${label}</b><div>${join(items, (k) => (k ? chip(k, alpha(k)) : chip(null, "lx-gap", hole)))}</div>`,
@@ -477,7 +504,7 @@ function splice(p, s, tr) {
 function options(p, s, tr) {
   const reverse = p.kind === "mirror",
     shade = p.kind === "shade";
-  const rows = reverse || (shade && p.wanted.length > 1);
+  const rows = reverse || (shade && !p.beam && p.wanted.length > 1);
   const n = p.options.length;
   const stretch = rows && p.options[0].length > 3;
   const bodies = join(p.options, (x, k) => {
@@ -518,7 +545,7 @@ export function evidence(p, s, tr) {
     case "shade":
       clue = bench(
         rack(
-          pins(p.wanted),
+          beamSlots(p, s, p.wanted, true),
           s.solved ? list(p.wanted, tr) : tr("Sombras. ", "Shadows. ") + shapes(p.wanted, tr),
           "lx-shadow" + (s.solved ? " matched" : ""),
         ),

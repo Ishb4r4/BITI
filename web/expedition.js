@@ -1,8 +1,9 @@
+import { postcards, punch } from "./postcards.js";
+import { postcardDeck, stampCard } from "../src/trail.mjs";
 import { cinema } from "./cinema.js";
 import { total, perWorld, getWorld, settingOf, canTap, target, isLevel } from "../src/trail.mjs";
 import {
-  oldTrailKey,
-  priorTrailKey,
+  legacyKeys,
   scoreOf,
   missingStar,
   starCount,
@@ -24,7 +25,7 @@ import {
 } from "../src/fieldbook.mjs";
 import { places } from "../src/lanterns.mjs";
 import { enamel } from "./miniatures.js";
-import { atlas, layAtlas, album, celebration, noMotion } from "./atlas.js";
+import { atlas, layAtlas, album, celebration, noMotion, levelCount } from "./atlas.js";
 import { lastPart, promptFor } from "./clues.js";
 import { investigate, soundLabel, showMotion, carryOver } from "./investigation.js";
 
@@ -134,24 +135,23 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       /* The map still offers the player a portable copy. */
     }
   }
-  function recover() {
-    // Read all available sources before writing anything. A fallback
-    // save from this tab can be newer than the last permanent checkpoint.
-    book = mergeBook(book, read());
-    let reconcile = false;
+  // Historical records stay available in the album, but are never
+  // converted into stars or a live checkpoint on the new route.
+  function archive() {
+    let previous = empty();
     for (const where of ["localStorage", "sessionStorage"]) {
       try {
-        for (const key of [oldTrailKey, priorTrailKey]) {
-          const old = readBook(window[where].getItem(key), key);
-          if (!old) continue;
-          const merged = mergeBook(book, old);
-          if (!same(merged, book)) reconcile = true;
-          book = merged;
-        }
+        for (const key of legacyKeys)
+          previous = mergeBook(previous, readBook(window[where].getItem(key), key));
       } catch {
-        /* Registries can be blocked independently. */
+        /* The active run does not require an archive. */
       }
     }
+    return previous.marks.length ? previous : null;
+  }
+  function recover() {
+    book = mergeBook(book, read());
+    let reconcile = false;
     try {
       const temporary = readBook(sessionStorage.getItem(trailKey));
       if (temporary) {
@@ -268,19 +268,56 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
   }
   function showAlbum(status = "", detail = false) {
     change("album");
-    root.innerHTML = enamel + album({ book, tr, status, pending, saved });
+    root.innerHTML = enamel + album({ book, tr, status, pending, saved, previous: archive() });
     audio.score(world, 0);
     soundLabel(root, muted(), tr);
     if (detail) {
       const anchor = button("accept") || find("#lx-feedback");
       anchor.scrollIntoView({ block: "nearest" });
-      focus(button("accept") || find(".lx-backup summary"));
+      focus(button("accept") || find(".lx-backup:not(.lx-archive) summary"));
       say(status || find(".lx-confirm p")?.textContent || "");
     } else if (!saved && book.marks.length) {
-      find(".lx-backup").scrollIntoView({ block: "nearest" });
+      find(".lx-backup:not(.lx-archive)").scrollIntoView({ block: "nearest" });
       focus(button("save-trip"));
-      say(find(".lx-backup p").textContent);
+      say(find(".lx-backup:not(.lx-archive) p").textContent);
     } else focus(find("h1"));
+  }
+  // The bonus is a pocket game: it cannot replace a suspended campaign,
+  // write stars, or advance the trail. Return to the view that launched it.
+  let hand = null,
+    fromMap = false;
+  function showCards(entering = false, answered = false) {
+    change("postcards");
+    root.innerHTML = enamel + postcards(hand, tr);
+    soundLabel(root, muted(), tr);
+    const heading = find("h1");
+    if (entering || answered) punch(root, entering);
+    if (hand.solved) focus(button("post-next"));
+    else if (entering) focus(heading);
+    else if (answered) focus(find(".pc-pin:enabled"));
+    say(
+      heading.textContent + ". " + find(".pc-title p").textContent + " " + find(".pc-desk>span").textContent,
+    );
+  }
+  function pickCard(id) {
+    if (id === "post-back") {
+      hand = null;
+      if (fromMap) showMap(world, report);
+      else showAlbum();
+      focus(button("postcards") || find("h1"));
+      return;
+    }
+    if (id === "post-next" && hand.solved) {
+      hand = hand.round === 2 ? postcardDeck(freshVariant(), 0) : postcardDeck(hand.seed, hand.round + 1);
+      audio.cue("tap");
+      return showCards(true);
+    }
+    if (!id.startsWith("card-")) return;
+    const next = stampCard(hand, clickNumber(id));
+    if (hand === next) return;
+    hand = next;
+    audio.cue(hand.solved ? (hand.round === 2 ? "win" : "stamp") : "switch", hand.round);
+    showCards(false, true);
   }
   function showCinema(index, end = false, anchor = "") {
     const lit = Math.floor(book.marks.length / perWorld);
@@ -406,13 +443,14 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       }
     }
   }
-  function download() {
-    if (!book.marks.length) return;
+  function download(history = false) {
+    const source = history ? archive() : book;
+    if (!source?.marks.length) return;
     const link = document.createElement("a");
     try {
-      const url = URL.createObjectURL(new Blob([exportTrail(book)], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([exportTrail(source, history)], { type: "application/json" }));
       link.href = url;
-      link.download = "BITI-" + book.marks.length + ".json";
+      link.download = (history ? "BITI-anterior-" : "BITI-") + source.marks.length + ".json";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch {
@@ -425,13 +463,25 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     if (!file) return;
     const now = ++stamp;
     let x = null;
+    let prior = null;
     try {
-      if (file.size <= 320) x = importTrail(await file.text());
+      if (file.size <= 320) {
+        const raw = await file.text();
+        x = importTrail(raw, true);
+        if (!x) prior = importTrail(raw);
+      }
     } catch {
       /* Keep all current progress. */
     }
     if (stamp !== now || !active()) return;
     pending = x;
+    if (prior)
+      return showAlbum(
+        tr("Trilha anterior com ", "Previous trail with ") +
+          levelCount(prior, tr) +
+          tr(". Seus recordes ficam separados nesta aventura.", ". This adventure keeps its own records."),
+        true,
+      );
     showAlbum(
       x
         ? ""
@@ -471,6 +521,22 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       return;
     }
     if (id === "language") return language();
+    if (page === "postcards") return pickCard(id);
+    if (
+      id === "postcards" &&
+      (page === "album" || page === "map" || (page === "puzzle" && run.p.id === 5 && run.s.solved)) &&
+      !pending &&
+      book.marks.length >= 5
+    ) {
+      fromMap = page !== "album";
+      if (page === "puzzle") {
+        world = here();
+        report = present();
+      }
+      hand = postcardDeck(freshVariant(), 0);
+      audio.cue("tap");
+      return showCards(true);
+    }
     if (page === "puzzle") {
       if (id === "next") return onward();
       if (id === "retry" && run.s.solved && lastPart(run.p)) return play(run.p.id, true, run.bonus);
@@ -497,6 +563,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
       if (id === "chase" && !pending) return play(missingStar(book));
       if (id.startsWith("place-")) return showMap(clickNumber(id));
       if (id === "save-trip") return download();
+      if (id === "save-history") return download(true);
       if (id === "accept") return addTrip();
       if (id === "decline") {
         pending = null;
@@ -625,7 +692,11 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
                 ? "resume"
                 : "home-map"
               : "album";
-    if (page === "puzzle") {
+    if (page === "postcards") {
+      if (k === "escape") id = "post-back";
+      if (/^[1-5]$/.test(k) && +k <= hand.windows[0].length) id = "card-" + (+k - 1);
+      if (k === "enter" && !e.target.closest("button") && hand.solved) id = "post-next";
+    } else if (page === "puzzle") {
       if (["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) return neighborKey(e, k);
       if (/^[1-9]$/.test(k)) id = "pick-" + (+k - 1);
       if (k === "enter" && !e.target.closest("button"))
@@ -681,6 +752,7 @@ export function expedition({ tr, audio, say, sound, muted, language, story, shor
     translate() {
       setLang();
       if (page === "puzzle") render();
+      else if (page === "postcards") showCards();
       else if (page === "album") showAlbum();
       else if (page === "cinema") showCinema(frame, revealed);
       else if (page === "map") showMap(world);

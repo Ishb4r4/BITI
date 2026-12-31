@@ -1,6 +1,6 @@
 /* One card per letter, one shell per cell and one cut per arrow.
    The board and the choices remain on the same side after rotation. */
-#platform.lx:is([data-kind="mail"], [data-kind="film"]) .lx-options[data-count="5"] {
+#platform.lx .lx-options[data-count="5"]:not(.rows) {
   --choice: clamp(44px, min(16.3vw, 11.6svh), 115px);
   gap: min(2.3vw, 1.8svh, 16px);
 }
@@ -575,7 +575,7 @@
   .dt-filmstrip {
     padding: 10px 7px;
   }
-  #platform.lx:is([data-kind="mail"], [data-kind="film"]) .lx-options[data-count="5"] {
+  #platform.lx .lx-options[data-count="5"]:not(.rows) {
     --choice: clamp(44px, min(9.2vw, 16svh), 100px);
     gap: min(1.7vw, 3svh);
   }

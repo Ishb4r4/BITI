@@ -219,7 +219,9 @@ test("All 450 clues award 3 unaided, 2 with a hint or a mistake and 1 with Show"
       if (p.kind === "echo" && p.rank >= 3) assert.equal(solve(move(p, s, "look")), 2);
       if (p.kind !== "wire") {
         const wrong = Array.from({ length: span(p) }, (_, k) => k).find(
-          (k) => canTap(p, s, k) && (p.kind === "double" ? !p.answers.includes(k) : k !== p.answers[0]),
+          (k) =>
+            canTap(p, s, k) &&
+            (p.kind === "double" || p.twoLost ? !p.answers.includes(k) : k !== p.answers[0]),
         );
         assert.notEqual(wrong, undefined);
         assert.equal(solve(move(p, s, wrong)), 2);

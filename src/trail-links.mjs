@@ -1,6 +1,7 @@
 // Each sticker is something the player just found. A subsequent question
 // uses it as the postmark, never as a hidden password. Regenerating the same
 // case reconstructs every postmark without saving answers or instructions.
+import { shuffled } from "./close-up.mjs";
 import { things, different } from "./platform.mjs";
 const stamps = Object.keys(things);
 const times = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -167,7 +168,7 @@ function receipt(p, prev, older, { mix, draw }) {
 // opening layouts so the same slot cannot answer both first lessons or
 // three single-answer questions in a row. The regression test checks the
 // whole route. Keep the passenger, stamp, decoys and remixes unchanged.
-const openingSlot = { 7: 0, 9: 0, 20: 3, 40: 1, 44: 2, 82: 0, 104: 3, 106: 1, 122: 2 };
+const openingSlot = { 7: 0, 9: 0, 40: 1, 44: 2, 82: 0, 104: 3, 106: 1, 122: 2 };
 
 function authored(p, { mix }, silhouettes) {
   // This market case is the first true two-stamp deduction. The first
@@ -195,6 +196,19 @@ function authored(p, { mix }, silhouettes) {
     }
   }
   if (p.variant) return;
+  // The first three two-object searches should not teach a motor
+  // shortcut. Each pair is disjoint from the preceding one.
+  if (p.twoLost) {
+    const pair = { 10: [0, 3], 17: [1, 4], 20: [2, 0] }[p.id];
+    if (pair) {
+      const options = p.options.slice();
+      const extras = options.filter((x) => p.after.includes(x));
+      p.options = options.map((_, i) =>
+        pair.includes(i) ? options[p.answers[pair.indexOf(i)]] : extras.shift(),
+      );
+      p.answers = pair;
+    }
+  }
   const seat =
     p.part === 0
       ? openingSlot[p.id]
@@ -270,16 +284,26 @@ export function connect(p, linked, prev, older, rng, silhouettes) {
   let real, other;
   switch (p.kind) {
     case "lost": {
+      if (p.twoLost) {
+        const [a, b] = mix(p.options.filter((x) => p.after.includes(x)));
+        real = p.after;
+        other = shuffled(without(p.before, a, b), mix);
+        break;
+      }
       const distractor = mix(without(p.options, answer(p)))[0];
       const line = (x) =>
-        p.rank < 3 ? p.before.map((k) => (k === x ? null : k)) : mix(without(p.before, x));
+        p.rank < 3 ? p.before.map((k) => (k === x ? null : k)) : shuffled(without(p.before, x), mix);
       real = p.rank < 3 ? line(answer(p)) : p.after;
       other = line(distractor);
       break;
     }
     case "shade":
       real = p.wanted;
-      other = mix(p.options.filter((a) => a !== answer(p)))[0];
+      if (p.beam) {
+        // Both strips are feasible. The seal is needed on the very first tap.
+        const [u, v] = mix(without(p.options, ...p.wanted));
+        other = draw(2) ? [u, p.wanted[2], v] : [v, u, p.wanted[0]];
+      } else other = mix(p.options.filter((a) => a !== answer(p)))[0];
       break;
     case "pattern": {
       real = p.chain;

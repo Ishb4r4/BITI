@@ -206,16 +206,15 @@ function playFromClues({ limit, rematches }) {
       const [before, after] = strip
         ? [stickers(one(".dt-row.prior .dt-print")), stickers(strip)]
         : all(".lx-strip").map(stickers);
-      pick(
-        match([
-          exact(
-            before.filter((k) => !after.includes(k)),
-            "missing item",
-          ),
-        ]),
-      );
-    } else if (one(".lx-shadow") || one(".dt-outline")) pick(match(stickers(strip || one(".lx-shadow"))));
-    else if (one(".lx-repeat") || (strip && one(".lx-gap", strip))) {
+      const missing = before.filter((x) => !after.includes(x));
+      check(missing.length === (before.length === 6 ? 2 : 1), "missing item count");
+      for (const k of missing) pick(match([k]));
+    } else if (one(".lx-shadow") || one(".dt-outline")) {
+      const shapes = stickers(strip || one(".lx-shadow"));
+      if (shapes.length === 3) {
+        for (const k of shapes) pick(match([k]));
+      } else pick(match(shapes));
+    } else if (one(".lx-repeat") || (strip && one(".lx-gap", strip))) {
       const row = all(".lx-chip", strip || one(".lx-repeat")).map(item);
       check(row.filter((x) => !x).length === 1, "one empty spot");
       const period = numbers(row).filter((n) => n > 0 && n * 2 <= row.length);

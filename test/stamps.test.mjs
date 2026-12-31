@@ -233,6 +233,32 @@ test("The player's last stamp actually selects the evidence. Every false strip g
         assert.equal(rows.length, 2);
         const line = sole(rows.filter((row) => row.mark === key)).line;
         const other = sole(rows.filter((row) => row.mark !== key)).line;
+        if (p.twoLost || p.beam) {
+          const solveRow = (row) =>
+            p.twoLost
+              ? options(p, (x) => p.before.includes(x) && !row.includes(x))
+              : row.map((x) => sole(options(p, (v) => v === x)));
+          const yes = solveRow(line),
+            no = solveRow(other);
+          assert.equal(yes.length, p.twoLost ? 2 : 3, anchor);
+          assert.equal(no.length, yes.length, anchor);
+          assert.deepEqual(yes, p.twoLost ? p.answers.slice().sort() : p.answers, anchor);
+          assert.notEqual(yes[0], no[0], anchor);
+          if (p.twoLost)
+            assert.ok(
+              no.every((i) => !yes.includes(i)),
+              anchor,
+            );
+          assert.ok(canTap(p, initial(p), no[0]), anchor);
+          let state = move(p, initial(p), no[0]);
+          assert.equal(state.wrong, true, anchor);
+          for (const [i, k] of yes.entries()) {
+            assert.ok(canTap(p, state, k), anchor);
+            state = move(p, state, k);
+            assert.equal(state.solved, i === yes.length - 1, anchor);
+          }
+          continue;
+        }
         const correct = deduce(p, line),
           falseRow = deduce(p, other);
         assert.equal(correct, p.answers[0], anchor);

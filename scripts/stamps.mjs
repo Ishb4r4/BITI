@@ -1,10 +1,19 @@
 // Test the distributed HTML. Fixture storage belongs to a fresh,
 // offline, synthetic origin. No hidden URL or test hook inside the game.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "playwright-core";
 import { puzzle, levels, initial, move, target } from "../src/trail.mjs";
-import { trailKey, tripKey, oldTrailKey, priorTrailKey } from "../src/fieldbook.mjs";
+import {
+  trailKey,
+  tripKey,
+  oldTrailKey,
+  priorTrailKey,
+  previousTrailKey,
+  importTrail,
+  exportTrail,
+} from "../src/fieldbook.mjs";
 const name = process.env.BROWSER_ENGINE || "chromium";
 const browser = await { chromium, firefox, webkit }[name].launch({
   executablePath: process.env[name.toUpperCase() + "_PATH"] || undefined,
@@ -80,6 +89,31 @@ async function solve(tab, p) {
   assert.ok(s.solved);
   await at(tab, p.id, p.part, "hit");
 }
+// Old records are visible and portable but no longer create a head start.
+// The old parser is still checked against every original checkpoint.
+async function firstJourney(tab, expected) {
+  await at(tab, 1, 0, "ask");
+  assert.equal((await book(tab))?.marks ?? "", "");
+  await click(tab, "map");
+  await click(tab, "album");
+  assert.match(await tab.locator(".lx-bar>span").textContent(), /^0\/450/);
+  assert.match(await tab.locator(".lx-archive summary").textContent(), /Trilha anterior/);
+  await tab.locator(".lx-archive summary").click();
+  const event = tab.waitForEvent("download");
+  await click(tab, "save-history");
+  const data = await readFile(await (await event).path(), "utf8");
+  assert.deepEqual(importTrail(data), expected);
+  assert.equal(importTrail(data, true), null);
+  await tab
+    .locator("#lx-import")
+    .setInputFiles({ name: "old.json", mimeType: "application/json", buffer: Buffer.from(data) });
+  await tab.waitForFunction(() =>
+    document.querySelector("#lx-feedback")?.textContent.includes("Trilha anterior"),
+  );
+  assert.equal(await has(tab, key("accept")), 0);
+  assert.equal((await book(tab))?.marks ?? "", "");
+  await click(tab, "unfold");
+}
 async function migrate() {
   const tab = await page();
   for (const [n, step] of [
@@ -92,10 +126,10 @@ async function migrate() {
     const before = { marks: "2".repeat(n), step, helped: !!step };
     before.marks = "1" + before.marks.slice(1);
     await seed(tab, null, before);
-    assert.deepEqual(await book(tab), { ...marks(n), marks: before.marks.replaceAll("2", "3") });
+    await firstJourney(tab, { ...marks(n), marks: before.marks.replaceAll("2", "3") });
     assert.deepEqual(await tab.evaluate((k) => JSON.parse(localStorage.getItem(k)), oldTrailKey), before);
     await click(tab, "play");
-    await at(tab, n + 1);
+    await at(tab, 1);
   }
   await seed(tab, null, { marks: "2".repeat(19), step: 1, helped: false }, marks(34, 2));
   await at(tab, 35, 2);
@@ -125,7 +159,10 @@ async function upgradeAndPlay() {
     );
     await tab.reload();
     const expected = { marks: "1" + "3".repeat(n - 1), step, ceiling: helped ? 1 : 3 };
-    assert.deepEqual(await book(tab), expected);
+    await firstJourney(tab, expected);
+    // Explicitly carry a current-format checkpoint into the same situation
+    // to verify every stage end and score constraint from the old suite.
+    await seed(tab, expected);
     if (!step) await click(tab, "play");
     await at(tab, n + 1, step);
     if (step === levels[n].length - 1) {
@@ -136,10 +173,83 @@ async function upgradeAndPlay() {
     assert.deepEqual(await tab.evaluate((k) => JSON.parse(localStorage.getItem(k)), priorTrailKey), previous);
   }
   await tab.close();
-  console.log(
-    name,
-    "2.4 migration on level 35, clue 12 on 120, and first new case after the former ending passed",
+  console.log(name, "2.4 stays archived, new-format checkpoints on 35, 120 and 121 passed");
+}
+async function freshLine() {
+  const tab = await page();
+  const old = { marks: "123".repeat(7), step: 0, ceiling: 3 };
+  const full = marks(150);
+  const oldRun = JSON.stringify({ id: 22, part: 0, variant: 0, ceiling: 3, bonus: false, log: [] });
+  await tab.evaluate(
+    ([key, a, b, t]) => {
+      localStorage.setItem(key, JSON.stringify(a));
+      sessionStorage.setItem(key, JSON.stringify(b));
+      sessionStorage.setItem("biti.lights.session.3", t);
+    },
+    [previousTrailKey, old, full, oldRun],
   );
+  await tab.reload();
+  await firstJourney(tab, full);
+  await click(tab, "play");
+  await solve(tab, puzzle(1));
+  assert.deepEqual(await book(tab), marks(1));
+  await tab.reload();
+  await click(tab, "play");
+  await at(tab, 2);
+  assert.deepEqual(
+    await tab.evaluate(
+      (key) => [
+        localStorage.getItem(key),
+        sessionStorage.getItem(key),
+        sessionStorage.getItem("biti.lights.session.3"),
+      ],
+      previousTrailKey,
+    ),
+    [JSON.stringify(old), JSON.stringify(full), oldRun],
+  );
+  await solve(tab, puzzle(2));
+  await tab.reload();
+  assert.deepEqual(await book(tab), marks(2));
+  await tab.close();
+  console.log(name, "old 2.5 book, session and farthest archive intact; one fresh start, two reloads passed");
+}
+async function archiveLabels() {
+  for (const lang of ["pt", "en"]) {
+    const tab = await page("reduce", lang);
+    for (const amount of [1, 2]) {
+      const old = marks(amount);
+      await tab.evaluate(
+        ([key, raw]) => localStorage.setItem(key, raw),
+        [previousTrailKey, JSON.stringify(old)],
+      );
+      await tab.reload();
+      await at(tab, 1, 0, "ask");
+      await click(tab, "map");
+      await click(tab, "album");
+      const unit = amount === 1 ? (lang === "pt" ? "fase" : "level") : lang === "pt" ? "fases" : "levels";
+      const count = amount + " " + unit + ".";
+      assert.ok((await tab.locator(".lx-archive p").textContent()).endsWith(count));
+      for (const previous of [true, false]) {
+        await tab
+          .locator("#lx-import")
+          .setInputFiles({
+            name: "BITI.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(exportTrail(old, previous)),
+          });
+        const feedback = previous ? "#lx-feedback" : ".lx-confirm p";
+        await tab.waitForFunction(
+          ([selector, phrase]) => document.querySelector(selector)?.textContent.includes(phrase),
+          [feedback, count],
+        );
+        assert.equal(await has(tab, key("accept")), previous ? 0 : 1);
+      }
+      await click(tab, "decline");
+      assert.equal((await book(tab))?.marks ?? "", "");
+    }
+    await tab.close();
+  }
+  console.log(name, "singular and plural in previous record, archive notice and current import in PT and EN");
 }
 async function medals() {
   const tab = await page();
@@ -535,6 +645,8 @@ async function shortWindow() {
 try {
   await shortWindow();
   await migrate();
+  await freshLine();
+  await archiveLabels();
   await upgradeAndPlay();
   await medals();
   await outtakes();

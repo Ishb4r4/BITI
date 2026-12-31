@@ -3,16 +3,18 @@
 // delay input. No answer is hidden when the player elects reduced motion.
 const demos = {
   1: [".q-seat:nth-child(2) .q-bubble .q-item", ".q-seat:nth-child(2) .q-bag .q-item"],
-  4: [
+  3: [
     ".q-seat:first-child .q-bubble .q-item:first-child",
     ".q-seat:first-child .q-bag .q-item:first-child",
     ".q-seat:first-child .q-bubble .q-item:last-child",
     ".q-seat:first-child .q-bag .q-item:last-child",
   ],
+  4: [".q-seat:first-child .q-bubble .q-item", ".q-seat:first-child .q-bag .q-item"],
   6: [".lx-strip:first-child", ".lx-strip:last-child", ".lx-gap"],
   8: [".dt-order>.dt-seal", ".dt-row.selected .dt-seal", ".dt-row.prior", ".dt-row.selected .lx-gap"],
   11: [".lx-shadow"],
-  14: [".lx-shadow .lx-chip"],
+  12: [".lx-shadow .lx-chip"],
+  16: [".lx-shadow .lx-chip"],
   21: [".lx-repeat .lx-chip"],
   31: [".lx-wanted .lx-chip", ".lx-box"],
   33: [".dt-task .dt-seal", ".dt-order>.dt-seal", ".dt-row.selected .dt-label"],

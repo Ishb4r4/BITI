@@ -55,6 +55,7 @@ export async function makeGame(fonts = null) {
           "web/lantern-light.css",
           "web/afterparty.css",
           "web/cinema.css",
+          "web/postcards.css",
         ].map(read),
       )
     ).join("\n"),

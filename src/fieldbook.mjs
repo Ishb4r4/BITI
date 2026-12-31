@@ -3,9 +3,14 @@
 import { total, perWorld, isLevel, levels, puzzle, move, initial, turn, award, potential } from "./trail.mjs";
 export const oldTrailKey = "biti.lights.1";
 export const priorTrailKey = "biti.lights.2";
-export const trailKey = "biti.lights.3";
-export const tripKey = "biti.lights.session.3";
-const format = "BITI-LIGHTS-3";
+// One fresh start for the redesigned investigation. An old tab may
+// still be saving. No read or write by either version can reset the other.
+export const previousTrailKey = "biti.lights.3";
+export const legacyKeys = [oldTrailKey, priorTrailKey, previousTrailKey];
+export const trailKey = "biti.lights.4";
+export const tripKey = "biti.lights.session.4";
+const archiveFormat = "BITI-LIGHTS-3";
+const format = "BITI-LIGHTS-4";
 const isScore = (x) => Number.isInteger(x) && x >= 1 && x <= 3;
 export const empty = () => ({ marks: "", step: 0, ceiling: 3 });
 export const nextStop = (book) => Math.min(book.marks.length + 1, total);
@@ -73,9 +78,19 @@ export function readBook(raw, source = trailKey) {
   try {
     const x = JSON.parse(raw);
     if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-    if (source === oldTrailKey || source === true || x.format === "BITI-LIGHTS-1") return upgrade(x, true);
-    if (source === priorTrailKey || x.format === "BITI-LIGHTS-2") return upgrade(x, false);
-    if ((x.format !== undefined && x.format !== format) || !validBook(x)) return null;
+    // A file's edition must match its storage slot. Only the archive
+    // reader is allowed to recognise an earlier edition.
+    const oldest = source === oldTrailKey || source === true;
+    const expected = oldest
+      ? "BITI-LIGHTS-1"
+      : source === priorTrailKey
+        ? "BITI-LIGHTS-2"
+        : source === previousTrailKey
+          ? archiveFormat
+          : format;
+    if (x.format !== undefined && x.format !== expected) return null;
+    if (oldest || source === priorTrailKey) return upgrade(x, oldest);
+    if (!validBook(x)) return null;
     const { marks, step, ceiling } = x;
     return { marks, step, ceiling };
   } catch {
@@ -116,21 +131,24 @@ export function collect(book, id, part, score) {
   if (!end) return { ...book, step: part + 1, ceiling };
   return { ...empty(), marks: book.marks + ceiling };
 }
-export function exportTrail(book) {
+export function exportTrail(book, archive = false) {
   if (!validBook(book)) throw Error("Invalid travel book");
   const { marks, step, ceiling } = book;
-  return JSON.stringify({ format, marks, step, ceiling });
+  return JSON.stringify({ format: archive ? archiveFormat : format, marks, step, ceiling });
 }
-export function importTrail(raw) {
-  const x = readBook(raw);
-  if (!x || (!x.marks.length && !x.step)) return null;
-  const unpacked = JSON.parse(raw);
-  if (
-    ![format, "BITI-LIGHTS-2", "BITI-LIGHTS-1"].includes(unpacked.format) ||
-    Object.keys(unpacked).length !== 4
-  )
+export function importTrail(raw, currentOnly = false) {
+  if (typeof raw !== "string" || raw.length > 320) return null;
+  let saved;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
     return null;
-  return x;
+  }
+  if (!saved || typeof saved !== "object" || Object.keys(saved).length !== 4) return null;
+  const edition = ["BITI-LIGHTS-1", "BITI-LIGHTS-2", archiveFormat, format].indexOf(saved.format);
+  if (edition === -1 || (currentOnly && saved.format !== format)) return null;
+  const x = readBook(raw, legacyKeys[edition] || trailKey);
+  return x && (x.marks.length || x.step) ? x : null;
 }
 // A remix draws only finished levels, favoring the most room to improve.
 export function canRemix(book, id = 1) {

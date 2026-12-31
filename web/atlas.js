@@ -12,6 +12,10 @@ import { panorama, walker } from "./landscape.js";
 
 export const control = (id, body, cls = "", label = "", attr = "") =>
   `<button type="button" data-lx="${id}" class="${cls}" ${label ? 'aria-label="' + label + '"' : ""} ${attr}>${body}</button>`;
+export const levelCount = (book, tr) => {
+  const n = book.marks.length;
+  return n + " " + (n === 1 ? tr("fase", "level") : tr("fases", "levels"));
+};
 const levelWord = (n, tr) => tr("Fase " + n, "Level " + n);
 const countLamps = (book) => Math.floor(book.marks.length / perWorld);
 const place = (i, tr) => tr(...places[i].name);
@@ -103,6 +107,7 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
       : report && !visiting && report.star
         ? stars(report.star, tr)
         : portrait(9, report ? "happy" : "idle");
+  const feature = book.marks.length === 5 && !visiting && !inside && !unavailable;
   const primary = visiting
     ? tr("Voltar à fase ", "Back to level ") + current
     : end
@@ -127,7 +132,7 @@ export function atlas({ book, tr, world, report, inside, unavailable }) {
     ${!visiting ? walker() : ""}
   </div>
   <div class="lx-launch">
-    <div class="lx-line"><span class="lx-speaker">${badge}</span><span id="lx-caption">${text}</span></div>
+    ${feature ? control("postcards", '<span class="lx-speaker">' + portrait(9, "happy") + '</span><span id="lx-caption">' + tr("Bônus · Figurinha fugitiva", "Bonus · The stowaway") + "</span>" + icon("play"), "lx-line pc-news") : `<div class="lx-line"><span class="lx-speaker">${badge}</span><span id="lx-caption">${text}</span></div>`}
     <div class="lx-go-row">
     ${control("short", icon("bolt") + "<span>" + tr("Rápida", "Quick play") + "</span>", "lx-side", tr("Viagem rápida de cinco rodadas", "Five quick rounds"))}
     ${control(visiting ? "home-map" : end ? "ending" : "play", primary + icon(visiting ? "map" : "play"), "lx-go")}
@@ -297,7 +302,7 @@ function notebook(book, tr) {
     </details>`;
   })}</details>`;
 }
-export function album({ book, tr, status = "", pending = null, saved = true }) {
+export function album({ book, tr, status = "", pending = null, saved = true, previous = null }) {
   const missing = missingStar(book);
   const lit = countLamps(book);
   const complete = places.filter((_, i) => starCount(book, i) === perWorld * 3).length;
@@ -343,9 +348,19 @@ export function album({ book, tr, status = "", pending = null, saved = true }) {
    ${rules(tr)}
    ${missing && !pending ? control("chase", tr("Buscar estrelas na fase ", "Try for stars on level ") + missing, "lx-border dt-chase") : ""}
    ${reel}
+   ${book.marks.length >= 5 && !pending ? control("postcards", portrait(9, "suspect") + "<span>" + tr("Figurinha fugitiva", "The stowaway") + "<small>" + tr("Bônus · Uma figura em três cartões", "Bonus · One sticker on three cards") + "</small></span>" + icon("play"), "pc-invite") : ""}
    ${practice}
    ${notebook(book, tr)}
    <div class="lx-stamps">${stamps(book, tr)}</div>
+   ${
+     previous
+       ? `<details class="lx-backup lx-archive">
+    <summary>${icon("star")} ${tr("Trilha anterior", "Previous trail")} · ${starCount(previous)} ★</summary>
+    <p>${tr("Os enigmas mudaram. Sua nova aventura começa na fase 1. Na trilha anterior você resolveu ", "The puzzles have changed. Your new adventure starts at level 1. On the previous trail you solved ")}${levelCount(previous, tr)}.</p>
+    <div>${control("save-history", tr("Baixar recorde anterior", "Save previous record"), "lx-border")}</div>
+   </details>`
+       : ""
+   }
    <details class="lx-backup" ${pending || status || !saved ? "open" : ""}>
     <summary>${icon("download")} ${tr("Levar a trilha para outro aparelho", "Move the trail to another device")}</summary>
     <p>${saved ? tr("O jogo salva aqui. Guarde as fases e estrelas num arquivo para jogar em outro lugar.", "Your progress is kept here. Save your levels and stars to a file to play elsewhere.") : tr("Neste navegador, guarde o arquivo antes de sair para não perder as fases.", "Save this file before you leave. This browser cannot keep progress.")}</p>
@@ -354,7 +369,7 @@ export function album({ book, tr, status = "", pending = null, saved = true }) {
     <p id="lx-feedback" role="status">${status}</p>
     ${
       pending
-        ? `<div class="lx-confirm"><p>${tr("Este arquivo tem " + pending.marks.length + " fases. Juntar com o que você já tem? Você mantém suas melhores estrelas.", "This file has " + pending.marks.length + " levels. Add them here? You keep your best stars.")}</p>
+        ? `<div class="lx-confirm"><p>${tr("Este arquivo tem ", "This file has ") + levelCount(pending, tr) + tr(". Juntar com o que você já tem? Você mantém suas melhores estrelas.", ". Add this progress here? You keep your best stars.")}</p>
     ${control("decline", tr("Cancelar", "Cancel"), "lx-border")}${control("accept", tr("Juntar", "Add progress"), "lx-border")}</div>`
         : ""
     }

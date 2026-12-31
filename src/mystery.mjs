@@ -10,13 +10,25 @@ const chapters = [
       "Noa atendeu a banana. Pediram doze lanternas pra praça!",
       "Noa picked up the banana. Someone ordered twelve lanterns for the square!",
     ],
-    ["Olívia viu doze luzes se apagarem, uma por uma.", "Olivia saw twelve lights go out, one by one."],
-    ["O pato de borracha tem um recado na barriga!", "The rubber duck has a note on its belly!"],
-    ["O laço do Caju fechava o bilhete. Vamos abrir?", "Caju’s bow held the note shut. Let’s open it!"],
+    [
+      "Uma caneca apagou as luzes do trem? Olívia ouviu um estalo.",
+      "A mug put out the train lights? Olivia heard a click.",
+    ],
+    [
+      "Olha o sorvete do Nino. Tem um bilhete na casquinha!",
+      "Look at Nino’s ice cream. There’s a note in the cone!",
+    ],
+    [
+      "Caju molhou o bilhete com suco. Surgiram letras!",
+      "Caju spilled melon juice on the note. Letters appeared!",
+    ],
     ["“Siga o foguete.” Um foguete dentro de um trem?", "“Follow the rocket.” A rocket inside a train?"],
     ["O foguete pousou… numa melancia! Ouvi um sino.", "The rocket landed… on a melon! I heard a bell."],
-    ["Nino escorregou na casca. Opa, uma estrela no chão!", "Nino slipped on the peel. A star on the floor!"],
-    ["No laço do Zeca há um prato desenhado. E o sino?", "A plate on Zeca’s bow! Where’s that bell?"],
+    [
+      "O pato do Nino bicou a estrela. Dlim! De onde veio isso?",
+      "Nino’s duck pecked the star. Ding! What was that?",
+    ],
+    ["O sino do Zeca esconde um prato com cadeado!", "Zeca’s bell was hiding a plate with a padlock!"],
   ],
   [
     ["O laço estava preso na janela do farol.", "The bow was tied to the lighthouse window."],
@@ -26,13 +38,19 @@ const chapters = [
       "The lens is missing a gem. And who brought a banana?",
     ],
     ["Um sorvete deixou um rastro até o barco.", "A melting cone left a trail to the boat."],
-    ["Sol trouxe bolo na mala. O sino do barco tocou!", "Sol packed cake. There goes the ship’s bell!"],
-    ["A maçã voltou boiando. Tem um mapa na folha!", "The apple floated back. There’s a map on its leaf!"],
     [
-      "Uma caixa de presente caiu na água. Pesca pra mim?",
-      "A gift splashed into the water. Can you fish it out?",
+      "Sol ouviu um sino. O pato está com glacê no bico!",
+      "Sol heard a bell. The duck has icing on its beak!",
     ],
-    ["Dlim! Uma maçã na caixa tocou o sino do Pingo.", "Ding! An apple in the box rang Pingo’s bell."],
+    [
+      "O farol piscou! Tem um presente boiando no cais.",
+      "The beacon flashed! A gift is floating by the pier.",
+    ],
+    [
+      "Dentro do presente, uma chave que toca como um sino.",
+      "Inside the gift, a key that rings like a bell.",
+    ],
+    ["Dlim! O peixe do Pingo bateu no sino com a cauda.", "Ding! Pingo’s fish rang the bell with its tail."],
     ["A bola bateu na lente. A joia voltou pro lugar!", "The ball hit the lens. The gem is back in place!"],
   ],
   [
@@ -42,16 +60,13 @@ const chapters = [
       "Pegadas de pato. Será que o nosso aprendeu a andar?",
       "Duck tracks! Did our rubber duck learn to walk?",
     ],
-    ["A caneca de novo! A maçã lá dentro está mordida.", "That mug again! Someone bit the apple inside."],
-    ["O pato de Noa pulou no rio. Era nosso guia!", "Noa’s duck jumped into the river. That was our guide!"],
+    ["Tem um peixe na caneca. E ele está de chapéu!", "There’s a fish in the mug. It’s wearing a hat!"],
     [
-      "A trilha de sorvete desce até um barquinho. Suba!",
-      "The ice cream trail leads to a little boat. Hop in!",
+      "Noa virou a caneca. Caiu uma chave coberta de glacê!",
+      "Noa tipped the mug. Out fell a key covered in icing!",
     ],
-    [
-      "Um peixe me deu uma flor. Tem glacê nas pétalas!",
-      "A fish gave me a flower. There’s icing on the petals!",
-    ],
+    ["Uma trilha de migalhas de bolo leva até o rio.", "A trail of cake crumbs leads to the river."],
+    ["O peixe me deu um presente. Está fazendo tique-taque!", "The fish gave me a present. It’s ticking!"],
     [
       "Um foguete, um presente e um bolo na ponte. Já vi isso!",
       "A rocket, a gift and a cake on the bridge. I know these!",
@@ -85,8 +100,8 @@ const chapters = [
       "Zeca sent five bananas. That’s a lot of ice cream!",
     ],
     [
-      "Quatro sinos na encomenda. No fundo da caixa, areia!",
-      "Four bells in the parcel. There’s sand at the bottom!",
+      "Quatro foguetes na encomenda. Tem areia na caixa!",
+      "Four rockets in the order. There’s sand in the box!",
     ],
     [
       "Essa caneca está cheia de areia. E tem um papel dentro.",
@@ -98,11 +113,8 @@ const chapters = [
     ["Uma chave! A caverna tem uma porta?", "A key! Does the cave have a door?"],
     ["Uma rosquinha na fechadura. Agora estou com fome.", "A donut in the keyhole. Now I’m hungry."],
     ["Um peixe desenhou outra seta com a cauda.", "A fish drew another arrow with its tail."],
-    [
-      "O laço do farol! Uma joia segura as duas pontas.",
-      "That bow from the harbor! A gem holds the ends together.",
-    ],
-    ["O pato olha pra cima. Está nevando sorvete?", "The duck is looking up. Is it snowing ice cream?"],
+    ["O laço do farol! Quem embrulhou uma melancia?", "The bow from the lighthouse! Who wrapped a melon?"],
+    ["Na rosquinha, uma bola de sorvete caiu do céu!", "A scoop of ice cream fell right onto the doughnut!"],
     ["O peixe voltou! Trouxe uma bola cheia de ar.", "The fish is back! It brought an inflatable ball."],
     [
       "Soprei na caneca e o vento respondeu cinco vezes!",
@@ -124,10 +136,7 @@ const chapters = [
       "The key started the motor! There’s a radio behind the blades.",
     ],
     ["O pato achou uma antena. Pato, devolve isso aqui!", "The duck found an antenna. Hey, give that back!"],
-    [
-      "O rádio piscou. Um peixe de bolo? Sintonizei errado!",
-      "The radio blinked. A cake fish? Wrong station!",
-    ],
+    ["O rádio pediu bolo de maçã. Sintonizei errado?", "The radio asked for apple cake. Wrong station?"],
     ["Três piscadas. Deve ser o começo de uma senha!", "Three flashes. That must be the start of a code!"],
   ],
   [

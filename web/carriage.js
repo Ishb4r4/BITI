@@ -1,5 +1,5 @@
 // One carriage for the five-round sprint and the Lantern Trail.
-import { different, things } from "../src/platform.mjs";
+import { things } from "../src/platform.mjs";
 import { passenger } from "../src/night-cases.mjs";
 import { icon, lamp, curtain } from "./night-art.js";
 import { portrait } from "./night-faces.js";
@@ -40,8 +40,11 @@ export function markSeat(b, p, state) {
   if (!state) return;
   const mark = b.querySelector(".q-mark");
   if (state === "hit") {
-    const index = different(p);
-    b.querySelectorAll(".q-things").forEach((node) => node.children[index].classList.add("q-found"));
+    b.querySelectorAll(".q-things").forEach((node) => {
+      p.said.forEach((item, index) => {
+        if (item !== p.bag[index]) node.children[index].classList.add("q-found");
+      });
+    });
     mark.innerHTML = icon("check") + `<span class="q-burst">${tosses}</span>`;
   } else if (state === "same") {
     mark.innerHTML = "=";

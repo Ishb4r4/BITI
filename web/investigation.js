@@ -1,3 +1,4 @@
+import { explainMove } from "./deductions.js";
 import { stars, starLabel, improve } from "./rewards.js";
 import { firstLook } from "./coach.js";
 import { scoreOf, afterHelp } from "../src/fieldbook.mjs";
@@ -127,7 +128,14 @@ function action(run, tr, revisit) {
             "q-hint dt-retry",
             tr("Repetir esta fase e tentar mais estrelas", "Replay this level for more stars"),
           )
-        : "") + control("next", destination + icon("arrow"), "q-next")
+        : p.id === 5 && !revisit && !run.bonus
+          ? control(
+              "postcards",
+              tr("Bônus", "Bonus"),
+              "q-hint dt-retry pc-play",
+              tr("Jogar o bônus Figurinha fugitiva", "Play the Stowaway bonus"),
+            )
+          : "") + control("next", destination + icon("arrow"), "q-next")
     );
   }
   if (s.preview) return "";
@@ -302,6 +310,7 @@ export function showMotion(root, run, key) {
   const { p, s } = run;
   const box = root.querySelector(`[data-lx="pick-${key}"]`);
   if (!box) return;
+  explainMove(root, p, s, key, box);
   if (s.solved && sendsMark(p)) {
     const emblem = root.querySelector(".q-buddy > .dt-seal");
     if (emblem?.getBoundingClientRect().width) {

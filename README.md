@@ -12,7 +12,8 @@ On the train, Biti’s cake has gone missing. Look at the pictures above and bel
 
 Solve the first puzzle and watch Biti walk to the next stop. On the [map](https://ishb4r4.github.io/BITI/?lang=en#map), tap the **gold spot** to continue. Every ten levels light a lantern and reveal more of the story. The party at level 120 leads to one last mystery. Who is the star of the film at level 150?
 
-- On the train, check the bags and look for missing objects. At the harbor, match shadows. In the woods, spot patterns. The first level in each place introduces one rule at a time.
+- On the train, check the **order** as well as the pictures. Two can swap seats. At level 10, find two lost items in either order. To light the beacon at level 16, tap the pictures in shadow order, left to right. Each new tool gets a short introduction.
+- After level 5, open the lantern album and pick **The stowaway**. One picture appears on all three cards. Tap it on any card. The second round adds shadows and the third turns the pictures. Play again with a new deal whenever you like. Your campaign stars are safe.
 - Sometimes an answer becomes a **stamp**. Look for the same picture or number in the next clue. At the market, the stamp tells you which stall to check and the shopping list shows what to count. Both stay in sight.
 - The trail has **150 levels** and **450 clues**. You’ll combine puzzles in 109 levels, beginning with two at level 8. The market order at level 35 needs two earlier discoveries. Each solved clue is saved, including the four acts of four clues at the premiere.
 - At Sky Post (121), look for a stamp shared by every letter. At Pearl Reef (131), count the shortest path from each buoy, one square at a time, without diagonals. At Moon Cinema (141), use the arrows to put the pictures in order.
@@ -34,7 +35,7 @@ Tap the lantern on the map to find missed stars, reread clues or revisit a place
 
 The game saves locally when your browser allows it. If you see **Not saved**, open the lantern before leaving. Under **Move the trail to another device**, choose **Save file**. On the new device, choose **Open file** and **Add progress**. You keep your furthest level and the best stars from both devices. The story passport is separate.
 
-A 2.4 save keeps your completed levels and the number of the next clue. Finished level 120? Head to 121. The original 2.3 format restarts an unfinished level at the first clue. Both earlier formats award three stars for a perfect result and one for other completions, since they didn’t record which hint you used.
+**Fresh start.** This edition starts everyone at level 1 once. On your next visit it resumes your new trail. Your older campaign stays on this device under **Previous trail** in the lantern album. You can save that record separately. Only files from the new trail can be combined with this campaign. Your other game modes and settings are separate.
 
 - Use the **arrow keys** to focus a choice and **Enter** to select it. When counting or weighing, type the answer itself. For other puzzles, use **1–9** to choose by position. **Esc** opens the map and **M** toggles sound. The trail respects your device’s reduced motion setting.
 

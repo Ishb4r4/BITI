@@ -12,7 +12,8 @@ O bolo do Biti sumiu no trem. Compare o balão de cada passageiro com a mala log
 
 Depois do primeiro acerto, Biti caminha até a próxima casa. No [mapa](https://ishb4r4.github.io/BITI/?lang=pt#map), toque na **casa dourada** para continuar. Cada dez fases acendem uma lanterna e revelam uma parte da história. Depois da festa na fase 120, falta descobrir quem é a estrela do filme que estreia na fase 150.
 
-- No trem, compare as malas e procure o que sumiu. No porto, combine sombras. No bosque, descubra padrões. A primeira fase de cada lugar ensina uma regra por vez.
+- No trem, olhe também a **ordem** dos objetos. Dois podem trocar de lugar. Na fase 10, ache dois objetos perdidos em qualquer ordem. Na 16, acenda o farol tocando nas figuras na ordem das sombras, da esquerda para a direita. Cada nova regra começa com um exemplo simples.
+- Depois da fase 5, abra o álbum das lanternas e escolha **Figurinha fugitiva**. Um desenho aparece nos três cartões. Toque nele em qualquer cartão. Na segunda rodada entram as sombras. Na terceira os desenhos viram. Jogue de novo com outras figuras, sem arriscar as estrelas da campanha.
 - Em algumas fases, uma resposta vira **selo**. Na pista seguinte, procure o mesmo desenho ou número antes de resolver. Na feira, por exemplo, o selo escolhe a barraca e a lista diz o que contar. Você sempre pode olhar de novo.
 - A trilha tem **150 fases** e **450 pistas**. Você combina enigmas em 109 fases. A primeira dupla aparece na fase 8. Na 35, guarde dois achados para fazer a encomenda da feira. O jogo registra cada pista resolvida, inclusive nos quatro atos de quatro pistas da estreia.
 - No Correio do Céu (121), ache o selo que aparece em todas as cartas. No Recife das Pérolas (131), conte o caminho mais curto saindo de cada boia, uma casa por vez, sem diagonais. No Cinema da Lua (141), use as setas para montar as cenas na ordem certa.
@@ -34,7 +35,7 @@ Abra a lanterna no mapa para buscar estrelas, reler pistas e visitar lugares. De
 
 O jogo salva neste navegador quando permitido. Se aparecer **Não salvo**, abra a lanterna antes de sair. Em **Levar a trilha para outro aparelho**, use **Guardar arquivo**. No outro aparelho, use **Abrir arquivo** e **Juntar**. Você mantém a fase mais avançada e as melhores estrelas dos dois. O passaporte do modo História é separado.
 
-Na versão 2.4, você mantém as fases resolvidas e o número da próxima pista. Terminou a 120? Siga para a 121. Na versão 2.3, a fase inacabada recomeça na primeira pista. As duas versões antigas registravam apenas se o resultado era perfeito. Ele vale três estrelas. As outras conclusões valem uma, porque o arquivo antigo não informa o tipo de ajuda usado.
+**Nova largada.** Nesta edição todos começam na fase 1 uma vez. Nas próximas visitas você continua a nova trilha. A campanha antiga fica guardada neste aparelho em **Trilha anterior**, no álbum das lanternas. Você pode baixar esse recorde à parte. Só arquivos da nova trilha podem ser juntados à campanha atual. Os demais modos e as preferências continuam separados.
 
 - No teclado, escolha uma opção pelas **setas** e confirme com **Enter**. Na contagem e na balança, digite o número da resposta. Nos outros enigmas, **1 a 9** escolhem uma posição. **Esc** abre o mapa e **M** liga ou desliga o som. A trilha respeita a redução de movimento do aparelho.
 

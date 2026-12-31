@@ -84,6 +84,26 @@
   min-height: 100svh;
   align-items: center;
 }
+#platform.lx > .lx-flight {
+  pointer-events: none;
+  position: fixed;
+  z-index: 12;
+  opacity: 0;
+  filter: drop-shadow(0 3px 2px #401a3b85) drop-shadow(0 0 5px #fff5a7);
+}
+.lx-flare {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 6%;
+  bottom: 34%;
+  width: 115vw;
+  height: 45svh;
+  background: linear-gradient(90deg, #ffeba9aa, #ffffb900);
+  clip-path: polygon(0 48%, 100% 0, 100% 100%, 0 52%);
+  transform-origin: 0 50%;
+  opacity: 0;
+}
 .lx-stage .lx-places {
   z-index: -2;
 }
@@ -463,6 +483,28 @@
 .lx-options.shadows .q-pin {
   filter: brightness(0) saturate(0);
   opacity: 0.84;
+}
+/* The lamp marks a position, never the correct stamp. Shapes must
+   still be comparable by silhouette after an incorrect guess. */
+#platform .lx-chip.lx-lit,
+#platform .lx-chip.lx-aim {
+  border-radius: 23%;
+}
+#platform .lx-chip.lx-lit {
+  background: linear-gradient(#ffffdd, #88ebcb);
+  box-shadow:
+    inset 0 0 0 2px #19957d,
+    0 0 9px #74f8d6;
+}
+#platform .lx-chip.lx-lit .q-pin {
+  filter: none;
+  opacity: 1;
+}
+#platform .lx-chip.lx-aim {
+  outline: 3px solid #994022;
+  outline-offset: -2px;
+  background: linear-gradient(#fff6b2, #ffbb3b);
+  box-shadow: 0 0 0 2px #fff4a3;
 }
 .lx-mirror .lx-chip,
 .lx-shadow .lx-chip {

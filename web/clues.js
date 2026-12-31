@@ -17,9 +17,18 @@ export const spot = (k, n, tr) =>
     "Row " + (1 + Math.floor(k / n)) + ", column " + (1 + (k % n)),
   );
 export const lastPart = (p) => levels[p.id - 1].length === p.part + 1;
+const capitalized = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 const pairing = (p, k, tr) => {
   const row = p.rows[k],
     i = different(row);
+  if (p.swap) {
+    const a = nameOf(row.said[i], tr),
+      b = nameOf(row.bag[i], tr);
+    return tr(
+      capitalized(a) + " e " + b + " trocaram de lugar!",
+      "The " + a + " and " + b + " switched places!",
+    );
+  }
   return tr(
     "Falou “" + nameOf(row.said[i], tr) + "”, mas levou " + nameOf(row.bag[i], tr) + "!",
     "Said “" + nameOf(row.said[i], tr) + "” but packed " + nameOf(row.bag[i], tr) + "!",
@@ -30,9 +39,9 @@ export const matchingPassenger = (p, s) =>
 const levelOne = [
   ["Meu bolo sumiu! Compare cada balão com a mala embaixo.", "My cake is gone! Check each bubble and bag."],
   ["A Rita só tinha uma fatia. Cadê o resto do bolo?", "Rita had just one slice. Where's the rest?"],
-  ["Quem escondeu uma pista na mala?", "Who hid a clue in their bag?"],
-  ["Agora são dois desenhos. Olhe um de cada vez.", "Two pictures now. Check one at a time."],
-  ["Em uma mala, um dos desenhos foi trocado.", "Just one picture in a bag has changed."],
+  ["Agora são dois desenhos. Compare um de cada vez.", "Two pictures now. Check one at a time."],
+  ["Os mesmos desenhos, na ordem errada!", "Same two pictures, wrong order!"],
+  ["São três por mala. Algum desenho mudou?", "Three per bag. Did a picture change?"],
 ];
 // Keep the noun next to its picture, including irregular plurals.
 const quantities = {
@@ -56,6 +65,48 @@ const quantities = {
   gift: ["os presentes", "gifts"],
 };
 function question(p, s, tr) {
+  if (p.twoLost) {
+    const half = s.hits.length > 0;
+    return [
+      half ? tr("Falta mais um!", "One more!") : tr("Dois sumiram!", "Two are missing!"),
+      p.link
+        ? tr("Compare Antes com a fila do selo.", "Compare Before with the stamped row.")
+        : tr("Compare Antes e Depois.", "Compare Before and After."),
+      half
+        ? tr("Um já voltou. Toque no outro que sumiu.", "One is back. Tap the other missing picture.")
+        : tr(
+            "Toque nos dois que sumiram. Pode ser em qualquer ordem.",
+            "Tap both missing pictures in any order.",
+          ),
+      tr(
+        "Deixei os pares mais claros. Veja o que sobrou.",
+        "I dimmed the pairs. Look at what’s left on top.",
+      ),
+    ];
+  }
+  if (p.beam) {
+    const step = s.hits.length;
+    return [
+      p.id === 16 ? tr("Acenda o farol!", "Light the beacon!") : tr("Ligue as luzes!", "Lights on!"),
+      p.link
+        ? tr("Siga as sombras do selo, em ordem.", "Follow the stamped shadows in order.")
+        : tr("Toque nas figuras na ordem das sombras.", "Match the shadows from left to right."),
+      step === 0
+        ? p.link
+          ? tr(
+              "Ache a fila com seu selo. Qual é a primeira sombra?",
+              "Find your stamped row. What’s the first shadow?",
+            )
+          : tr(
+              "Comece pela primeira sombra. Qual desenho encaixa?",
+              "Start with the first shadow. Which picture fits?",
+            )
+        : step === 1
+          ? tr("Uma acesa! Agora a sombra do meio.", "One lit! Match the middle shadow.")
+          : tr("Só falta a última sombra!", "Just the last shadow to go!"),
+      tr("Compare o contorno da casa dourada.", "Match the outline in the gold frame."),
+    ];
+  }
   if (p.link && p.kind !== "alibi") {
     const mark = markName(p.link.key, tr);
     const instruction = tr("Use a fila com “" + mark + "”.", "Use the “" + mark + "” row.");
@@ -237,16 +288,23 @@ function question(p, s, tr) {
     }
     case "bag":
       return [
-        tr("Quem mentiu?", "Who lied?"),
-        tr("Toque na mala com um desenho trocado.", "Tap the bag that doesn’t match."),
+        p.swap ? tr("Quem inverteu?", "Spot the swap!") : tr("Quem mentiu?", "Who lied?"),
+        p.swap
+          ? tr("Toque na mala com a ordem trocada.", "Tap the bag with a different order.")
+          : tr("Toque na mala com um desenho trocado.", "Tap the bag that doesn’t match."),
         !p.variant && p.id <= 5
           ? tr(...levelOne[p.id - 1])
-          : p.rank === 3
+          : p.swap
             ? tr(
-                "Três desenhos por mala. Só um é diferente.",
-                "Three pictures per bag. Just one is different.",
+                "Duas figuras trocaram de lugar. Compare com o balão.",
+                "Two pictures traded places. Check each bubble.",
               )
-            : tr("Compare cada balão com a mala logo abaixo.", "Compare each bubble with the bag below."),
+            : p.rank === 3
+              ? tr(
+                  "Três desenhos por mala. Só um é diferente.",
+                  "Three pictures per bag. Just one is different.",
+                )
+              : tr("Compare cada balão com a mala logo abaixo.", "Compare each bubble with the bag below."),
         matchingPassenger(p, s) === -1
           ? tr("Só uma mala sobrou. Toque nela!", "Only one bag left. Tap it!")
           : tr("Veja o par marcado. ", "See the marked pair. ") +
@@ -276,12 +334,20 @@ function question(p, s, tr) {
         p.wanted.length === 1
           ? tr("Toque no desenho que faz essa sombra.", "Tap the picture that casts this shadow.")
           : tr("Escolha a fila na mesma ordem.", "Choose the row in the same order."),
-        first
+        p.id === 12
           ? tr(
-              "O farol apagou! Olhe o formato, mesmo sem as cores.",
-              "The light went out! Check the shape without the colors.",
+              "Confira as duas sombras. Só a primeira não basta!",
+              "Check both shadows. The first one isn’t enough!",
             )
-          : tr("Compare os contornos da esquerda para a direita.", "Match the outlines from left to right."),
+          : first
+            ? tr(
+                "O farol apagou! Olhe o formato, mesmo sem as cores.",
+                "The light went out! Check the shape without the colors.",
+              )
+            : tr(
+                "Compare os contornos da esquerda para a direita.",
+                "Match the outlines from left to right.",
+              ),
         tr("Agora compare as sombras de cima e de baixo.", "Now compare the shadows above and below."),
       ];
     case "pattern":
@@ -503,13 +569,31 @@ function explanation(p, s, tr) {
         tr("Cada cena encaixou na próxima.", "Each picture leads to the next."),
       ];
     case "bag":
-      return [passenger(p.rows[k].id, tr) + tr(" mentiu!", " lied!"), pairing(p, k, tr)];
+      return [
+        passenger(p.rows[k].id, tr) + (p.swap ? tr(" trocou!", " did it!") : tr(" mentiu!", " lied!")),
+        pairing(p, k, tr),
+      ];
     case "lost":
+      if (p.twoLost)
+        return [
+          tr("Achou os dois!", "Found both!"),
+          capitalized(
+            p.before
+              .filter((x) => !p.after.includes(x))
+              .map((x) => nameOf(x, tr))
+              .join(tr(" e ", " and ")),
+          ) + tr(" estão de volta!", " are back!"),
+        ];
       return [
         tr("Achou!", "Found it!"),
         tr("Sumiu só este desenho", "Just one went missing") + " — " + nameOf(answer, tr) + ".",
       ];
     case "shade":
+      if (p.beam)
+        return [
+          tr("Tudo aceso!", "All lit up!"),
+          tr("Você acendeu as três luzes.", "You lit all three lights."),
+        ];
       return [
         tr("É essa!", "That’s it!"),
         (p.wanted.length === 1
@@ -604,7 +688,9 @@ function tryAgain(p, s, tr) {
         p.kind === "lost"
           ? !line.includes(response)
           : p.kind === "shade"
-            ? line.every((v, i) => v === response[i])
+            ? p.beam
+              ? !s.hits.length && line[0] === response
+              : line.every((v, i) => v === response[i])
             : p.kind === "mirror"
               ? line.every((v, i) => v === response.at(-1 - i))
               : p.kind === "scale"
@@ -660,6 +746,19 @@ function tryAgain(p, s, tr) {
     case "lost":
       return tr("Ainda está lá embaixo. Qual sumiu?", "That one is still below. Which is gone?");
     case "shade":
+      if (p.beam)
+        return p.wanted.includes(p.options[k])
+          ? tr(
+              "Essa figura vem depois. Veja a ordem das sombras.",
+              "Save that one for later. Check the shadow order.",
+            )
+          : tr("Compare a forma com a próxima sombra.", "Compare the outline with the next shadow.");
+      if (p.wanted.length === 2)
+        return p.wanted[0] === p.options[k][0]
+          ? tr("A primeira bate. Confira a segunda sombra.", "The first matches. Check the second shadow.")
+          : p.wanted[1] === p.options[k][1]
+            ? tr("A segunda bate. Confira a primeira sombra.", "The second matches. Check the first shadow.")
+            : tr("Compare as duas sombras, na mesma ordem.", "Compare both shadows in order.");
       return p.wanted.every((x) => p.options[k].includes(x))
         ? tr("Os desenhos são esses! Agora confira a ordem.", "Right shapes! Check their order.")
         : tr("A borda é diferente. Compare os formatos.", "The outline is different. Check the shapes.");
@@ -790,8 +889,9 @@ export function promptFor({ p, s }, tr) {
     return {
       title,
       sub,
-      note:
-        p.kind === "double"
+      note: p.swap
+        ? tr("Toque na mala de " + name + ". A ordem mudou.", "Tap " + name + "’s bag. The order changed.")
+        : p.kind === "double"
           ? tr(
               "Toque em " + name + ". Os desenhos não combinam.",
               "Tap " + name + ". The pictures don't match.",
